@@ -1,0 +1,383 @@
+app-physical-viewer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--zb-text);
+
+  .physical-toolbar {
+    padding: var(--zb-spacing-sm) var(--zb-spacing-md);
+    border-bottom: 1px solid var(--zb-divider);
+
+    .plan-icon {
+      color: var(--zb-primary);
+    }
+
+    .plan-name {
+      margin: 0;
+    }
+  }
+
+  .physical-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .physical-outline,
+  .physical-inspector {
+    overflow: auto;
+
+    // Both panels' header rows share one height, so their chevrons line up open or folded.
+    .outline-header,
+    .inspector-title {
+      flex: 0 0 auto;
+      height: 48px;
+      box-sizing: border-box;
+    }
+    background: var(--zb-background-card);
+
+    h4 {
+      margin: 0 var(--zb-spacing-md) var(--zb-spacing-sm);
+      color: var(--zb-secondary-text);
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+  }
+
+  .physical-outline {
+    flex: 0 0 260px;
+    border-right: 1px solid var(--zb-divider);
+    transition: flex-basis 150ms ease, width 150ms ease;
+
+    .outline-header {
+      padding: 0 var(--zb-spacing-xs) 0 0;
+
+      h4 {
+        margin-bottom: 0;
+      }
+    }
+
+    // Folded to a rail: just the chevron (a 20px zb-icon-button small, 4px either side).
+    &.collapsed {
+      flex-basis: 28px;
+      overflow: hidden;
+
+      .outline-header {
+        justify-content: center;
+        padding: 0;
+      }
+    }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: var(--zb-spacing-xs);
+      padding: 3px var(--zb-spacing-sm);
+      cursor: pointer;
+      white-space: nowrap;
+
+      &:hover {
+        background: var(--zb-table-row-hover);
+      }
+
+      &.selected {
+        background: var(--zb-hover-overlay);
+        color: var(--zb-primary);
+      }
+
+      .name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 14px;
+      }
+    }
+  }
+
+  .physical-inspector {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 var(--inspector-width, 364px);
+    border-left: 1px solid var(--zb-divider);
+    padding-left: 6px;
+
+    // Folded to a rail: just the chevron (a 20px zb-icon-button small, 4px either side).
+    &.collapsed {
+      flex-basis: 28px;
+      overflow: hidden;
+      padding-left: 0;
+
+      .inspector-title {
+        justify-content: center;
+        padding: var(--zb-spacing-sm);
+      }
+    }
+
+    // Drag the left edge to resize (same look as zb-object-graph's drawer resizer).
+    .inspector-resizer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: col-resize;
+      touch-action: none;
+      transition: background-color 0.2s;
+
+      &:hover,
+      &:active {
+        background: var(--zb-primary);
+
+        .resizer-handle {
+          background: var(--zb-primary-contrast-text-color);
+        }
+      }
+
+      .resizer-handle {
+        width: 2px;
+        height: 40px;
+        border-radius: 2px;
+        background: var(--zb-secondary-text);
+      }
+    }
+
+    .inspector-title {
+      margin-bottom: var(--zb-spacing-sm);
+      padding: var(--zb-spacing-xs);
+    }
+
+    .inspector-name {
+      min-width: 0;
+
+      strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    .inspector-type,
+    .hint {
+      color: var(--zb-secondary-text);
+      font-size: 12px;
+    }
+
+    // The panel fills the aside, its body fills the panel, and the tab group fills the body — so the tabs sit at
+    // the bottom like zb-object-details-panel's (column-reverse, ink bar on top).
+    .inspector-panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+
+      .mat-mdc-button-base.mat-mdc-icon-button.audit-graph-button{
+        padding: 8px
+      }
+
+      .simple-panel-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+    }
+
+    .inspector-tabs.mat-mdc-tab-group {
+      flex: 1 1 auto;
+      min-height: 0;
+      flex-direction: column-reverse;
+
+      .mat-mdc-tab-header {
+        border-bottom: 0;
+        background-color: var(--zb-background);
+      }
+
+      .mat-ink-bar {
+        height: 4px;
+        bottom: unset;
+        top: 0;
+      }
+
+      .mat-mdc-tab-body-wrapper {
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+    }
+
+    .inspector-value {
+      word-break: break-word;
+    }
+
+    .inspector-raw {
+      display: block;
+      height: 100%;
+      > .code-editor{
+        height: 100%;
+        box-sizing: border-box;
+      }
+    }
+  }
+
+  .physical-canvas {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--zb-background-card-darker);
+
+    // Layers: canvas (0) < theme overlay effects (1) < CSS2D labels (1, later in the DOM) < legend / hint (2)
+    // < loading overlay (3).
+    > canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .physical-fx {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: none;
+      overflow: hidden;
+      pointer-events: none;
+    }
+  }
+
+  .physical-legend {
+    position: absolute;
+    top: var(--zb-spacing-sm);
+    left: var(--zb-spacing-sm);
+    z-index: 2;
+    min-width: 200px;
+    max-height: calc(100% - 80px);
+    overflow: auto;
+    padding: var(--zb-spacing-xs) var(--zb-spacing-sm) var(--zb-spacing-sm);
+    border-radius: var(--zb-radius-md);
+    background: var(--zb-background-card);
+    box-shadow: var(--zb-card-shadow-hover);
+    font-size: 12px;
+
+    .legend-header {
+      font-weight: 500;
+    }
+
+    .legend-group {
+      margin-top: var(--zb-spacing-sm);
+      color: var(--zb-secondary-text);
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .legend-item {
+      padding: 2px 0;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex: 0 0 12px;
+    }
+
+    .count {
+      color: var(--zb-secondary-text);
+    }
+
+    .legend-ramp {
+      height: 10px;
+      margin-top: var(--zb-spacing-sm);
+      border-radius: 3px;
+    }
+
+    .legend-scale,
+    .legend-note {
+      color: var(--zb-secondary-text);
+    }
+
+    .legend-note {
+      font-style: italic;
+    }
+  }
+
+  .controls-hint {
+    position: absolute;
+    bottom: var(--zb-spacing-md);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: flex;
+    gap: var(--zb-spacing-lg);
+    padding: var(--zb-spacing-sm) var(--zb-spacing-md);
+    border-radius: var(--zb-radius-pill);
+    background: var(--zb-background-card);
+    color: var(--zb-secondary-text);
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0.9;
+    pointer-events: none;
+
+    span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+
+  .physical-toolbar button.active {
+    color: var(--zb-primary);
+  }
+
+  .physical-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--zb-background-card-darker);
+  }
+
+  .zb-physical-label {
+    padding: 1px 6px;
+    border-radius: var(--zb-radius-sm);
+    background: var(--zb-background-card);
+    color: var(--zb-text);
+    font-size: 11px;
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0.9;
+
+    &.zone {
+      font-style: italic;
+    }
+
+    &.small {
+      font-size: 10px;
+    }
+
+    .sub {
+      display: block;
+      color: var(--zb-secondary-text);
+      font-size: 10px;
+    }
+  }
+
+}
+
+.zb-physical-layers-menu .layer-item {
+  padding: 0 var(--zb-spacing-sm);
+}

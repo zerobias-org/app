@@ -1,0 +1,423 @@
+// Physical viewer — global styles, kept out of the component stylesheet so it stays under the per-component style
+// budget. Global is fine here: the viewer uses ViewEncapsulation.None, and the CSS2D labels are DOM the scene creates.
+// Everything is scoped under `app-physical-viewer`.
+//
+// 1. The small-screen layout ("over"): the outline and details panel float over the canvas.
+// 2. Themes (physical-themes.ts): each theme's backdrop, overlay effects and room-label styles, keyed by the
+//    `.fx-<theme>` class on the canvas.
+// zb-ui-lib shims. The viewer's template comes from the portal, where zb-ui-lib's global styles supply these layout
+// attributes and icon-size classes; this app (ngx-library only) has neither, so here are scoped copies — values verbatim
+// from zb-ui-lib's zerobias-global-styles.scss.
+app-physical-viewer {
+  [flexRow] { display: flex; flex-direction: row; }
+  [flexColumn] { display: flex; flex-direction: column; }
+  [alignItemsCenter] { align-items: center; }
+  [gap8] { gap: 8px; }
+  [flexGrow] { flex-grow: 1; }
+
+  mat-icon.mat-icon.zb-icon {
+    font-size: 20px;
+    height: 20px;
+    width: 20px;
+
+    &.small {
+      font-size: 16px;
+      height: 16px;
+      width: 16px;
+    }
+  }
+
+  .mat-mdc-icon-button.zb-icon-button {
+    --mat-icon-button-state-layer-size: 28px;
+    padding: 3px;
+    line-height: 20px;
+
+    .mat-icon {
+      height: 20px;
+      width: 20px;
+      font-size: 20px;
+      padding: 2px;
+    }
+
+    .mat-mdc-button-touch-target {
+      height: var(--mat-icon-button-state-layer-size);
+      width: var(--mat-icon-button-state-layer-size);
+    }
+
+    &.small {
+      --mat-icon-button-state-layer-size: 20px;
+      padding: 0;
+      line-height: 16px;
+
+      .mat-icon {
+        height: 16px;
+        width: 16px;
+        font-size: 16px;
+        padding: 0;
+      }
+    }
+  }
+}
+
+app-physical-viewer {
+  // Small viewer: the panels float over the canvas instead of sitting beside it. Stacking: canvas (its own layers
+  // stop at 3) < outline (4) < inspector (5).
+  &.overlay-panels {
+    .physical-outline,
+    .physical-inspector {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      box-shadow: var(--zb-card-shadow-hover);
+    }
+
+    .physical-outline {
+      left: 0;
+      z-index: 4;
+      width: 260px;
+      max-width: calc(100% - 56px);
+
+      &.collapsed {
+        width: 28px;
+      }
+    }
+
+    .physical-inspector {
+      right: 0;
+      z-index: 5;
+      width: var(--inspector-width, 364px);
+      max-width: calc(100% - 28px);
+
+      &.collapsed {
+        width: 28px;
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Themes (physical-themes.ts). Each is a fixed effect / brand palette that looks the same in light and dark mode,
+  // so the colours are literals; only "By kind" / "By room" / "By height" / "Mono" follow the app theme. No CSS
+  // filters on the WebGL canvas — filtering every frame cost GPU contexts in the POC (Chrome lost, then blocked
+  // WebGL); glows are additive fills + edges in-scene, overlays are plain gradients moved by transform.
+  // ---------------------------------------------------------------------------------------------------------------
+
+  .physical-canvas {
+    &.fx-hologram,
+    &.fx-synthwave,
+    &.fx-rain,
+    &.fx-nightvision,
+    &.fx-tron {
+      .zb-physical-label {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        letter-spacing: 0.03em;
+      }
+    }
+
+    &.fx-blueprint {
+      background: #0a1f3d;
+
+      .zb-physical-label {
+        background: rgba(10, 31, 61, 0.8);
+        color: #cfe6ff;
+
+        .sub {
+          color: #8cc4ff;
+        }
+      }
+    }
+
+    // Hologram: blue holo-table — glow, scanlines, a sweep band and a faint flicker.
+    &.fx-hologram {
+      background: radial-gradient(ellipse at 50% 60%, #06223d 0%, #02070f 70%);
+
+      > canvas {
+        animation: zb-physical-holo-flicker 5s infinite steps(1);
+      }
+
+      .physical-fx {
+        display: block;
+        background: repeating-linear-gradient(to bottom, rgba(79, 195, 255, 0.07) 0 1px, transparent 1px 3px);
+
+        &::after {
+          content: "";
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 0;
+          height: 220px;
+          background: linear-gradient(to bottom, transparent 0%, rgba(79, 195, 255, 0.08) 50%, transparent 100%);
+          animation: zb-physical-holo-sweep 6s linear infinite;
+          will-change: transform;
+        }
+      }
+
+      .zb-physical-label {
+        color: #b8f0ff;
+        background: rgba(2, 18, 33, 0.7);
+        border: 1px solid rgba(79, 195, 255, 0.35);
+        text-shadow: 0 0 6px #4fc3ff;
+
+        .sub {
+          color: #4fc3ff;
+        }
+      }
+    }
+
+    &.fx-synthwave {
+      background: #0d1117;
+
+      .zb-physical-label {
+        color: #ffd6f5;
+        background: rgba(26, 4, 48, 0.75);
+        border: 1px solid rgba(255, 42, 109, 0.5);
+        text-shadow: 0 0 6px #ff2a6d;
+
+        .sub {
+          color: #05d9e8;
+        }
+      }
+    }
+
+    &.fx-rain {
+      background: #0d1117;
+
+      .zb-physical-label {
+        color: #b6ffc4;
+        background: rgba(0, 0, 0, 0.8);
+        border: 1px solid rgba(0, 255, 65, 0.4);
+        text-shadow: 0 0 5px #00ff41;
+
+        .sub {
+          color: #00c837;
+        }
+      }
+    }
+
+    // Starship: console look — black, flat pastels, pill labels, an elbow frame.
+    &.fx-starship {
+      background: #000000;
+
+      .physical-fx {
+        display: block;
+
+        &::before {
+          content: "";
+          position: absolute;
+          left: 10px;
+          top: 10px;
+          width: 46%;
+          height: 46px;
+          border-top: 16px solid #ff9900;
+          border-left: 70px solid #ff9900;
+          border-top-left-radius: 46px;
+        }
+
+        &::after {
+          content: "";
+          position: absolute;
+          left: 10px;
+          top: 56px;
+          bottom: 10px;
+          width: 70px;
+          background: linear-gradient(to bottom, #ff9900 0 30%, #000000 30% calc(30% + 6px), #cc99cc calc(30% + 6px) 55%,
+            #000000 55% calc(55% + 6px), #9999ff calc(55% + 6px) 80%, #000000 80% calc(80% + 6px), #ff9966 calc(80% + 6px) 100%);
+          border-bottom-left-radius: 20px;
+        }
+      }
+
+      .zb-physical-label {
+        font-family: Antonio, "Arial Narrow", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #000000;
+        background: #ff9900;
+        border-radius: 12px;
+        padding: 1px 10px;
+        opacity: 1;
+
+        &.zone {
+          background: #cc99cc;
+        }
+
+        &.small {
+          background: #9999ff;
+        }
+
+        .sub {
+          color: #3a2200;
+        }
+      }
+    }
+
+    // ZeroBias: brand navy, primary blue, tertiary green.
+    &.fx-zerobias {
+      background: radial-gradient(ellipse at 50% 45%, #00405b 0%, #00283c 55%, #001e2d 100%);
+
+      .physical-fx {
+        display: block;
+        border-top: 3px solid #03aff0;
+        background: linear-gradient(to bottom, rgba(3, 175, 240, 0.12), transparent 90px);
+      }
+
+      .zb-physical-label {
+        background: rgba(0, 52, 75, 0.88);
+        color: #e4f3ff;
+        border: 1px solid rgba(3, 175, 240, 0.55);
+        border-radius: 5px;
+
+        &.zone {
+          border-color: rgba(106, 168, 79, 0.75);
+          color: #d4f0c4;
+        }
+
+        &.small {
+          border-color: rgba(255, 179, 0, 0.6);
+        }
+
+        .sub {
+          color: #81cfff;
+        }
+      }
+    }
+
+    // Thermal: magma ramp on near-black, sensor noise.
+    &.fx-thermal {
+      background: #05000d;
+
+      .physical-fx {
+        display: block;
+        background:
+          repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px),
+          radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+      }
+
+      .zb-physical-label {
+        background: rgba(28, 6, 40, 0.85);
+        color: #fcfdbf;
+        border: 1px solid rgba(241, 96, 93, 0.6);
+
+        .sub {
+          color: #feaf77;
+        }
+      }
+    }
+
+    // Architect sketch: paper, ink, handwriting.
+    &.fx-sketch {
+      background-color: #f4f1e8;
+      background-image:
+        linear-gradient(rgba(60, 50, 30, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(60, 50, 30, 0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+
+      .zb-physical-label {
+        font-family: Caveat, "Comic Sans MS", cursive;
+        font-size: 15px;
+        font-weight: 700;
+        color: #2e2a24;
+        background: rgba(244, 241, 232, 0.75);
+
+        &.zone {
+          color: #6b6253;
+        }
+
+        .sub {
+          color: #6b6253;
+          font-size: 12px;
+          font-weight: 500;
+        }
+      }
+    }
+
+    // Night vision: green phosphor, vignette, scan lines.
+    &.fx-nightvision {
+      background: #000000;
+
+      .physical-fx {
+        display: block;
+        background:
+          radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, 0.85) 100%),
+          repeating-linear-gradient(to bottom, rgba(120, 255, 120, 0.05) 0 1px, transparent 1px 2px);
+      }
+
+      .zb-physical-label {
+        color: #b6ffb6;
+        background: rgba(0, 20, 0, 0.75);
+        border: 1px solid rgba(57, 211, 83, 0.5);
+        text-shadow: 0 0 5px #39d353;
+
+        .sub {
+          color: #39d353;
+        }
+      }
+    }
+
+    // Light grid: black, edges only, cyan / orange.
+    &.fx-tron {
+      background: #000000;
+
+      .zb-physical-label {
+        background: rgba(0, 0, 0, 0.8);
+        color: #c8fbff;
+        border: 1px solid #00e5ff;
+        text-shadow: 0 0 6px #00e5ff;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+
+        &.zone {
+          border-color: #ff9e00;
+          color: #ffd9a0;
+          text-shadow: 0 0 6px #ff9e00;
+        }
+
+        .sub {
+          color: #00b8d4;
+        }
+      }
+    }
+
+    // Paper model: card stock and soft shadows.
+    &.fx-papermodel {
+      background: linear-gradient(to bottom, #f3efe7, #e3ddd1);
+
+      .zb-physical-label {
+        background: #fffdf8;
+        color: #3d352a;
+        border: 1px solid #d8c9a8;
+        box-shadow: 0 2px 6px rgba(60, 45, 20, 0.18);
+
+        .sub {
+          color: #8b7d63;
+        }
+      }
+    }
+
+    // Security ops: slate, security in colour.
+    &.fx-secops {
+      background: #0e1116;
+
+      .zb-physical-label {
+        background: rgba(22, 27, 34, 0.9);
+        color: #adbac7;
+        border: 1px solid #373e47;
+
+        .sub {
+          color: #768390;
+        }
+      }
+    }
+  }
+}
+
+@keyframes zb-physical-holo-flicker {
+  0%, 100% { opacity: 1; }
+  47% { opacity: 0.93; }
+  48% { opacity: 1; }
+  82% { opacity: 0.96; }
+  83% { opacity: 1; }
+}
+
+@keyframes zb-physical-holo-sweep {
+  from { transform: translateY(-220px); }
+  to { transform: translateY(100vh); }
+}
