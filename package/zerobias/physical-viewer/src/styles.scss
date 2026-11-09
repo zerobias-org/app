@@ -7,6 +7,8 @@
 @use 'chips';
 @use 'checkbox';
 @use 'buttons';
+// Secret theme (ctrl+shift+click the account menu); its selector out-specifies body.dark-theme.
+@use 'synthwave-theme';
 
 // Apply M3 themes
 html {

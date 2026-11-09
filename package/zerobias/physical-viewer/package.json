@@ -6,7 +6,16 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "gen:nav": "node scripts/gen-nav.mjs",
+    "gen:nav:check": "node scripts/gen-nav.mjs --check"
+  },
+  "zerobias": {
+    "nav": {
+      "name": "Physical Viewer",
+      "description": "Browse floor plans and explore them in 2D and 3D",
+      "appOrder": 11
+    }
   },
   "prettier": {
     "printWidth": 100,

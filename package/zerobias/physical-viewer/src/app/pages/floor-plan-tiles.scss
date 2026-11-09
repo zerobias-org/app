@@ -283,6 +283,27 @@
   pointer-events: none;
 }
 
+// Drawings are dark lines on white, which glare on a dark page. Dark mode inverts them (white → near-black,
+// lines → light); hue-rotate puts coloured markings back to roughly their own hue.
+:host-context(body.dark-theme) .tile-media img {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85);
+}
+
+// The secret synthwave theme goes further: the inverted drawing gets the shade multiplied by neon cyan, so
+// black stays black and the white lines turn cyan — Tron line art. `isolation` keeps the blend inside the image.
+:host-context(body.synthwave-theme) .tile-media {
+  isolation: isolate;
+
+  img {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  &.is-loaded .tile-shade {
+    background: linear-gradient(180deg, rgb(0 0 0 / 0%) 55%, rgb(0 0 0 / 45%) 100%), var(--zb-primary);
+    mix-blend-mode: multiply;
+  }
+}
+
 .tile-badge {
   position: absolute;
   display: inline-flex;

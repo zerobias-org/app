@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { form, FormField, min, required } from '@angular/forms/signals';
 import { ApiKeyWithData, CreateApiKeyBody } from '@zerobias-com/dana-sdk';
 import { DateTime } from '@zerobias-org/types-core-js';
@@ -44,7 +47,7 @@ function expirationFrom(duration: number, unit: DurationUnit): Date {
 @Component({
   selector: 'zb-create-api-key-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ZbDialogComponent, FormField],
+  imports: [ZbDialogComponent, FormField, MatFormFieldModule, MatInputModule, MatButtonModule],
   template: `
     <zb-dialog
       [title]="created() ? 'API key created' : 'Create new API key'"
@@ -61,59 +64,44 @@ function expirationFrom(duration: number, unit: DurationUnit): Date {
     >
       @if (created(); as key) {
         <div class="result">
-          <div class="field">
-            <label for="created-org">Organization ID</label>
-            <div class="copy-row">
-              <input id="created-org" [value]="orgId()" readonly />
-              <button
-                type="button"
-                class="copy-btn"
-                (click)="copy(orgId(), 'org')"
-                aria-label="Copy organization ID"
-              >
-                {{ copied() === 'org' ? 'Copied' : 'Copy' }}
-              </button>
-            </div>
+          <div class="copy-row">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Organization ID</mat-label>
+              <input matInput [value]="orgId()" readonly />
+            </mat-form-field>
+            <button matButton="outlined" type="button" (click)="copy(orgId(), 'org')" aria-label="Copy organization ID">
+              {{ copied() === 'org' ? 'Copied' : 'Copy' }}
+            </button>
           </div>
-          <div class="field">
-            <label for="created-key">API key</label>
-            <div class="copy-row">
-              <input id="created-key" [value]="key.data" readonly />
-              <button
-                type="button"
-                class="copy-btn"
-                (click)="copy(key.data, 'key')"
-                aria-label="Copy API key"
-              >
-                {{ copied() === 'key' ? 'Copied' : 'Copy' }}
-              </button>
-            </div>
+          <div class="copy-row">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>API key</mat-label>
+              <input matInput [value]="key.data" readonly />
+            </mat-form-field>
+            <button matButton="outlined" type="button" (click)="copy(key.data, 'key')" aria-label="Copy API key">
+              {{ copied() === 'key' ? 'Copied' : 'Copy' }}
+            </button>
           </div>
         </div>
       } @else {
         <form class="key-form" (submit)="$event.preventDefault(); onAction()">
-          <div class="field">
-            <label for="key-name">API key name</label>
-            <input
-              id="key-name"
-              [formField]="keyForm.name"
-              placeholder="my-integration"
-              autocomplete="off"
-            />
-          </div>
+          <mat-form-field appearance="outline">
+            <mat-label>API key name</mat-label>
+            <input matInput [formField]="keyForm.name" placeholder="my-integration" autocomplete="off" />
+          </mat-form-field>
           <div class="field-row">
-            <div class="field">
-              <label for="key-duration">Expires in</label>
-              <input id="key-duration" type="number" [formField]="keyForm.duration" />
-            </div>
-            <div class="field">
-              <label for="key-unit">Unit</label>
-              <select id="key-unit" [formField]="keyForm.unit">
+            <mat-form-field appearance="outline">
+              <mat-label>Expires in</mat-label>
+              <input matInput type="number" [formField]="keyForm.duration" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Unit</mat-label>
+              <select matNativeControl [formField]="keyForm.unit">
                 @for (u of units; track u) {
                   <option [value]="u">{{ u }}</option>
                 }
               </select>
-            </div>
+            </mat-form-field>
           </div>
         </form>
       }
@@ -124,54 +112,31 @@ function expirationFrom(duration: number, unit: DurationUnit): Date {
     </zb-dialog>
   `,
   styles: `
-    .field {
+    .key-form,
+    .result {
       display: flex;
       flex-direction: column;
       gap: var(--zb-spacing-xs);
-      margin-bottom: var(--zb-spacing-md);
+      padding-top: var(--zb-spacing-xs);
+    }
+    mat-form-field {
+      width: 100%;
     }
     .field-row {
       display: flex;
       gap: var(--zb-spacing-md);
     }
-    .field-row .field {
-      flex: 1;
-    }
-    label {
-      color: var(--zb-secondary-text);
-      font-size: var(--zb-font-size-sm);
-    }
-    input,
-    select {
-      height: 40px;
-      padding: 0 var(--zb-spacing-sm);
-      border: 1px solid var(--zb-divider);
-      border-radius: 6px;
-      background: var(--zb-background);
-      color: var(--zb-text);
-      font-size: var(--zb-font-size-md);
-    }
-    input:focus,
-    select:focus {
-      outline: 2px solid var(--zb-primary);
-      outline-offset: -1px;
-    }
     .copy-row {
       display: flex;
+      align-items: center;
       gap: var(--zb-spacing-sm);
+      margin-bottom: var(--zb-spacing-md);
     }
     .copy-row input {
-      flex: 1;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     }
-    .copy-btn {
-      padding: 0 var(--zb-spacing-md);
-      border: 1px solid var(--zb-primary);
-      border-radius: 6px;
-      background: transparent;
-      color: var(--zb-primary);
-      cursor: pointer;
-      white-space: nowrap;
+    .copy-row button {
+      flex-shrink: 0;
     }
     .error {
       color: var(--zb-color-error);

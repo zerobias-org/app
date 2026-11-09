@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ConditionOperation } from '@zerobias-com/portal-sdk';
 import { ZerobiasClientApiService } from '@zerobias-com/zerobias-angular-client';
+import { ZerobiasClientOrgId } from '@zerobias-com/zerobias-client';
 import {
   PHYSICAL_FILE_QUERY,
   PHYSICAL_LEVEL_QUERY_ID,
@@ -77,6 +78,8 @@ const linkId = (link: unknown): string | null =>
 @Injectable({ providedIn: 'root' })
 export class PhysicalDataService {
   private readonly clientApi = inject(ZerobiasClientApiService);
+  /** The org the client sends as `dana-org-id`: the drawing URL carries it too. */
+  private readonly orgId = inject(ZerobiasClientOrgId);
   private readonly kindCache = new Map<string, Promise<PhysicalKind | null>>();
   private readonly drawingCache = new Map<string, Promise<string | null>>();
   /** Catalog queries that failed by id this session (not published yet): they go straight to their template. */
@@ -383,10 +386,22 @@ export class PhysicalDataService {
     return this.kindCache.get(className)!;
   }
 
-  /** A file version's raw bytes. Same origin as the app: the platform session cookie (deployed) or the dev proxy's API
-   *  key (local) authenticates it. */
+  /**
+   * A file version's raw bytes. Same origin as the app: the platform session cookie (deployed) or the dev proxy's API
+   * key (local) authenticates it. An `<img>` can't send the `dana-org-id` header the client puts on its own calls, so
+   * the current org rides as a query parameter — without it the file service reads the file in the caller's default
+   * org (an API key's own) and answers 404 for a file in any other.
+   */
   private fileUrl(fileVersionId: string | null | undefined): string | null {
-    return fileVersionId ? `${location.origin}/api/file-service/files/${fileVersionId}/raw` : null;
+    if (!fileVersionId) {
+      return null;
+    }
+    const url = new URL(`/api/file-service/files/${fileVersionId}/raw`, location.origin);
+    const orgId = this.orgId.getCurrentOrgId();
+    if (orgId) {
+      url.searchParams.set('dana-org-id', orgId);
+    }
+    return url.toString();
   }
 
   /** The client (initialized by the APP_INITIALIZER before any page renders). */

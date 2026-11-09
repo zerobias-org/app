@@ -1,0 +1,381 @@
+// Secret "Tron × synthwave" theme — toggled by ctrl+shift+click on the account menu (zb-user-menu), which
+// puts `synthwave-theme` on <body> and remembers it in localStorage. `html body.` out-specifies the light/dark
+// rules in styles.scss, so it wins over both. Black base with subtle cyan/magenta gradients and a faint grid.
+html body.synthwave-theme {
+  color-scheme: dark;
+
+  /* ── Primary: Tron cyan ── */
+  --mat-sys-primary: #00e5ff;
+  --mat-sys-on-primary: #001014;
+  --mat-sys-primary-container: #003a42;
+  --mat-sys-on-primary-container: #b8f8ff;
+  --mat-sys-inverse-primary: #00838f;
+  --mat-sys-primary-fixed: #b8f8ff;
+  --mat-sys-primary-fixed-dim: #6ff3ff;
+  --mat-sys-on-primary-fixed: #001f24;
+  --mat-sys-on-primary-fixed-variant: #004f59;
+  /* ── Secondary: synth magenta ── */
+  --mat-sys-secondary: #ff2bd6;
+  --mat-sys-on-secondary: #1a0016;
+  --mat-sys-secondary-container: #5c0a4d;
+  --mat-sys-on-secondary-container: #ffd6f5;
+  --mat-sys-secondary-fixed: #ffd6f5;
+  --mat-sys-secondary-fixed-dim: #ff7ae6;
+  --mat-sys-on-secondary-fixed: #3a002f;
+  --mat-sys-on-secondary-fixed-variant: #5c0a4d;
+  /* ── Tertiary: Tron orange ── */
+  --mat-sys-tertiary: #ff9e1f;
+  --mat-sys-on-tertiary: #1f0e00;
+  --mat-sys-tertiary-container: #5a3000;
+  --mat-sys-on-tertiary-container: #ffdcb5;
+  --mat-sys-tertiary-fixed: #ffdcb5;
+  --mat-sys-tertiary-fixed-dim: #ff9e1f;
+  --mat-sys-on-tertiary-fixed: #2a1500;
+  --mat-sys-on-tertiary-fixed-variant: #5a3000;
+  /* ── Surfaces: black + near-black ── */
+  --mat-sys-background: #000000;
+  --mat-sys-on-background: #e6fbff;
+  --mat-sys-surface: #0a0e14;
+  --mat-sys-surface-dim: #05070a;
+  --mat-sys-surface-bright: #121a24;
+  --mat-sys-surface-container-lowest: #0a0e14;
+  --mat-sys-surface-container-low: #0a0e14;
+  --mat-sys-surface-container: #0a0e14;
+  --mat-sys-surface-container-high: #0a0e14;
+  --mat-sys-surface-container-highest: #0a0e14;
+  --mat-sys-on-surface: #e6fbff;
+  --mat-sys-shadow: #000000;
+  --mat-sys-scrim: #000000;
+  --mat-sys-surface-tint: #00e5ff;
+  --mat-sys-inverse-surface: #d8f6ff;
+  --mat-sys-inverse-on-surface: #ffffff;
+  --mat-sys-outline: #0f3a44;
+  --mat-sys-outline-variant: #1c5a66;
+  --mat-sys-error: #ff3b5c;
+  --mat-sys-on-error: #3d0010;
+  --mat-sys-error-container: #6e0f22;
+  --mat-sys-on-error-container: #ffd9df;
+  --mat-sys-surface-variant: #0a0e14;
+  --mat-sys-on-surface-variant: #9fc6cf;
+  --mat-sys-neutral-variant20: #121a24;
+  /* ── Severity ── */
+  --zb-severity-critical: #ff2056;
+  --zb-severity-high: #ff9e1f;
+  --zb-severity-medium: #3d7cff;
+  --zb-severity-normal: #3d7cff;
+  --zb-severity-low: #39ff88;
+  --zb-severity-none: #5a6b75;
+  --zb-severity-info: #5a6b75;
+  /* ── Task status ── */
+  --zb-task-status-backlog: #3a4a55;
+  --zb-task-status-todo: #1f4a5c;
+  --zb-task-status-in_progress: #00b8e6;
+  --zb-task-status-blocked: #ff9e1f;
+  --zb-task-status-awaiting_approval: #c04dff;
+  --zb-task-status-done: #00e676;
+  --zb-task-status-cancelled: #ff3b5c;
+  /* ── ZB tokens ── */
+  --zb-background: #000000;
+  --zb-background-card: #0a0e14;
+  --zb-background-card-dark: var(--mat-sys-surface-dim);
+  --zb-background-card-darker: #121a24;
+  --zb-divider: rgba(0, 229, 255, 0.18);
+  --zb-text: #e6fbff;
+  --zb-secondary-text: rgba(230, 251, 255, 0.65);
+  --zb-color-dark: #c8eef5;
+  --zb-primary: #00e5ff;
+  --zb-primary-100: #b8f8ff;
+  --zb-primary-300: #4df0ff;
+  --zb-primary-500: #00e5ff;
+  --zb-accent: var(--mat-sys-tertiary);
+  --zb-warn: var(--mat-sys-error);
+  --zb-table-row-hover: rgba(0, 229, 255, 0.1);
+  --zb-hover-overlay: rgba(255, 43, 214, 0.08);
+  --zb-modal-overlay: rgba(0, 0, 0, 0.75);
+  --zb-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.8);
+  --zb-shadow-md: 0 4px 10px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 229, 255, 0.15);
+  --zb-box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.15), 0 0 8px rgba(0, 229, 255, 0.18);
+  --zb-text-shadow: 0 0 4px rgba(0, 229, 255, 0.5);
+  --zb-card-shadow: 0 0 0 1px rgba(0, 229, 255, 0.12), 0 6px 16px -6px rgba(0, 0, 0, 0.9),
+    0 0 12px -4px rgba(0, 229, 255, 0.25);
+  --zb-card-shadow-hover: 0 0 0 1px rgba(0, 229, 255, 0.35), 0 8px 20px -6px rgba(0, 0, 0, 0.9),
+    0 0 20px -2px rgba(255, 43, 214, 0.35);
+  --zb-transition-boxes: #00e5ff;
+  --zb-transition-boxes-alt: var(--mat-sys-secondary);
+  --zb-transition-box: var(--mat-sys-primary-container);
+  --zb-primary-contrast-text-color: #001014;
+  --zb-primary-rgb: 0, 229, 255;
+  --zb-warn-rgb: 255, 59, 92;
+  --zb-divider-rgb: 0, 229, 255;
+  --zb-color-disabled: #2a3540;
+  /* ── Subtle gradients (use with `background:`) ── */
+  --zb-background-gradient: radial-gradient(ellipse 120% 60% at 50% 110%, rgba(255, 43, 214, 0.1) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 229, 255, 0.06) 0%, transparent 60%),
+    linear-gradient(180deg, #000000 0%, #02060a 55%, #05020c 100%);
+  --zb-card-gradient: linear-gradient(160deg, #0d131b 0%, #070a0f 100%);
+  --zb-header-gradient: linear-gradient(90deg, rgba(0, 229, 255, 0.08) 0%, transparent 40%, transparent 60%,
+    rgba(255, 43, 214, 0.08) 100%);
+  --zb-neon-edge-gradient: linear-gradient(90deg, #00e5ff 0%, #ff2bd6 100%);
+  --zb-grid-overlay: linear-gradient(rgba(0, 229, 255, 0.035) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px) 0 0 / 40px 40px;
+  /* ── Material component overrides ── */
+  --mat-sidenav-content-background-color: transparent;
+  --mat-sidenav-container-background-color: transparent;
+  --mat-sidenav-container-divider-color: var(--zb-divider);
+  --mat-table-background-color: transparent;
+  --mat-table-row-item-label-text-color: #e6fbff;
+  --mat-table-header-headline-color: #6ff3ff;
+  --mat-table-row-item-outline-color: rgba(0, 229, 255, 0.12);
+  --mat-tooltip-container-color: #0f1a22;
+  --mat-tooltip-supporting-text-color: #e6fbff;
+  --mat-menu-container-color: #0a0e14;
+  --mat-menu-item-label-text-color: #e6fbff;
+  --mat-icon-button-icon-color: #e6fbff;
+  --mat-icon-button-state-layer-color: rgba(0, 229, 255, 0.6);
+  --mat-tab-divider-color: var(--zb-divider);
+  --mat-divider-color: var(--zb-divider);
+  --mat-dialog-container-color: var(--zb-background-card);
+  --mat-dialog-subhead-color: #00e5ff;
+  --mat-select-panel-background-color: #0a0e14;
+  --mat-select-enabled-trigger-text-color: #e6fbff;
+  --mat-select-placeholder-text-color: rgba(230, 251, 255, 0.55);
+  --mat-select-enabled-arrow-color: #ff2bd6;
+  --mat-form-field-filled-label-text-color: rgba(230, 251, 255, 0.65);
+  --mat-form-field-outlined-label-text-color: rgba(230, 251, 255, 0.65);
+  --mat-form-field-filled-input-text-color: #e6fbff;
+  --mat-form-field-outlined-input-text-color: #e6fbff;
+  --mat-button-filled-disabled-container-color: rgba(0, 229, 255, 0.08);
+  --mat-button-filled-disabled-label-text-color: rgba(230, 251, 255, 0.35);
+  --zb-scrollbar-track: #05070a;
+  --zb-scrollbar-thumb: #0f3a44;
+  --zb-scrollbar-thumb-hover: #00e5ff;
+
+  /* ── Buttons: neon-edged, glowing on hover ── */
+  --mat-button-toggle-background-color: transparent;
+  --mat-button-toggle-text-color: var(--zb-secondary-text);
+  --mat-button-toggle-selected-state-background-color: rgba(0, 229, 255, 0.16);
+  --mat-button-toggle-selected-state-text-color: #00e5ff;
+  --mat-button-toggle-divider-color: rgba(0, 229, 255, 0.3);
+  --mat-button-toggle-state-layer-color: #00e5ff;
+  --mat-button-toggle-shape: 4px;
+
+  // Text, outlined and filled buttons: dark glass with a cyan edge, uppercase tracked labels.
+  button.mat-mdc-button:not(:disabled),
+  button.mat-mdc-outlined-button:not(:disabled),
+  button.mat-mdc-unelevated-button:not(:disabled),
+  button.mat-mdc-raised-button:not(:disabled) {
+    --mat-button-text-label-text-color: #00e5ff;
+    --mat-button-text-state-layer-color: #00e5ff;
+    --mat-button-outlined-outline-color: rgba(0, 229, 255, 0.55);
+    --mat-button-outlined-state-layer-color: #00e5ff;
+    --mat-button-filled-container-color: rgba(0, 229, 255, 0.08);
+    --mat-button-filled-label-text-color: #00e5ff;
+    --mat-button-filled-state-layer-color: #00e5ff;
+    --mat-button-protected-container-color: rgba(0, 229, 255, 0.08);
+    --mat-button-protected-label-text-color: #00e5ff;
+    --mat-button-protected-state-layer-color: #00e5ff;
+    background: rgba(0, 229, 255, 0.05);
+    color: #00e5ff;
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    box-shadow: 0 0 6px rgba(0, 229, 255, 0.15), inset 0 0 6px rgba(0, 229, 255, 0.08);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-shadow: 0 0 6px rgba(0, 229, 255, 0.55);
+    transition: box-shadow 200ms ease, border-color 200ms ease, background-color 200ms ease;
+
+    &:hover,
+    &:focus-visible {
+      border-color: #00e5ff;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.55), 0 0 22px rgba(255, 43, 214, 0.25),
+        inset 0 0 8px rgba(0, 229, 255, 0.15);
+    }
+
+    // Primary call-to-action: the same neon-edge language as the other buttons, just fully lit — a brighter
+    // cyan glass fill, a solid cyan edge and a stronger glow — so it leads without breaking the look.
+    &.mat-primary.mat-mdc-unelevated-button,
+    &.mat-primary.mat-mdc-raised-button {
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.24) 0%, rgba(0, 229, 255, 0.12) 100%);
+      color: #b8f8ff;
+      border-color: #00e5ff;
+      text-shadow: 0 0 8px rgba(0, 229, 255, 0.9);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.5), inset 0 0 10px rgba(0, 229, 255, 0.3);
+
+      &:hover,
+      &:focus-visible {
+        background: linear-gradient(180deg, rgba(0, 229, 255, 0.34) 0%, rgba(0, 229, 255, 0.18) 100%);
+        box-shadow: 0 0 16px rgba(0, 229, 255, 0.75), 0 0 28px rgba(255, 43, 214, 0.25),
+          inset 0 0 12px rgba(0, 229, 255, 0.4);
+      }
+    }
+
+    &.mat-warn {
+      color: #ff3b5c;
+      border-color: rgba(255, 59, 92, 0.55);
+      text-shadow: 0 0 6px rgba(255, 59, 92, 0.55);
+    }
+  }
+
+  // Icon buttons: no box, the icon itself lights up.
+  button.mat-mdc-icon-button:not(:disabled) {
+    --mat-icon-button-icon-color: #9fc6cf;
+    --mat-icon-button-state-layer-color: #00e5ff;
+    transition: color 200ms ease, filter 200ms ease;
+
+    &:hover,
+    &:focus-visible {
+      color: #00e5ff;
+      --mat-icon-button-icon-color: #00e5ff;
+      filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.8));
+    }
+  }
+
+  // Toggle groups (2D/3D, scene theme): a cyan-edged rail, the selected segment lit.
+  .mat-button-toggle-group,
+  .mat-button-toggle-standalone {
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    box-shadow: 0 0 6px rgba(0, 229, 255, 0.15);
+  }
+
+  .mat-button-toggle-checked {
+    text-shadow: 0 0 6px rgba(0, 229, 255, 0.7);
+    box-shadow: inset 0 0 10px rgba(0, 229, 255, 0.35);
+
+    .mat-icon {
+      filter: drop-shadow(0 0 3px rgba(0, 229, 255, 0.8));
+    }
+  }
+
+  // Floor-plan carousel: round neon arrows and a glowing "Open" pill.
+  .row-arrow {
+    background: rgba(0, 0, 0, 0.75);
+    border-color: rgba(0, 229, 255, 0.6);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+  }
+
+  .tile-open {
+    background: rgba(0, 0, 0, 0.6);
+    color: #00e5ff;
+    border: 1px solid #00e5ff;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-shadow: 0 0 6px rgba(0, 229, 255, 0.8);
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.55), inset 0 0 8px rgba(0, 229, 255, 0.25);
+    backdrop-filter: blur(4px);
+  }
+
+  /* ── Tabs: tracked uppercase labels, a glowing neon underline ── */
+  --mat-tab-active-indicator-height: 2px;
+  --mat-tab-inactive-hover-label-text-color: #b8f8ff;
+  --mat-tab-inactive-focus-label-text-color: #b8f8ff;
+  --mat-tab-inactive-ripple-color: #00e5ff;
+  --mat-tab-active-ripple-color: #00e5ff;
+
+  .mat-mdc-tab-header {
+    background: var(--zb-header-gradient);
+  }
+
+  .mat-mdc-tab .mdc-tab__text-label {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition: text-shadow 200ms ease;
+  }
+
+  .mat-mdc-tab.mdc-tab--active .mdc-tab__text-label {
+    text-shadow: 0 0 8px rgba(0, 229, 255, 0.7);
+  }
+
+  .mat-mdc-tab .mdc-tab-indicator__content--underline {
+    border-image: var(--zb-neon-edge-gradient) 1;
+    box-shadow: 0 0 8px rgba(0, 229, 255, 0.8), 0 0 16px rgba(255, 43, 214, 0.4);
+  }
+
+  /* ── Form fields: dark glass, dim cyan outline that lights up and glows on focus ── */
+  --mat-form-field-outlined-outline-color: rgba(0, 229, 255, 0.35);
+  --mat-form-field-outlined-hover-outline-color: rgba(0, 229, 255, 0.7);
+  --mat-form-field-outlined-focus-outline-color: #00e5ff;
+  --mat-form-field-outlined-focus-label-text-color: #00e5ff;
+  --mat-form-field-outlined-hover-label-text-color: #b8f8ff;
+  --mat-form-field-outlined-caret-color: #ff2bd6;
+  --mat-form-field-outlined-input-text-placeholder-color: rgba(159, 198, 207, 0.55);
+  --mat-form-field-filled-container-color: rgba(0, 229, 255, 0.05);
+  --mat-form-field-filled-active-indicator-color: rgba(0, 229, 255, 0.35);
+  --mat-form-field-filled-hover-active-indicator-color: rgba(0, 229, 255, 0.7);
+  --mat-form-field-filled-focus-active-indicator-color: #00e5ff;
+  --mat-form-field-filled-focus-label-text-color: #00e5ff;
+  --mat-form-field-filled-caret-color: #ff2bd6;
+  --mat-form-field-leading-icon-color: #9fc6cf;
+  --mat-form-field-trailing-icon-color: #9fc6cf;
+  --mat-form-field-focus-select-arrow-color: #ff2bd6;
+  --mat-select-focused-arrow-color: #ff2bd6;
+  --mat-option-label-text-color: #e6fbff;
+  --mat-option-hover-state-layer-color: rgba(0, 229, 255, 0.1);
+  --mat-option-focus-state-layer-color: rgba(0, 229, 255, 0.14);
+  --mat-option-selected-state-layer-color: rgba(0, 229, 255, 0.16);
+  --mat-option-selected-state-label-text-color: #00e5ff;
+  --mat-autocomplete-background-color: #0a0e14;
+
+  .mat-mdc-form-field-appearance-outline .mat-mdc-text-field-wrapper {
+    background: linear-gradient(180deg, rgba(0, 229, 255, 0.05) 0%, rgba(0, 229, 255, 0.015) 100%);
+    border-radius: 4px;
+  }
+
+  // drop-shadow follows the drawn outline (box-shadow would seam between its three notch pieces).
+  .mat-mdc-form-field .mdc-notched-outline {
+    transition: filter 200ms ease;
+  }
+
+  .mat-mdc-form-field.mat-focused .mdc-notched-outline {
+    filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.8)) drop-shadow(0 0 10px rgba(255, 43, 214, 0.3));
+  }
+
+  .mat-mdc-form-field.mat-focused .mat-mdc-form-field-icon-prefix .mat-icon {
+    color: #00e5ff;
+    filter: drop-shadow(0 0 3px rgba(0, 229, 255, 0.8));
+  }
+
+  .mat-mdc-select-panel,
+  .mat-mdc-autocomplete-panel {
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.9);
+  }
+
+  /* ── Dialogs: a near-black panel with a faint cyan edge and glow ── */
+  .mat-mdc-dialog-surface {
+    background: var(--zb-card-gradient);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.2), 0 0 40px rgba(255, 43, 214, 0.08), 0 12px 32px rgba(0, 0, 0, 0.9);
+  }
+
+  // Native <select> inside a Material field: dark option list instead of the OS's light one.
+  select.mat-mdc-native-select-inline option {
+    background: #0a0e14;
+    color: #e6fbff;
+  }
+
+  // Black page with the faint grid over the gradient; fixed so it doesn't scroll with content.
+  background: var(--zb-grid-overlay), var(--zb-background-gradient);
+  background-attachment: fixed;
+  color: var(--zb-text);
+
+  // The shell paints solid --zb-background on its container + rail — let the body gradient show through.
+  .zb-shell,
+  .zb-shell-rail {
+    background: transparent;
+  }
+
+  .zb-shell-rail {
+    background: linear-gradient(180deg, rgba(0, 229, 255, 0.04) 0%, transparent 70%);
+  }
+
+  .zb-shell-toolbar {
+    background: var(--zb-header-gradient), linear-gradient(180deg, #000000 0%, #04080d 100%);
+  }
+
+  // The 4px accent strip under the toolbar becomes a glowing cyan → magenta neon edge.
+  .zb-shell-accent {
+    height: 2px;
+    margin-bottom: 2px;
+    background: var(--zb-neon-edge-gradient);
+    box-shadow: 0 0 8px rgba(0, 229, 255, 0.6), 0 0 14px rgba(255, 43, 214, 0.35);
+  }
+}

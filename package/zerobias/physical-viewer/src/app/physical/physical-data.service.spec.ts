@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ZerobiasClientApiService } from '@zerobias-com/zerobias-angular-client';
+import { ZerobiasClientOrgId } from '@zerobias-com/zerobias-client';
 import { PhysicalDataService } from './physical-data.service';
 
 const T3 = 'zerobias_zerobias_base_schema_';
@@ -52,7 +53,10 @@ describe('PhysicalDataService — loading a level', () => {
       },
     };
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [{ provide: ZerobiasClientApiService, useValue: client }] });
+    TestBed.configureTestingModule({ providers: [
+      { provide: ZerobiasClientApiService, useValue: client },
+      { provide: ZerobiasClientOrgId, useValue: { getCurrentOrgId: () => 'org-1' } },
+    ] });
     service = TestBed.inject(PhysicalDataService);
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -65,7 +69,8 @@ describe('PhysicalDataService — loading a level', () => {
     expect(view!.level.PhysicalSpace.map((s) => s.id)).toEqual(['plan-a/space/kitchen']);
     expect(view!.level.PhysicalAsset.map((a) => a.id)).toEqual(['plan-a/object/sink']); // one per source id; not the other plan's desk
     expect(view!.level.FloorPlan[0].spaces).toEqual([{ id: 'plan-a/space/kitchen', [T3 + 'planPosition']: { x: 1, y: 2, width: 3, height: 4 } }]);
-    expect(view!.drawingUrl).toBe(`${location.origin}/api/file-service/files/v-9/raw`);
+    // An <img> can't send the org header, so the drawing URL carries the current org.
+    expect(view!.drawingUrl).toBe(`${location.origin}/api/file-service/files/v-9/raw?dana-org-id=org-1`);
   });
 
   it('opens the plan object asked for when several share its source id', async () => {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,6 +9,10 @@ import { ZB_APP_CONFIG } from '../zb-client';
 import { ZbSessionService } from '../zb-session.service';
 import { ZbOrgSwitcherComponent } from '../zb-org-switcher/zb-org-switcher';
 import { ZbCreateApiKeyDialogComponent } from './zb-create-api-key-dialog';
+
+/** Body class + storage key for the hidden "Tron × synthwave" theme (styles: src/_synthwave-theme.scss). */
+const SECRET_THEME_CLASS = 'synthwave-theme';
+const SECRET_THEME_STORAGE_KEY = 'zb-secret-theme';
 
 /** Initials for the avatar chip — first + last word of the name, upper-cased. */
 function initials(name?: string): string {
@@ -40,6 +44,7 @@ function initials(name?: string): string {
       type="button"
       class="trigger"
       (click)="toggle($event)"
+      (contextmenu)="onContextMenu($event)"
       aria-haspopup="menu"
       [attr.aria-expanded]="open()"
     >
@@ -263,6 +268,13 @@ export class ZbUserMenuComponent {
   protected readonly initials = initials;
   protected readonly version = inject(ZB_APP_CONFIG).version ?? '';
   protected readonly open = signal(false);
+  private readonly document = inject(DOCUMENT);
+
+  constructor() {
+    if (localStorage.getItem(SECRET_THEME_STORAGE_KEY) === 'on') {
+      this.document.body.classList.add(SECRET_THEME_CLASS);
+    }
+  }
 
   protected readonly isDark = toSignal(
     this.theme.preference$.pipe(map(() => this.theme.isDarkMode())),
@@ -272,7 +284,25 @@ export class ZbUserMenuComponent {
   toggle(event: MouseEvent): void {
     // Stop this click from immediately reaching the document handler that would re-close the panel.
     event.stopPropagation();
+    if (event.ctrlKey && event.shiftKey) {
+      this.toggleSecretTheme();
+      return;
+    }
     this.open.update((o) => !o);
+  }
+
+  /** macOS turns ctrl+click into a contextmenu event (no click), so the secret toggle listens here too. */
+  onContextMenu(event: MouseEvent): void {
+    if (!(event.ctrlKey && event.shiftKey)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.toggleSecretTheme();
+  }
+
+  /** Easter egg: ctrl+shift+click the trigger flips the hidden synthwave theme on <body>, remembered across reloads. */
+  private toggleSecretTheme(): void {
+    const on = this.document.body.classList.toggle(SECRET_THEME_CLASS);
+    localStorage.setItem(SECRET_THEME_STORAGE_KEY, on ? 'on' : 'off');
   }
 
   close(): void {
