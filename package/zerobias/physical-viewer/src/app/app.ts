@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { NAV_ITEMS } from './core/nav';
-import { ZbPortalAppShellComponent } from './to-ngx-library/zb-portal-app-shell/zb-portal-app-shell';
+import { ZbPortalAppShellComponent } from './frame/zb-portal-app-shell/zb-portal-app-shell';
 
 /**
  * App root — the prebuilt ZeroBias app frame (toolbar, account menu, rail; bare content in the portal's iframe; route

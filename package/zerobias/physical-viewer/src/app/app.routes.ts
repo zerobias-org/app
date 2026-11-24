@@ -10,7 +10,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/plan-viewer').then((m) => m.PlanViewer),
     title: 'Floor plan · Physical Viewer',
   },
-  // TEMP — a stand-in portal that iframes this app, for testing to-ngx-library's shell + route sync. Off unless
+  {
+    path: 'room-capture',
+    loadComponent: () => import('./pages/room-capture').then((m) => m.RoomCapture),
+    title: 'Room capture · Physical Viewer',
+  },
+  // TEMP — a stand-in portal that iframes this app, for testing the frame's shell + route sync. Off unless
   // PORTAL_TEST_ENABLED (core/nav.ts); remove before merge.
   ...(PORTAL_TEST_ENABLED
     ? [{

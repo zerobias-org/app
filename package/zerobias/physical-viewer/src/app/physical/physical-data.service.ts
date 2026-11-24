@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { ConditionOperation } from '@zerobias-com/portal-sdk';
-import { ZerobiasClientApiService } from '@zerobias-com/zerobias-angular-client';
+import { NavigationService, ZerobiasClientApiService } from '@zerobias-com/zerobias-angular-client';
 import { ZerobiasClientOrgId } from '@zerobias-com/zerobias-client';
+
 import {
   PHYSICAL_FILE_QUERY,
   PHYSICAL_LEVEL_QUERY_ID,
@@ -57,6 +58,132 @@ const FLOOR_PLANS_QUERY = `query PhysicalFloorPlans {
   FloorPlan { id name level revision extent { width depth unit } metadata { objectId versionId } }
 }`;
 
+/** Every plan with what is drawn directly on it: two plans that share a drawable (e.g. a stair) are floors of one place. */
+const LINKED_PLANS_QUERY = `query PhysicalLinkedPlans {
+  FloorPlan { id name level metadata { objectId versionId } drawables { id } }
+}`;
+
+/** An open alert in the boundary, with the AuditGraph objects it is about (alert subjects of type object). */
+export interface PhysicalAlert {
+  id: string;
+  title: string;
+  severity: string;
+  remediation: string | null;
+  alertType: string | null;
+  /** AuditGraph object ids of its subjects (the viewer maps them to the plan's records). */
+  objectIds: string[];
+  /** The alert bot that raised it, and the controls (standard elements) that bot is tied to. */
+  botName: string | null;
+  controls: PhysicalAlertControl[];
+  /** Links into the platform UI: the alert in Boundary Manager, its bot in Governance. */
+  alertLink: PhysicalLink | null;
+  botLink: PhysicalLink | null;
+}
+
+/** A control an alert bot is tied to: a standard element. */
+export interface PhysicalAlertControl {
+  id: string;
+  /** What to show: an SCF-style code ("PES-12"), else the element's name. */
+  label: string;
+  name: string;
+  standard: string;
+  /** The element's page (the portal resolves the resource); null without an id. */
+  link: PhysicalLink | null;
+}
+
+/**
+ * A link out of the viewer: its `href` (hover, middle-click, copy link) and where the client's NavigationService takes
+ * a plain click: a route in another app, or a resource the portal resolves to its page.
+ */
+export type PhysicalLink =
+  | { href: string; crossApp: string; path: string[] }
+  | { href: string; resourceId: string };
+
+/** An element's display label: its code when it reads like one (pes-12, AC-2), else its name. */
+export function controlLabel(code: string | null | undefined, name: string | null | undefined): string {
+  const c = (code ?? '').trim();
+  return /^[a-z]{2,5}-\d+(-\d+)?$/i.test(c) ? c.toUpperCase() : (name ?? c).replace(/^Standard:\s*/i, '');
+}
+
+/** One floor of a set of linked plans, for the floor switcher. */
+export interface PhysicalLinkedPlan {
+  /** Source id (e.g. `residence/level-1`). */
+  id: string;
+  name: string | null;
+  level: string | null;
+  objectId: string | null;
+  /** Short name for the switcher: the level, else the name without the part every floor's name shares. */
+  label: string;
+}
+
+/** A plan as the grouping reads it: what is drawn directly on it, and its drawing file's source id. */
+export interface PhysicalPlanLinks {
+  id: string;
+  name: string | null;
+  level: string | null;
+  objectId: string | null;
+  drawables: string[];
+  file: string | null;
+}
+
+/**
+ * The floors linked to one plan: plans are linked when they share a drawable (one space drawn on both, such as a stair
+ * through two storeys) or the same drawing file (several levels on one sheet), and the links chain (1–2 and 2–3 make
+ * one building of three). Copies of a plan collected by several pipelines (same source id) count once: the current
+ * plan's own copy, else the first. Sorted by level (numerically when the levels are numbers), then source id.
+ * Empty when the plan has no other floor.
+ */
+export function groupLinkedPlans(plans: PhysicalPlanLinks[], planSourceId: string, planObjectId: string | null = null): PhysicalLinkedPlan[] {
+  const parent = plans.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const firstBy = new Map<string, number>();
+  plans.forEach((plan, i) => {
+    const keys = [...plan.drawables.map((d) => `d:${d}`), ...(plan.file ? [`f:${plan.file}`] : []), `p:${plan.id}`];
+    for (const key of keys) {
+      const j = firstBy.get(key);
+      if (j == null) {
+        firstBy.set(key, i);
+      } else {
+        parent[find(i)] = find(j);
+      }
+    }
+  });
+  const exact = plans.findIndex((p) => p.id === planSourceId && (!planObjectId || p.objectId === planObjectId));
+  const at = exact >= 0 ? exact : plans.findIndex((p) => p.id === planSourceId);
+  if (at < 0) {
+    return [];
+  }
+  const root = find(at);
+  const bySource = new Map<string, PhysicalPlanLinks>();
+  plans.forEach((plan, i) => {
+    if (find(i) === root && (!bySource.has(plan.id) || i === at)) {
+      bySource.set(plan.id, plan);
+    }
+  });
+  if (bySource.size < 2) {
+    return [];
+  }
+  const floors = [...bySource.values()].sort((a, b) =>
+    (a.level ?? '').localeCompare(b.level ?? '', undefined, { numeric: true }) || a.id.localeCompare(b.id));
+  const names = floors.map((f) => f.name ?? f.id);
+  // The words every floor's name starts with ("RESIDENCE - PLAN F - "), cut back to a whole word.
+  const shared = names.reduce((prefix, name) => {
+    let k = 0;
+    while (k < prefix.length && k < name.length && prefix[k] === name[k]) {
+      k++;
+    }
+    return prefix.slice(0, k);
+  });
+  const common = shared.slice(0, shared.lastIndexOf(' ') + 1);
+  return floors.map((f, i) => {
+    const short = names[i].slice(common.length).replace(/^[\s\-–—:|/]+/, '').trim();
+    return {
+      id: f.id, name: f.name, level: f.level, objectId: f.objectId,
+      label: f.level != null && f.level !== '' ? `Level ${f.level}` : short || names[i],
+    };
+  });
+}
+
 const linkId = (link: unknown): string | null =>
   link == null ? null : typeof link === 'string' ? link : (link as { id?: string }).id ?? null;
 
@@ -78,6 +205,8 @@ const linkId = (link: unknown): string | null =>
 @Injectable({ providedIn: 'root' })
 export class PhysicalDataService {
   private readonly clientApi = inject(ZerobiasClientApiService);
+  /** Links out of the viewer: their hrefs (the portal's URLs, standalone or in its iframe). */
+  private readonly nav = inject(NavigationService);
   /** The org the client sends as `dana-org-id`: the drawing URL carries it too. */
   private readonly orgId = inject(ZerobiasClientOrgId);
   private readonly kindCache = new Map<string, Promise<PhysicalKind | null>>();
@@ -85,6 +214,7 @@ export class PhysicalDataService {
   /** Catalog queries that failed by id this session (not published yet): they go straight to their template. */
   private readonly unpublishedQueries = new Set<string>();
   private readonly classIdCache = new Map<string, Promise<string | null>>();
+  private readonly planFileCache = new Map<string, Promise<string | null>>();
 
   /**
    * Every boundary in the org with its floor plans: the boundaries, then each boundary's floor plans (one small GraphQL
@@ -150,6 +280,108 @@ export class PhysicalDataService {
       objectId: plan.metadata?.objectId ?? null,
       versionId: plan.metadata?.versionId ?? null,
     }));
+  }
+
+  /**
+   * The floors linked to a plan (see `groupLinkedPlans`), for the floor switcher; empty when it stands alone. One
+   * query for every plan and what is drawn directly on it, plus each plan's drawing file (its object data, cached).
+   * Never throws: a boundary that can't answer just gets no switcher.
+   */
+  async linkedPlans(boundaryId: string, planSourceId: string, planObjectId: string | null = null): Promise<PhysicalLinkedPlan[]> {
+    try {
+      const nodes = (await this.graphql(boundaryId, LINKED_PLANS_QUERY, {}))['FloorPlan'] ?? [];
+      const plans = await Promise.all(nodes.map(async (node): Promise<PhysicalPlanLinks> => ({
+        id: node.id,
+        name: node['name'] ?? null,
+        level: node['level'] != null ? String(node['level']) : null,
+        objectId: node.metadata?.objectId ?? null,
+        drawables: ((node['drawables'] ?? []) as { id?: string }[]).map((d) => d.id).filter((id): id is string => !!id),
+        file: await this.planFile(node.metadata?.versionId ?? null),
+      })));
+      return groupLinkedPlans(plans, planSourceId, planObjectId);
+    } catch (error) {
+      console.warn('[physical] could not work out the linked floors', error);
+      return [];
+    }
+  }
+
+  /**
+   * The boundary's open alerts and the objects each is about: one list call, whose alerts carry their subjects (an
+   * object subject's `objectId` is the AuditGraph object id the plan records already have). Empty on any failure — the
+   * alerts theme then just shows nothing alerted.
+   */
+  async loadAlerts(boundaryId: string): Promise<PhysicalAlert[]> {
+    const out: PhysicalAlert[] = [];
+    const bots = await this.loadAlertBots(boundaryId);
+    try {
+      for (let page = 1; page <= 20; page++) {
+        const result: any = await this.api().platformClient.getBoundaryApi().listBoundaryAlerts(this.api().toUUID(boundaryId), page, 100);
+        const items: any[] = result?.items ?? [];
+        for (const a of items) {
+          const objectIds = ((a.subjects ?? []) as any[]).map((s) => s.objectId?.toString()).filter((id): id is string => !!id);
+          if (objectIds.length) {
+            out.push({
+              id: a.id?.toString(), title: a.title ?? a.name ?? '', severity: a.severity?.toString() ?? 'Medium',
+              remediation: a.remediation ?? null, alertType: a.alertType?.toString() ?? null, objectIds,
+              botName: bots.get(a.triggerId?.toString())?.name ?? null,
+              controls: bots.get(a.triggerId?.toString())?.controls ?? [],
+              alertLink: a.id ? this.appLink('boundary-manager-app', ['boundaries', boundaryId, 'alerts', a.id.toString()]) : null,
+              botLink: bots.get(a.triggerId?.toString())?.link ?? null,
+            });
+          }
+        }
+        if (items.length < 100) {
+          break;
+        }
+      }
+    } catch (error) {
+      console.warn('[physical] could not load the boundary alerts', error);
+    }
+    return out;
+  }
+
+  /** The boundary's alert bots by trigger id (an alert's `triggerId`): name and controls. Empty on failure. */
+  private async loadAlertBots(boundaryId: string): Promise<Map<string, { name: string; controls: PhysicalAlertControl[]; link: PhysicalLink }>> {
+    const out = new Map<string, { name: string; controls: PhysicalAlertControl[]; link: PhysicalLink }>();
+    try {
+      for (let page = 1; page <= 10; page++) {
+        const result: any = await this.api().platformClient.getBoundaryApi().listAlertBots(this.api().toUUID(boundaryId), page, 100);
+        const items: any[] = result?.items ?? [];
+        for (const bot of items) {
+          if (!bot.triggerId) {
+            continue;
+          }
+          out.set(bot.triggerId.toString(), {
+            name: bot.name ?? bot.alertBot?.name ?? '',
+            link: this.appLink('governance-app', ['boundaries', boundaryId, 'alert-bots', bot.id.toString(), 'overview']),
+            controls: ((bot.elements ?? []) as any[]).map((e) => ({
+              id: e.id?.toString(), label: controlLabel(e.code, e.name), name: e.name ?? '', standard: e.standardName ?? '',
+              link: e.id ? this.resourceLink(e.id.toString()) : null,
+            })),
+          });
+        }
+        if (items.length < 100) {
+          break;
+        }
+      }
+    } catch (error) {
+      console.warn('[physical] could not load the boundary alert bots', error);
+    }
+    return out;
+  }
+
+  /** A plan's drawing file source id, from its object data (cached per version). */
+  private planFile(versionId: string | null): Promise<string | null> {
+    if (!versionId) {
+      return Promise.resolve(null);
+    }
+    if (!this.planFileCache.has(versionId)) {
+      this.planFileCache.set(versionId, this.api().platformClient.getObjectApi()
+        .getVersionByObjectIdOrVersionId(this.api().toUUID(versionId))
+        .then((version: any) => linkId(version?.data?.file))
+        .catch(() => null));
+    }
+    return this.planFileCache.get(versionId)!;
   }
 
   /**
@@ -407,6 +639,16 @@ export class PhysicalDataService {
   /** The client (initialized by the APP_INITIALIZER before any page renders). */
   private api(): ZerobiasClientApiService {
     return this.clientApi;
+  }
+
+  /** A route in another app of the platform UI. */
+  private appLink(crossApp: string, path: string[]): PhysicalLink {
+    return { href: this.nav.appUrl(path, { crossApp }), crossApp, path };
+  }
+
+  /** A resource's page, which the portal works out from its id. */
+  private resourceLink(resourceId: string): PhysicalLink {
+    return { href: this.nav.resourceUrl(resourceId), resourceId };
   }
 
   /**

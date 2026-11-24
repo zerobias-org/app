@@ -8,6 +8,10 @@
       <mat-button-toggle value="3d">3D</mat-button-toggle>
     </mat-button-toggle-group>
   }
+  <button mat-icon-button (click)="onToggleWalk()" [class.active]="walking()" [disabled]="!view()"
+    [matTooltip]="walking() ? 'Leave walk mode' : 'Walk through (first person)'">
+    <mat-icon>directions_walk</mat-icon>
+  </button>
   @if (hasDrawing()) {
     <button mat-icon-button (click)="onToggleDrawing()" [class.active]="layers()['drawing']"
       [matTooltip]="(layers()['drawing'] ? 'Generic.PhysicalViewer.HideDrawing' : 'Generic.PhysicalViewer.ShowDrawing')|pvText">
@@ -106,9 +110,20 @@
         }
       </div>
     }
+    @if (floors().length > 1) {
+      <app-physical-floor-carousel [floors]="floorsTopDown()" [active]="activeFloor()" [below]="belowFloorId()"
+        [ready]="floorReady()" [canUp]="canFloorUp()" [canDown]="canFloorDown()"
+        (pick)="onFloor($event)" (step)="onFloorStep($event)" />
+    }
     @if (view()) {
       <div class="controls-hint">
-        @if (mode() === '2d') {
+        @if (walking()) {
+          <span><mat-icon class="zb-icon small">mouse</mat-icon>Click to look around</span>
+          <span><mat-icon class="zb-icon small">keyboard</mat-icon>W A S D to move, Shift to run</span>
+          <span><mat-icon class="zb-icon small">door_open</mat-icon>E or click to open a door</span>
+          <span><mat-icon class="zb-icon small">stairs</mat-icon>Take the stairs to change floor</span>
+          <span><mat-icon class="zb-icon small">keyboard_return</mat-icon>Esc frees the mouse</span>
+        } @else if (mode() === '2d') {
           <span><mat-icon class="zb-icon small">pan_tool</mat-icon>Drag to pan</span>
         } @else {
           <span><mat-icon class="zb-icon small">3d_rotation</mat-icon>Drag to rotate</span>
@@ -158,21 +173,30 @@
     @if (!inspectorCollapsed()) {
       @if (selected(); as entry) {
         <zb-simple-panel [title]="'Details'" [mode]="'flat'" class="panel-grid-tile inspector-panel">
-          <mat-tab-group [selectedIndex]="inspectorTab()" (selectedIndexChange)="inspectorTab.set($event)" class="inspector-tabs">
-            <mat-tab [label]="'Details'">
-              <zb-simple-list [fill]="true" class="dense">
-                @for (row of inspector(); track row.label) {
-                  <zb-simple-list-item [label]="row.label" [colon]="true" class="zb-ui-list-item dense">
-                    <span class="inspector-value">{{row.value}}</span>
-                  </zb-simple-list-item>
-                }
-              </zb-simple-list>
-            </mat-tab>
-            <mat-tab [label]="'Raw'">
-              <zb-code-editor class="inspector-raw" [value]="rawJson()" [extensions]="jsonExtensions" [readOnly]="true"
-                [lineWrapping]="true" setup="basic"></zb-code-editor>
-            </mat-tab>
-          </mat-tab-group>
+          <!-- Rebuilt when the Alerts tab comes or goes. An inserted tab doesn't change the open one, and the open index
+               (0 for Details before, 0 for Alerts after) doesn't change either, so the group would stay on Details. -->
+          @for (tabSet of [inspectorTabs().join()]; track tabSet) {
+            <mat-tab-group [selectedIndex]="inspectorTabIndex()" (selectedIndexChange)="onInspectorTab($event)" class="inspector-tabs">
+              @if (selectedAlerts().length) {
+                <mat-tab [label]="'Alerts (' + selectedAlerts().length + ')'">
+                  <app-physical-alert-list [alerts]="selectedAlerts()" />
+                </mat-tab>
+              }
+              <mat-tab [label]="'Details'">
+                <zb-simple-list [fill]="true" class="dense">
+                  @for (row of inspector(); track row.label) {
+                    <zb-simple-list-item [label]="row.label" [colon]="true" class="zb-ui-list-item dense">
+                      <span class="inspector-value">{{row.value}}</span>
+                    </zb-simple-list-item>
+                  }
+                </zb-simple-list>
+              </mat-tab>
+              <mat-tab [label]="'Raw'">
+                <zb-code-editor class="inspector-raw" [value]="rawJson()" [extensions]="jsonExtensions" [readOnly]="true"
+                  [lineWrapping]="true" setup="basic"></zb-code-editor>
+              </mat-tab>
+            </mat-tab-group>
+          }
         </zb-simple-panel>
       }
     }

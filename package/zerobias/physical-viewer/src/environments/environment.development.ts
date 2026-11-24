@@ -11,6 +11,8 @@ export const environment = {
   production: false,
   isLocalDev: true,
   localPortalOrigin: 'http://localhost:4200',
+  /** The portal links out of the app (other apps, resources) open in: the backend the dev proxy targets. */
+  portalOrigin: 'https://ci.zerobias.com',
   /** Shown in the user menu; the source of truth is package.json. */
   version,
 };

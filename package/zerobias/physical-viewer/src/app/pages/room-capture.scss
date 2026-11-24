@@ -1,0 +1,248 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.room-capture {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr) 340px;
+  gap: var(--zb-spacing-md);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.rc-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zb-spacing-md);
+  min-height: 0;
+  overflow-y: auto;
+
+  // Panels keep their own height; the column scrolls.
+  > zb-simple-panel {
+    flex: 0 0 auto;
+  }
+}
+
+.rc-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zb-spacing-sm);
+  padding: var(--zb-spacing-sm) var(--zb-spacing-md) var(--zb-spacing-md);
+}
+
+.rc-fields-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--zb-spacing-sm);
+}
+
+.rc-hint {
+  color: var(--zb-secondary-text);
+  font-size: 12px;
+  margin: 0;
+}
+
+// Photos
+.rc-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--zb-spacing-xs);
+  padding: var(--zb-spacing-md);
+  border: 1px dashed var(--zb-divider);
+  border-radius: var(--zb-radius-md);
+  color: var(--zb-text);
+  text-align: center;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--zb-primary);
+  }
+
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+}
+
+.rc-thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--zb-spacing-xs);
+}
+
+.rc-thumb {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 1;
+  border-radius: var(--zb-radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--zb-divider);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  figcaption {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    padding: 0 6px;
+    border-radius: var(--zb-radius-pill);
+    background: var(--zb-background-card);
+    color: var(--zb-text);
+    font-size: 11px;
+  }
+
+  // Hidden until the photo is hovered or the button is focused, so it doesn't cover the photo.
+  .rc-thumb-remove {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: color-mix(in srgb, var(--zb-background-card) 85%, transparent);
+    opacity: 0;
+  }
+
+  &:hover .rc-thumb-remove,
+  .rc-thumb-remove:focus-visible {
+    opacity: 1;
+  }
+}
+
+.rc-error {
+  display: flex;
+  align-items: center;
+  gap: var(--zb-spacing-xs);
+  color: var(--zb-text);
+
+  mat-icon {
+    color: var(--zb-color-error);
+  }
+}
+
+.rc-caveats {
+  margin: 0;
+  padding: var(--zb-spacing-sm) var(--zb-spacing-md) var(--zb-spacing-md) calc(var(--zb-spacing-md) + var(--zb-spacing-sm));
+  font-size: 13px;
+  color: var(--zb-text);
+
+  li + li {
+    margin-top: var(--zb-spacing-xs);
+  }
+}
+
+// Stage
+.rc-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--zb-divider);
+  border-radius: var(--zb-radius-md);
+  overflow: hidden;
+}
+
+.rc-stage-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--zb-spacing-sm);
+  padding: var(--zb-spacing-xs) var(--zb-spacing-sm);
+  border-bottom: 1px solid var(--zb-divider);
+}
+
+.rc-flex {
+  flex: 1 1 auto;
+}
+
+.rc-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+// Item list
+.rc-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--zb-spacing-xs) 0;
+  max-height: 280px;
+  overflow-y: auto;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--zb-spacing-sm);
+    padding: var(--zb-spacing-xs) var(--zb-spacing-md);
+    cursor: pointer;
+    color: var(--zb-text);
+
+    &:hover,
+    &:focus-visible {
+      background: color-mix(in srgb, var(--zb-primary) 8%, transparent);
+    }
+
+    &.selected {
+      background: color-mix(in srgb, var(--zb-primary) 16%, transparent);
+    }
+  }
+
+  .rc-list-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rc-list-meta {
+    color: var(--zb-secondary-text);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .rc-list-empty {
+    cursor: default;
+    color: var(--zb-secondary-text);
+    font-size: 13px;
+  }
+}
+
+.rc-score {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--zb-spacing-sm);
+    padding: 2px 0;
+  }
+}
+
+.rc-conf-high {
+  color: var(--zb-color-success);
+}
+
+.rc-conf-medium {
+  color: var(--zb-color-warning);
+}
+
+.rc-conf-low {
+  color: var(--zb-color-error);
+}
+
+.rc-nudge {
+  display: flex;
+  justify-content: space-between;
+}

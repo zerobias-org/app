@@ -11,11 +11,11 @@ import { PHYSICAL_COLORS, physicalColorOf } from './physical-colors';
 
 export type PhysicalThemeId =
   | 'kind' | 'room' | 'height' | 'blueprint' | 'mono' | 'hologram' | 'synthwave' | 'rain' | 'starship' | 'zerobias'
-  | 'thermal' | 'sketch' | 'nightvision' | 'tron' | 'papermodel' | 'secops';
+  | 'thermal' | 'sketch' | 'nightvision' | 'tron' | 'papermodel' | 'secops' | 'alerts';
 
 export const PHYSICAL_THEME_IDS: PhysicalThemeId[] = [
   'kind', 'room', 'height', 'blueprint', 'mono', 'hologram', 'synthwave', 'rain', 'starship', 'zerobias',
-  'thermal', 'sketch', 'nightvision', 'tron', 'papermodel', 'secops',
+  'thermal', 'sketch', 'nightvision', 'tron', 'papermodel', 'secops', 'alerts',
 ];
 
 export interface PhysicalThemeConfig {
@@ -59,7 +59,22 @@ export const PHYSICAL_THEMES: Record<PhysicalThemeId, PhysicalThemeConfig> = {
   tron: { background: '#000000', grid: ['#00b8d4', '#00262c'], glow: true, edgesOnly: true, select: '#ff2a6d' },
   papermodel: { background: '#e9e4da', grid: ['#d3ccbe', '#e2dccf'], shadows: true, wall: '#d8c9a8', wallOpacity: 0.92, select: '#c62828' },
   secops: { background: '#0e1116', grid: ['#262c36', '#161b22'], dimOthers: true, coverageBoost: 1.6, select: '#ffffff' },
+  alerts: { background: null, grid: ['#30363d', '#1c2128'], select: '#ffffff' },
 };
+
+/** Alert severities, worst first, and the colour the alerts theme draws each in. */
+export const ALERT_SEVERITIES = ['Critical', 'High', 'Medium', 'Low', 'Info'] as const;
+export const ALERT_COLORS: Record<string, string> = {
+  Critical: '#ff4d8d', High: '#f85149', Medium: '#d29922', Low: '#58a6ff', Info: '#8b949e',
+};
+/** The alerts theme: rooms and things with no open alert. */
+export const ALERT_NONE = { space: '#3d444d', other: '#6e7681' };
+
+/** The worse of two severities (null = none). */
+export function worseSeverity(a: string | null, b: string | null): string | null {
+  const rank = (s: string | null) => (s ? ALERT_SEVERITIES.indexOf(s as any) : 99);
+  return rank(a) <= rank(b) ? a : b;
+}
 
 const ROOM_PALETTE = ['#58a6ff', '#3fb950', '#f778ba', '#d29922', '#a371f7', '#39c5cf', '#ffa657', '#7ee787', '#ff7b72', '#e3b341', '#79c0ff', '#d2a8ff', '#56d4dd', '#bc8cff'];
 export const HEIGHT_RAMP: [number, string][] = [[0, '#1f6feb'], [1.5, '#39c5cf'], [3, '#3fb950'], [5, '#d29922'], [8, '#f85149']];
@@ -115,6 +130,8 @@ export interface PhysicalPaintContext {
   top: number;
   /** The record's strictest lock across its `connects` (openings only). */
   lock: string | null;
+  /** The worst open alert on the record, or (spaces) on anything in it; null when none. */
+  alert?: string | null;
 }
 
 const T3 = 'zerobias_zerobias_base_schema_';
@@ -207,6 +224,8 @@ export function paintColor(theme: PhysicalThemeId, o: any, t: string, ctx: Physi
         return '#9c8a6b';
       }
       return t === 'SecurityDevice' ? '#c96f5a' : PAPER_KIND[o.kind] ?? PAPER_KIND['OTHER'];
+    case 'alerts':
+      return ctx.alert ? ALERT_COLORS[ctx.alert] ?? ALERT_COLORS['Medium'] : t === 'PhysicalSpace' ? ALERT_NONE.space : ALERT_NONE.other;
     case 'secops':
       if (t === 'PhysicalSpace') {
         return '#2d333b';

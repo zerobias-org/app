@@ -10,8 +10,7 @@
   path routing. In the portal's iframe the route syncs
   both ways over the portal's `app_ready` / `app_nav` messages, so deep links live in the portal's URL and the CDN only
   ever serves the app's entry URL; the app's toolbar and rail hide there (the portal has its own). Both come from
-  `<zb-portal-app-shell>` in `src/app/to-ngx-library/`, staged to move to ngx-library: hosting plumbing we provide,
-  not something an external app should write.
+  `<zb-portal-app-shell>` in `src/app/frame/`, the app's frame (an app forked from this one keeps it).
 - Physical viewer ported from the portal's `zb-physical-viewer`: 2D / 3D three.js scene over the plan's drawing,
   outline, resizable / collapsible details panel (full object data + raw JSON), layers, legend, themes (By kind,
   By room, By height, ZeroBias, Architect sketch, and the rest of the portal's themes), selection outline / halo / ring, hover outline.

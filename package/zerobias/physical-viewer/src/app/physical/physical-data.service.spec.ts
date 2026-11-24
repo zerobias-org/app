@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ZerobiasClientApiService } from '@zerobias-com/zerobias-angular-client';
 import { ZerobiasClientOrgId } from '@zerobias-com/zerobias-client';
-import { PhysicalDataService } from './physical-data.service';
+import { PhysicalDataService, type PhysicalPlanLinks, controlLabel, groupLinkedPlans } from './physical-data.service';
 
 const T3 = 'zerobias_zerobias_base_schema_';
 const PLAN = 'plan-a/floorplan';
@@ -90,5 +90,87 @@ describe('PhysicalDataService — loading a level', () => {
 
     expect(search).not.toHaveBeenCalled();
     expect(view!.level.PhysicalSpace.map((s) => s.id)).toEqual(['plan-a/space/kitchen']);
+  });
+});
+
+describe('groupLinkedPlans — the floor switcher', () => {
+  const plan = (id: string, over: Partial<PhysicalPlanLinks> = {}): PhysicalPlanLinks => ({
+    id, name: id, level: null, objectId: `${id}-obj`, drawables: [], file: null, ...over,
+  });
+
+  it('links two floors that share a stair, in level order, labelled by level', () => {
+    const floors = groupLinkedPlans([
+      plan('home/level-2', { level: '2', drawables: ['home/space/stair', 'home/space/bed-2'] }),
+      plan('home/level-1', { level: '1', drawables: ['home/space/stair', 'home/space/living'] }),
+      plan('office/plan', { drawables: ['office/space/lobby'] }),
+    ], 'home/level-2');
+    expect(floors.map((f) => [f.id, f.label])).toEqual([['home/level-1', 'Level 1'], ['home/level-2', 'Level 2']]);
+  });
+
+  it('links plans drawn on the same drawing file, and chains links into one building', () => {
+    const floors = groupLinkedPlans([
+      plan('b/l1', { file: 'b/sheet' }),
+      plan('b/l2', { file: 'b/sheet', drawables: ['b/elevator'] }),
+      plan('b/l3', { drawables: ['b/elevator'] }),
+    ], 'b/l3');
+    expect(floors.map((f) => f.id)).toEqual(['b/l1', 'b/l2', 'b/l3']);
+  });
+
+  it('sorts levels numerically and names floors without their shared prefix when there is no level', () => {
+    expect(groupLinkedPlans([
+      plan('t/10', { level: '10', file: 'f' }), plan('t/2', { level: '2', file: 'f' }),
+    ], 't/2').map((f) => f.id)).toEqual(['t/2', 't/10']);
+    expect(groupLinkedPlans([
+      plan('r/1', { name: 'RESIDENCE - PLAN F - FIRST FLOOR', file: 'f' }),
+      plan('r/2', { name: 'RESIDENCE - PLAN F - SECOND FLOOR', file: 'f' }),
+    ], 'r/1').map((f) => f.label)).toEqual(['FIRST FLOOR', 'SECOND FLOOR']);
+  });
+
+  it('is empty for a plan that stands alone, and counts a plan collected twice once', () => {
+    expect(groupLinkedPlans([plan('a', { drawables: ['x'] }), plan('b', { drawables: ['y'] })], 'a')).toEqual([]);
+    expect(groupLinkedPlans([plan('a', { objectId: 'a1', drawables: ['x'] }), plan('a', { objectId: 'a2', drawables: ['x'] })], 'a')).toEqual([]);
+    const floors = groupLinkedPlans([
+      plan('a', { objectId: 'a1', drawables: ['s'] }), plan('a', { objectId: 'a2', drawables: ['s'] }), plan('b', { drawables: ['s'] }),
+    ], 'a', 'a2');
+    expect(floors.map((f) => f.objectId)).toEqual(['a2', 'b-obj']);
+  });
+});
+
+describe('controlLabel', () => {
+  it('shows a control code when there is one, else the element name', () => {
+    expect(controlLabel('pes-12', 'Access To Critical Systems')).toBe('PES-12');
+    expect(controlLabel('pes-12-1', 'Lockable Physical Casings')).toBe('PES-12-1');
+    expect(controlLabel('__164_310_a__1_', 'Standard: Facility access controls')).toBe('Facility access controls');
+    expect(controlLabel(null, 'Some element')).toBe('Some element');
+  });
+});
+
+describe('PhysicalDataService — alert links', () => {
+  it('links the alert, its bot and its controls through the portal, by route or by resource id', async () => {
+    const alertBots = [{ id: 'bot1', triggerId: 't1', name: 'Locked rooms', elements: [
+      { id: 'e1', code: 'pes-12', name: 'Access To Critical Systems', standardName: 'SCF' },
+      { code: 'x', name: 'No id', standardName: 'SCF' },
+    ] }];
+    const alerts = [{ id: 'a1', title: 'Unlocked', severity: 'High', triggerId: 't1', subjects: [{ objectId: 'room-1' }] }];
+    const boundaryApi = {
+      listAlertBots: vi.fn().mockResolvedValue({ items: alertBots }),
+      listBoundaryAlerts: vi.fn().mockResolvedValue({ items: alerts }),
+    };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [
+      { provide: ZerobiasClientApiService, useValue: { toUUID: (id: string) => id, platformClient: { getBoundaryApi: () => boundaryApi } } },
+      { provide: ZerobiasClientOrgId, useValue: { getCurrentOrgId: () => 'org-1' } },
+      { provide: 'environment', useValue: { portalOrigin: 'https://app.zerobias.com' } },
+    ] });
+    const [alert] = await TestBed.inject(PhysicalDataService).loadAlerts('b1');
+    expect(alert.alertLink).toEqual({
+      href: 'https://app.zerobias.com/boundary-manager-app/boundaries/b1/alerts/a1',
+      crossApp: 'boundary-manager-app', path: ['boundaries', 'b1', 'alerts', 'a1'],
+    });
+    expect(alert.botLink).toEqual({
+      href: 'https://app.zerobias.com/governance-app/boundaries/b1/alert-bots/bot1/overview',
+      crossApp: 'governance-app', path: ['boundaries', 'b1', 'alert-bots', 'bot1', 'overview'],
+    });
+    expect(alert.controls.map((c) => c.link)).toEqual([{ href: 'https://app.zerobias.com/resource/e1', resourceId: 'e1' }, null]);
   });
 });

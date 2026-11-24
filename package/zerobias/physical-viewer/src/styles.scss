@@ -7,7 +7,10 @@
 @use 'chips';
 @use 'checkbox';
 @use 'buttons';
-// Secret theme (ctrl+shift+click the account menu); its selector out-specifies body.dark-theme.
+// `theme-variables` also brings in the library's WCAG AA theme, the default (<body class="zb-legacy-theme"> opts
+// out). It leaves `body.synthwave-theme` alone, so the app's secret theme below still wins when it's on.
+// Secret theme (ctrl+shift+click the account menu); its selector out-specifies body.dark-theme. This is the app's own
+// src/_synthwave-theme.scss (resolved next to this file before the library's include path), not the library's.
 @use 'synthwave-theme';
 
 // Apply M3 themes

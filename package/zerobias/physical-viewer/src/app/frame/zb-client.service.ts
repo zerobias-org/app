@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { ZerobiasClientApiService, ZerobiasClientAppService } from '@zerobias-com/zerobias-angular-client';
 
-/* TO MOVE → ngx-library (see ./README.md). Self-contained: no imports from the app. */
+/* The app frame (see ./README.md). */
 
 /**
  * The app's handle on the ZeroBias client: `api` (every SDK client — `platformClient`, `graphqlClient`, …) and `app`

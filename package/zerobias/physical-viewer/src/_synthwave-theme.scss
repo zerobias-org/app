@@ -255,7 +255,11 @@ html body.synthwave-theme {
   .tile-open {
     background: rgba(0, 0, 0, 0.6);
     color: #00e5ff;
-    border: 1px solid #00e5ff;
+    // The shimmer ring is the edge here: a dim cyan ring with a cyan → magenta light running round it.
+    border: 1px solid transparent;
+    --open-shimmer-rest: rgba(0, 229, 255, 0.35);
+    --open-shimmer-lead: #00e5ff;
+    --open-shimmer-peak: #ff2bd6;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     text-shadow: 0 0 6px rgba(0, 229, 255, 0.8);

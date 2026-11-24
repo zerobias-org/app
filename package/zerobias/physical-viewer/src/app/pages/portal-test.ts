@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-import { ZbPortalTestHarnessComponent } from '../to-ngx-library/zb-portal-test-harness/zb-portal-test-harness';
+import { ZbPortalTestHarnessComponent } from '../frame/zb-portal-test-harness/zb-portal-test-harness';
 
-/** TEMP — dev-only: this app in the stand-in portal (to-ngx-library's test harness). Remove before merge. */
+/** TEMP — dev-only: this app in the stand-in portal (the frame's test harness). Remove before merge. */
 @Component({
   selector: 'app-portal-test',
   changeDetection: ChangeDetectionStrategy.OnPush,

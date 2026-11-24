@@ -1,0 +1,69 @@
+// Floor pips between up / down chevrons, over the right edge of the canvas.
+:host {
+  position: absolute;
+  top: 50%;
+  right: var(--zb-spacing-sm);
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-height: calc(100% - 120px);
+  padding: 2px;
+  border-radius: var(--zb-radius-pill);
+  background: var(--zb-background-card);
+  box-shadow: var(--zb-card-shadow-hover);
+}
+
+.floor-track {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--zb-spacing-sm);
+  // Scroll only up and down (many floors); room around the pips for the larger current pip and the focus ring.
+  overflow: hidden auto;
+  padding: var(--zb-spacing-sm);
+}
+
+.floor-pip {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 2px solid var(--zb-secondary-text);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--zb-primary);
+    transform: scale(1.2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--zb-primary);
+    outline-offset: 2px;
+  }
+
+  // the floor in the canvas
+  &.active {
+    border-color: var(--zb-primary);
+    background: var(--zb-primary);
+    transform: scale(1.3);
+  }
+
+  // the faint floor under it
+  &.below {
+    background: linear-gradient(to top, var(--zb-secondary-text) 50%, transparent 50%);
+  }
+
+  &.loading:not(.active) {
+    animation: physical-pip-pulse 1s ease-in-out infinite;
+  }
+}
+
+@keyframes physical-pip-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}

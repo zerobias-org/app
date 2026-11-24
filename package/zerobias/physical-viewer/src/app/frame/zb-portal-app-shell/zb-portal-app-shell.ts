@@ -3,9 +3,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatIconModule } from '@angular/material/icon';
+import { NavigationService } from '@zerobias-com/zerobias-angular-client';
 import { BrowserUtils } from '@zerobias-com/zerobias-client';
 
-import { ZbPortalNavService } from '../zb-portal-nav.service';
 import { ZbUserMenuComponent } from '../zb-user-menu/zb-user-menu';
 
 /** One link in the shell's side rail. */
@@ -18,16 +18,14 @@ export interface ZbPortalNavItem {
 }
 
 /**
- * TO MOVE → ngx-library (see ../README.md). Self-contained: no imports from the app.
- *
- * The app frame for a ZeroBias app, prebuilt — an external app's developers don't build the toolbar, nav, account
- * menu or portal plumbing; they put their pages inside this and build on the client API and the library components:
+ * The app's frame (see ../README.md): the toolbar, nav, account menu and portal behaviour around its pages. An app
+ * forked from this one keeps it and puts its own pages inside:
  *
  *  - Standalone: the portal-styled toolbar (icon, "ZeroBias", the app's title, the account menu — org switcher, theme,
  *    API key, sign out — and a `[zbShellActions]` slot for extra toolbar buttons), the 4px accent bar, and a side rail
  *    of `navItems`.
  *  - In the portal's iframe: none of that — the portal supplies its own toolbar and nav — just the content,
- *    filling the frame. And it starts `ZbPortalNavService`, so routes sync with the portal URL (deep links).
+ *    filling the frame. And it starts the client's `NavigationService`, so routes sync with the portal URL (deep links).
  *
  *   <zb-portal-app-shell appName="physical-viewer" appTitle="Physical Viewer" [navItems]="navItems">
  *     <router-outlet />
@@ -52,9 +50,9 @@ export class ZbPortalAppShellComponent implements OnInit {
 
   /** Running in the portal's iframe: the portal's own toolbar and nav frame the app, so the shell's are hidden. */
   protected readonly inPortal = BrowserUtils.isIframeApp();
-  private readonly portalNav = inject(ZbPortalNavService);
+  private readonly nav = inject(NavigationService);
 
   ngOnInit(): void {
-    this.portalNav.start(this.appName());
+    this.nav.start(this.appName());
   }
 }

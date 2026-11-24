@@ -13,6 +13,7 @@
   top: -16px;
   background-color: var(--zb-background);
   z-index: 1;
+  margin: calc(var(--zb-spacing-md) * -1) calc(var(--zb-spacing-md) * -1) var(--zb-spacing-md) calc(var(--zb-spacing-md) * -1)
 }
 
 .tiles-title {
@@ -355,6 +356,56 @@
     opacity: 1;
     transform: translate(-50%, -50%);
   }
+
+  // Shimmer border: a ring just outside the pill whose conic highlight sweeps around the edge. The gradient fills the
+  // pseudo-element; the two masks (content-box vs border-box, excluded) leave only the 2px padding ring visible.
+  // It only animates while the pill is shown, so idle cards cost nothing.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    padding: 2px;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--open-shimmer-angle),
+      var(--open-shimmer-rest) 0% 50%,
+      var(--open-shimmer-lead) 66%,
+      var(--open-shimmer-peak) 76% 80%,
+      var(--open-shimmer-lead) 90%,
+      var(--open-shimmer-rest) 100%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .plan-tile-link:hover &::before,
+  .plan-tile-link:focus-visible &::before {
+    animation: open-shimmer 1.8s linear infinite;
+  }
+}
+
+// Shimmer colours — the ring at rest, the leading glow, and the bright peak. Themes override these on `.tile-open`.
+.tile-open {
+  --open-shimmer-rest: rgb(255 255 255 / 35%);
+  --open-shimmer-lead: rgb(255 255 255 / 85%);
+  --open-shimmer-peak: #fff;
+}
+
+// A registered <angle> so the conic gradient's start angle can animate smoothly (an unregistered custom
+// property would jump between keyframes).
+@property --open-shimmer-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes open-shimmer {
+  to {
+    --open-shimmer-angle: 360deg;
+  }
 }
 
 .is-skeleton {
@@ -419,6 +470,12 @@
   .tile-media img,
   .tile-open {
     transition: none;
+  }
+
+  // Keep the ring, drop the sweep.
+  .plan-tile-link:hover .tile-open::before,
+  .plan-tile-link:focus-visible .tile-open::before {
+    animation: none;
   }
 
   .boundary-row {

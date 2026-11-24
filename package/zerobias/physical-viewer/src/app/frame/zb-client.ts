@@ -29,7 +29,7 @@ import { ZbClientService } from './zb-client.service';
 import { ZbSessionService } from './zb-session.service';
 
 /**
- * TO MOVE → ngx-library (see ./README.md). Self-contained: no imports from the app.
+ * The app frame (see ./README.md).
  *
  * What an app tells the frame about itself — the only app-specific input to `provideZbApp()`.
  */
@@ -39,6 +39,11 @@ export interface ZbAppConfig {
   isLocalDev: boolean;
   /** Local dev only: the origin of the portal the app is iframed in (postMessage target / check). */
   localPortalOrigin?: string;
+  /**
+   * The portal, where links out of the app (other apps, resources) open when it runs standalone. Unset: the local
+   * portal in dev, else this page's origin (the app is served beside the portal). Read by the client's NavigationService.
+   */
+  portalOrigin?: string;
   /** Shown in the account menu. */
   version?: string;
 }
@@ -68,6 +73,7 @@ export function provideZbApp(config: ZbAppConfig): (Provider | EnvironmentProvid
     socketUrlPath: config.isLocalDev ? '' : '/session',
     isLocalDev: config.isLocalDev,
     localPortalOrigin: config.localPortalOrigin ?? '',
+    portalOrigin: config.portalOrigin || undefined,
   };
   return [
     { provide: ZB_APP_CONFIG, useValue: config },

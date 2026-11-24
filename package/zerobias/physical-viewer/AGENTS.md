@@ -20,10 +20,10 @@ Read [CLAUDE.md](./CLAUDE.md) before writing code. Standalone + zoneless, signal
 ```
 src/
   app/
-    to-ngx-library/        STAGED FOR ngx-library — the prebuilt app frame an external app should get, not write:
+    frame/                 the app's frame (stays with the app; nothing here goes to ngx-library):
                            provideZbApp() (client + session bootstrap), <zb-portal-app-shell> (toolbar, account menu,
-                           rail; hidden in the portal iframe; app_ready / app_nav route sync), zb-user-menu,
-                           zb-org-switcher. Self-contained (no app imports); see its README.md
+                           rail; hidden in the portal iframe; route sync via the client's NavigationService),
+                           zb-user-menu, zb-org-switcher, the dev portal test harness. Self-contained; see its README.md
     core/nav.ts            this app's rail links
     pages/
       floor-plan-tiles.*   home: a carousel row per boundary (all of them) of its floor plans as mat-cards (drawing = card image);
@@ -38,7 +38,7 @@ src/
       physical-themes.ts, physical-colors.ts   palettes and theme rules (three-free)
       physical-viewer-flags.ts   switches: 2D/3D toggle, theme list, default view
       physical-strings.ts        English strings + the `pvText` pipe (no i18n dictionary in this app)
-    app.routes.ts          path routing (no #) — in the portal, deep links ride the portal URL (to-ngx-library/zb-portal-nav.service.ts)
+    app.routes.ts          path routing (no #) — in the portal, deep links ride the portal URL (the client's NavigationService.start(), from the frame's shell)
 ```
 
 ## How a floor plan loads
@@ -64,7 +64,7 @@ re-rings them).
 
 ## Client bootstrap & auth
 
-`provideZbApp(environment)` (to-ngx-library/zb-client.ts — the whole app.config.ts besides routes) wires
+`provideZbApp(environment)` (frame/zb-client.ts — the whole app.config.ts besides routes) wires
 `@zerobias-com/zerobias-angular-client`: its
 root-provided `ZerobiasClientApiService` / `ZerobiasClientAppService` / org-id / session-id services, with the vanilla
 client classes and the `'environment'` token mapped onto them via `useExisting` (one client however it's injected).

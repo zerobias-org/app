@@ -15,7 +15,7 @@ import { ZeroBiasMessageType } from '@zerobias-com/zerobias-client';
 import { ZbThemeService } from '@zerobias-org/ngx-library';
 
 /**
- * TO MOVE → ngx-library (see ../README.md). Self-contained: no imports from the app.
+ * The app frame (see ../README.md). Dev only.
  *
  * A stand-in portal for developing an app without the real one: it loads the app at its entry URL in an iframe and
  * plays the portal's side of the `app_ready` / `app_nav` handshake, logging every message both ways.
