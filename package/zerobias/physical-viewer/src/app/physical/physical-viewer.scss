@@ -4,6 +4,13 @@ app-physical-viewer {
   height: 100%;
   min-height: 0;
   color: var(--zb-text);
+  // The canvas backdrop. ngx-library's dark themes keep --zb-background-card-darker at #555555, lighter than their
+  // cards, so in dark mode the canvas sits on the page background instead.
+  --physical-canvas-background: var(--zb-background-card-darker);
+
+  body.dark-theme & {
+    --physical-canvas-background: var(--zb-background);
+  }
 
   .physical-toolbar {
     padding: var(--zb-spacing-sm) var(--zb-spacing-md);
@@ -235,7 +242,7 @@ app-physical-viewer {
     flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
-    background: var(--zb-background-card-darker);
+    background: var(--physical-canvas-background);
 
     // Layers: canvas (0) < theme overlay effects (1) < CSS2D labels (1, later in the DOM) < legend / hint (2)
     // < loading overlay (3).
@@ -347,7 +354,7 @@ app-physical-viewer {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: var(--zb-background-card-darker);
+    background: var(--physical-canvas-background);
   }
 
   .zb-physical-label {
