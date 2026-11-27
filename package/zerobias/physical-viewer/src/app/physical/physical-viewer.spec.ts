@@ -64,9 +64,9 @@ describe('PhysicalViewer — floors', () => {
       objects: { 'room-a': { id: 'obj-room-a' }, 'door-a': { id: 'obj-door-a' }, safe: { id: 'obj-safe' }, 'room-b': { id: 'obj-room-b' } },
     };
     const alerts = [
-      { id: 'a1', title: 'Records: unlocked', severity: 'High', remediation: 'Lock it', alertType: 'query', objectIds: ['obj-room-a', 'obj-door-a'],
-        botName: 'Locked rooms', alertLink: null, botLink: null, controls: [{ id: 'e1', label: 'PES-12', name: 'Access To Critical Systems', standard: 'SCF 2026.3', link: null }] },
-      { id: 'a2', title: 'Someone else\'s object', severity: 'Critical', remediation: null, alertType: 'query', objectIds: ['not-on-this-plan'],
+      { id: 'a1', boundaryId: 'b1', title: 'Records: unlocked', severity: 'High', remediation: 'Lock it', alertType: 'query', objectIds: ['obj-room-a', 'obj-door-a'],
+        botName: 'Locked rooms', alertLink: null, botLink: null, controls: [{ id: 'e1', standardId: null, label: 'PES-12', name: 'Access To Critical Systems', standard: 'SCF 2026.3', link: null }] },
+      { id: 'a2', boundaryId: 'b1', title: 'Someone else\'s object', severity: 'Critical', remediation: null, alertType: 'query', objectIds: ['not-on-this-plan'],
         botName: null, controls: [], alertLink: null, botLink: null },
     ];
     const data = {

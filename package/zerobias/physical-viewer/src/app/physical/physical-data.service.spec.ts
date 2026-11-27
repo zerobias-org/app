@@ -142,6 +142,10 @@ describe('controlLabel', () => {
     expect(controlLabel('pes-12-1', 'Lockable Physical Casings')).toBe('PES-12-1');
     expect(controlLabel('__164_310_a__1_', 'Standard: Facility access controls')).toBe('Facility access controls');
     expect(controlLabel(null, 'Some element')).toBe('Some element');
+    expect(controlLabel('9.2.1', 'Physical access monitored')).toBe('9.2.1');
+    expect(controlLabel('A.7.4', 'Physical security monitoring')).toBe('A.7.4');
+    expect(controlLabel('AC-2(1)', 'Automated account management')).toBe('AC-2(1)');
+    expect(controlLabel('Physical', 'Physical security')).toBe('Physical security');
   });
 });
 
@@ -172,5 +176,69 @@ describe('PhysicalDataService — alert links', () => {
       crossApp: 'governance-app', path: ['boundaries', 'b1', 'alert-bots', 'bot1', 'overview'],
     });
     expect(alert.controls.map((c) => c.link)).toEqual([{ href: 'https://app.zerobias.com/resource/e1', resourceId: 'e1' }, null]);
+  });
+});
+
+describe('PhysicalDataService — crosswalk', () => {
+  const control = { id: 'e1', standardId: 'scf', label: 'PES-12', name: 'Access To Critical Systems', standard: 'SCF', link: null };
+  let baselines: ReturnType<typeof vi.fn>;
+  let search: ReturnType<typeof vi.fn>;
+
+  function setUp() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [
+      { provide: ZerobiasClientApiService, useValue: {
+        toUUID: (id: string) => id,
+        platformClient: { getBoundaryApi: () => ({ listStandardBaselines: baselines }) },
+        portalClient: { getStandardApi: () => ({ searchElementCrosswalkElements: search }) },
+      } },
+      { provide: ZerobiasClientOrgId, useValue: { getCurrentOrgId: () => 'org-1' } },
+      { provide: 'environment', useValue: { portalOrigin: 'https://app.zerobias.com' } },
+    ] });
+    return TestBed.inject(PhysicalDataService);
+  }
+
+  beforeEach(() => {
+    baselines = vi.fn().mockResolvedValue({ items: [{ standardId: 'pci' }, { standardId: 'iso' }, { standardId: 'scf' }] });
+    search = vi.fn().mockResolvedValue({ items: [
+      { id: 'iso-a74', code: 'A.7.4', name: 'Physical security monitoring', standardId: 'iso', standardName: 'ISO 27001:2022', relationshipType: 'subset' },
+      { id: 'pci-921', code: '9.2.1', name: 'Physical access monitored', standardId: 'pci', standardName: 'PCI DSS v4', relationshipType: 'equal' },
+      { id: 'pci-921', code: '9.2.1', name: 'Physical access monitored', standardId: 'pci', standardName: 'PCI DSS v4', relationshipType: 'equal' },
+      { id: 'scf-other', code: 'pes-05', name: 'Same standard', standardId: 'scf', standardName: 'SCF' },
+    ] });
+  });
+
+  it("asks for direct mappings into the boundary's other adopted standards, once per element", async () => {
+    const physical = setUp();
+    const maps = await physical.crosswalk('b1', control);
+    expect(search).toHaveBeenCalledWith('scf', 'e1', { depth: 1, standards: ['pci', 'iso'] }, 1, 100);
+    // Deduplicated, the control's own standard left out, sorted by standard.
+    expect(maps.map((m) => [m.standard, m.label, m.relationship])).toEqual([['ISO 27001:2022', 'A.7.4', 'subset'], ['PCI DSS v4', '9.2.1', 'equal']]);
+    expect(maps[0].link).toEqual({ href: 'https://app.zerobias.com/resource/iso-a74', resourceId: 'iso-a74' });
+    await physical.crosswalk('b1', control);
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(baselines).toHaveBeenCalledTimes(1);
+  });
+
+  it('searches every standard when the boundary has adopted none', async () => {
+    baselines.mockResolvedValue({ items: [] });
+    await setUp().crosswalk('b1', control);
+    expect(search).toHaveBeenCalledWith('scf', 'e1', { depth: 1 }, 1, 100);
+  });
+
+  it("skips the lookup when the boundary adopted only the control's own standard, or the control has no standard", async () => {
+    baselines.mockResolvedValue({ items: [{ standardId: 'scf' }] });
+    const physical = setUp();
+    expect(await physical.crosswalk('b1', control)).toEqual([]);
+    expect(await physical.crosswalk('b1', { ...control, id: 'e2', standardId: null })).toEqual([]);
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('returns nothing on failure and tries again next time', async () => {
+    search.mockRejectedValueOnce(new Error('boom'));
+    const physical = setUp();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(await physical.crosswalk('b1', control)).toEqual([]);
+    expect((await physical.crosswalk('b1', control)).length).toBe(2);
   });
 });

@@ -275,7 +275,7 @@ export class PhysicalScene {
 
     // A lost context is restored by the browser if we ask; rebuild once it is back.
     this.renderer.domElement.addEventListener('webglcontextlost', (ev) => ev.preventDefault());
-    this.renderer.domElement.addEventListener('webglcontextrestored', () => this.rebuild());
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => !this.disposed && this.rebuild());
 
     this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
     this.renderer.domElement.addEventListener('pointermove', this.onPointerMove);
@@ -507,6 +507,9 @@ export class PhysicalScene {
     this.pointerLock?.dispose();
     this.drawing?.dispose();
     this.renderer.dispose();
+    // dispose() frees three's GPU resources but not the context itself, which otherwise lives on until garbage
+    // collection; Chrome caps live contexts per page and, after enough losses, turns WebGL off until a restart.
+    this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
     this.labelRenderer.domElement.remove();
   }

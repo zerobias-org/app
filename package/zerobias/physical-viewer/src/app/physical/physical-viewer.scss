@@ -181,8 +181,8 @@ app-physical-viewer {
       font-size: 12px;
     }
 
-    // The panel fills the aside, its body fills the panel, and the tab group fills the body — so the tabs sit at
-    // the bottom like zb-object-details-panel's (column-reverse, ink bar on top).
+    // The panel (headerless: the inspector title above names the selection) fills the aside, its body fills the
+    // panel, and the tab group fills the body, tabs on top.
     .inspector-panel {
       flex: 1 1 auto;
       min-height: 0;
@@ -204,17 +204,9 @@ app-physical-viewer {
     .inspector-tabs.mat-mdc-tab-group {
       flex: 1 1 auto;
       min-height: 0;
-      flex-direction: column-reverse;
 
       .mat-mdc-tab-header {
-        border-bottom: 0;
-        background-color: var(--zb-background);
-      }
-
-      .mat-ink-bar {
-        height: 4px;
-        bottom: unset;
-        top: 0;
+        border-bottom: 1px solid var(--zb-divider);
       }
 
       .mat-mdc-tab-body-wrapper {

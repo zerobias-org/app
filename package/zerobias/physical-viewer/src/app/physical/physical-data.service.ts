@@ -66,6 +66,8 @@ const LINKED_PLANS_QUERY = `query PhysicalLinkedPlans {
 /** An open alert in the boundary, with the AuditGraph objects it is about (alert subjects of type object). */
 export interface PhysicalAlert {
   id: string;
+  /** The boundary it was raised in (its controls' crosswalk is read against this boundary's standards). */
+  boundaryId: string;
   title: string;
   severity: string;
   remediation: string | null;
@@ -83,12 +85,26 @@ export interface PhysicalAlert {
 /** A control an alert bot is tied to: a standard element. */
 export interface PhysicalAlertControl {
   id: string;
+  /** The element's standard (the crosswalk is looked up by standard + element); null when the bot didn't say. */
+  standardId: string | null;
   /** What to show: an SCF-style code ("PES-12"), else the element's name. */
   label: string;
   name: string;
   standard: string;
   /** The element's page (the portal resolves the resource); null without an id. */
   link: PhysicalLink | null;
+}
+
+/** A standard element a control maps to through a catalog crosswalk. */
+export interface PhysicalCrosswalkMapping {
+  id: string;
+  /** What to show: the element's code when it reads like one, else its name. */
+  label: string;
+  name: string;
+  standard: string;
+  /** The crosswalk's relationship (e.g. equal, subset), as the catalog names it. */
+  relationship: string | null;
+  link: PhysicalLink;
 }
 
 /**
@@ -99,10 +115,19 @@ export type PhysicalLink =
   | { href: string; crossApp: string; path: string[] }
   | { href: string; resourceId: string };
 
-/** An element's display label: its code when it reads like one (pes-12, AC-2), else its name. */
+/**
+ * An element's display label: its code when it reads like one (SCF pes-12 → PES-12, PCI 9.2.1, ISO A.7.4, NIST AC-2(1)),
+ * else its name (a machine id like HIPAA's `__164_310_a__1_` is no label).
+ */
 export function controlLabel(code: string | null | undefined, name: string | null | undefined): string {
   const c = (code ?? '').trim();
-  return /^[a-z]{2,5}-\d+(-\d+)?$/i.test(c) ? c.toUpperCase() : (name ?? c).replace(/^Standard:\s*/i, '');
+  if (/^[a-z]{2,5}-\d+(-\d+)?$/i.test(c)) {
+    return c.toUpperCase();
+  }
+  if (/^[a-z0-9][a-z0-9.\-()]{0,15}$/i.test(c) && /\d/.test(c)) {
+    return c;
+  }
+  return (name ?? c).replace(/^Standard:\s*/i, '');
 }
 
 /** One floor of a set of linked plans, for the floor switcher. */
@@ -215,6 +240,8 @@ export class PhysicalDataService {
   private readonly unpublishedQueries = new Set<string>();
   private readonly classIdCache = new Map<string, Promise<string | null>>();
   private readonly planFileCache = new Map<string, Promise<string | null>>();
+  private readonly adoptedStandardsCache = new Map<string, Promise<string[] | null>>();
+  private readonly crosswalkCache = new Map<string, Promise<PhysicalCrosswalkMapping[]>>();
 
   /**
    * Every boundary in the org with its floor plans: the boundaries, then each boundary's floor plans (one small GraphQL
@@ -321,7 +348,7 @@ export class PhysicalDataService {
           const objectIds = ((a.subjects ?? []) as any[]).map((s) => s.objectId?.toString()).filter((id): id is string => !!id);
           if (objectIds.length) {
             out.push({
-              id: a.id?.toString(), title: a.title ?? a.name ?? '', severity: a.severity?.toString() ?? 'Medium',
+              id: a.id?.toString(), boundaryId, title: a.title ?? a.name ?? '', severity: a.severity?.toString() ?? 'Medium',
               remediation: a.remediation ?? null, alertType: a.alertType?.toString() ?? null, objectIds,
               botName: bots.get(a.triggerId?.toString())?.name ?? null,
               controls: bots.get(a.triggerId?.toString())?.controls ?? [],
@@ -355,7 +382,8 @@ export class PhysicalDataService {
             name: bot.name ?? bot.alertBot?.name ?? '',
             link: this.appLink('governance-app', ['boundaries', boundaryId, 'alert-bots', bot.id.toString(), 'overview']),
             controls: ((bot.elements ?? []) as any[]).map((e) => ({
-              id: e.id?.toString(), label: controlLabel(e.code, e.name), name: e.name ?? '', standard: e.standardName ?? '',
+              id: e.id?.toString(), standardId: e.standardId?.toString() ?? null, label: controlLabel(e.code, e.name),
+              name: e.name ?? '', standard: e.standardName ?? '',
               link: e.id ? this.resourceLink(e.id.toString()) : null,
             })),
           });
@@ -368,6 +396,79 @@ export class PhysicalDataService {
       console.warn('[physical] could not load the boundary alert bots', error);
     }
     return out;
+  }
+
+  /**
+   * The standards a boundary has adopted (its standard baselines), cached per boundary. Null when it has none, or when
+   * the lookup failed (then it is tried again next time).
+   */
+  adoptedStandards(boundaryId: string): Promise<string[] | null> {
+    let cached = this.adoptedStandardsCache.get(boundaryId);
+    if (!cached) {
+      cached = (async () => {
+        const ids = new Set<string>();
+        for (let page = 1; page <= 10; page++) {
+          const result: any = await this.api().platformClient.getBoundaryApi().listStandardBaselines(this.api().toUUID(boundaryId), page, 100);
+          const items: any[] = result?.items ?? [];
+          items.forEach((baseline) => baseline.standardId && ids.add(baseline.standardId.toString()));
+          if (items.length < 100) {
+            break;
+          }
+        }
+        return ids.size ? [...ids] : null;
+      })().catch((error) => {
+        console.warn('[physical] could not load the boundary standards', error);
+        this.adoptedStandardsCache.delete(boundaryId);
+        return null;
+      });
+      this.adoptedStandardsCache.set(boundaryId, cached);
+    }
+    return cached;
+  }
+
+  /**
+   * What a control maps to through the catalog's crosswalks: its direct mappings (depth 1) into the standards the
+   * boundary has adopted, or into every standard when it has adopted none. Catalog data about the control, nothing
+   * read off the plan. Cached per boundary + element; empty when there are none, or on failure (tried again next time).
+   */
+  crosswalk(boundaryId: string, control: PhysicalAlertControl): Promise<PhysicalCrosswalkMapping[]> {
+    if (!control.id || !control.standardId) {
+      return Promise.resolve([]);
+    }
+    const key = `${boundaryId}|${control.id}`;
+    let cached = this.crosswalkCache.get(key);
+    if (!cached) {
+      cached = (async () => {
+        const adopted = await this.adoptedStandards(boundaryId);
+        const standards = adopted?.filter((id) => id !== control.standardId) ?? null;
+        if (standards && !standards.length) {
+          return [];   // the boundary adopted only the control's own standard
+        }
+        const result: any = await this.api().portalClient.getStandardApi().searchElementCrosswalkElements(
+          this.api().toUUID(control.standardId!), this.api().toUUID(control.id),
+          { depth: 1, ...(standards ? { standards: standards.map((id) => this.api().toUUID(id)) } : {}) } as any, 1, 100);
+        const seen = new Set<string>();
+        const out: PhysicalCrosswalkMapping[] = [];
+        for (const e of (result?.items ?? []) as any[]) {
+          const id = e.id?.toString();
+          if (!id || seen.has(id) || e.standardId?.toString() === control.standardId) {
+            continue;
+          }
+          seen.add(id);
+          out.push({
+            id, label: controlLabel(e.code, e.name), name: e.name ?? '', standard: e.standardName ?? e.standard?.name ?? '',
+            relationship: e.relationshipType?.toString() ?? null, link: this.resourceLink(id),
+          });
+        }
+        return out.sort((a, b) => a.standard.localeCompare(b.standard) || a.label.localeCompare(b.label, undefined, { numeric: true }));
+      })().catch((error) => {
+        console.warn('[physical] could not load the crosswalk of', control.label, error);
+        this.crosswalkCache.delete(key);
+        return [];
+      });
+      this.crosswalkCache.set(key, cached);
+    }
+    return cached;
   }
 
   /** A plan's drawing file source id, from its object data (cached per version). */

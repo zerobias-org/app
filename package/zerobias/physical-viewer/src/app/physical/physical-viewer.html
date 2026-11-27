@@ -172,7 +172,7 @@
 
     @if (!inspectorCollapsed()) {
       @if (selected(); as entry) {
-        <zb-simple-panel [title]="'Details'" [mode]="'flat'" class="panel-grid-tile inspector-panel">
+        <zb-simple-panel [showHeader]="false" [mode]="'flat'" class="panel-grid-tile inspector-panel">
           <!-- Rebuilt when the Alerts tab comes or goes. An inserted tab doesn't change the open one, and the open index
                (0 for Details before, 0 for Alerts after) doesn't change either, so the group would stay on Details. -->
           @for (tabSet of [inspectorTabs().join()]; track tabSet) {
