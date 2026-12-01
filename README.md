@@ -35,17 +35,19 @@ package/raghu/<app-name>               # an app owned by the "raghu" org
 
 ## Starting a new app
 
-**Angular: run the boilerplate script.**
+**Run the boilerplate script** (Angular or React).
 
 ```bash
-node scripts/create-app.mjs --org <your-org-slug> --app <your-app>   # e.g. --org acme --app floor-tracker
+node scripts/create-app.mjs --org <your-org-slug> --app <your-app> [--framework angular|react]
 node scripts/add-page.mjs <org>-<app> <page-name>                    # e.g. acme-floor-tracker reports
 ```
 
-`create-app` copies [`templates/angular-app`](./templates/angular-app/) to `package/<org>/<org>-<app>/`: the
+`create-app` copies [`templates/angular-app`](./templates/angular-app/) (the default) or
+[`templates/react-app`](./templates/react-app/) (React + Next.js static export, the vanilla client only) to
+`package/<org>/<org>-<app>/`: the
 ZeroBias app frame (portal toolbar, account menu, org switcher, a left rail; bare inside the portal's iframe, with
 route sync), three starter pages (Read me, Remote table, API calls), empty states, the default app icons,
-`zb-gen-nav` for the portal nav, and a CI dev proxy. The app is named `<org>-<app>` (its URL path, nav key and
+a portal nav generator, and local dev against CI. The app is named `<org>-<app>` (its URL path, nav key and
 folder), so names stay unique across orgs. It checks the name isn't already an app (every org, and the fetched
 `main`/`qa`/`uat`/`dev` branches) or a platform name, and runs `npm install` (needs `ZB_TOKEN`).
 
@@ -53,7 +55,7 @@ folder), so names stay unique across orgs. It checks the name isn't already an a
 and `--json` for scripts and AI agents (see the skills in [`.claude/skills/`](./.claude/skills/)). Their tests:
 `node --test scripts/app-scripts.test.mjs`.
 
-**Next.js: clone the v2 reference:** [`package/zerobias/example-nextjs-v2`](./package/zerobias/example-nextjs-v2/).
+**Next.js, the full reference** (every demo, not a starting point): [`package/zerobias/example-nextjs-v2`](./package/zerobias/example-nextjs-v2/).
 It uses the latest Next.js and the **v2** client (`@zerobias-com/zerobias-client`)
 + SDKs, with the correct auth, session, env, and deploy patterns already wired.
 

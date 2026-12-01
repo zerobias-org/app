@@ -75,8 +75,9 @@ npm test</code></pre>
             <tr><td colspan="2" class="group">Repo root</td></tr>
             <tr>
               <td><code>node scripts/create-app.mjs --org &lt;org&gt; --app &lt;app&gt;</code></td>
-              <td>A new app, <code>package/&lt;org&gt;/&lt;org&gt;-&lt;app&gt;/</code>, from this boilerplate. Checks the
-                name is free; runs <code>npm install</code>. Options: <code>--title</code>, <code>--description</code>,
+              <td>A new app, <code>package/&lt;org&gt;/&lt;org&gt;-&lt;app&gt;/</code>, from this boilerplate
+                (<code>--framework react</code> for the React one). Checks the name is free; runs
+                <code>npm install</code>. Options: <code>--title</code>, <code>--description</code>,
                 <code>--accent</code>, <code>--order</code>, <code>--no-install</code>, <code>--yes</code>.</td>
             </tr>
             <tr>
@@ -111,8 +112,8 @@ npm test</code></pre>
           <tbody>
             <tr>
               <td><code>create-zerobias-app</code></td>
-              <td>"Create an app for me." Asks for your org slug and app name, runs <code>create-app</code>, then checks
-                the new app tests and builds.</td>
+              <td>"Create an app for me." Asks for your org slug, app name and framework, runs <code>create-app</code>,
+                then checks the new app tests and builds.</td>
             </tr>
             <tr>
               <td><code>add-zerobias-app-page</code></td>

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * add-page — add a page to an app made with create-app: the component, its route and its nav item.
+ * add-page — add a page to an app made with create-app: the component, its route and its nav item. Works for both
+ * boilerplates (Angular and React/Next.js); it tells them apart by next.config.ts.
  *
  *   node scripts/add-page.mjs <app> <page-name> [options]
  *
@@ -15,9 +16,11 @@
  *   --no-gen-nav              don't run zb-gen-nav afterwards
  *   --json                    print the result as JSON (for scripts and AI agents)
  *
- * It writes src/app/pages/<page-name>/<page-name>.ts (+ a spec), adds the route above the `// zb:routes` marker in
- * app.routes.ts and the nav item above the `// zb:nav` marker in core/nav.ts, then runs `zb-gen-nav` so the portal
- * nav includes the page (when the app's dependencies are installed).
+ * Angular: writes src/app/pages/<page-name>/<page-name>.ts (+ a spec), the route above `// zb:routes` in
+ * src/app/app.routes.ts and the nav item above `// zb:nav` in src/app/core/nav.ts.
+ * React (Next.js): writes src/app/<path>/page.tsx, the route above `// zb:routes` in src/lib/routes.ts and the nav item
+ * above `// zb:nav` in src/lib/nav.ts.
+ * Then it regenerates the portal nav (when the app's dependencies are installed).
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -38,6 +41,8 @@ const titleCase = (s) => s.split(/[-/]/).filter(Boolean).map((w) => w[0].toUpper
 const pascalCase = (s) => s.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 /** A string safe inside single quotes in TS. */
 const quote = (s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+/** A string safe inside double quotes (the React template's style). */
+const dquote = (s) => JSON.stringify(s);
 
 function parseArgs(argv) {
   const out = { nav: true, genNav: true };
@@ -115,13 +120,16 @@ const appDir = findApp(root, args.app);
 const pkg = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
 const appTitle = pkg.zerobias?.nav?.name ?? pkg.name;
 
-const routesFile = path.join(appDir, 'src/app/app.routes.ts');
-const navFile = path.join(appDir, 'src/app/core/nav.ts');
+const react = fs.existsSync(path.join(appDir, 'next.config.ts'));
+const routesFile = path.join(appDir, react ? 'src/lib/routes.ts' : 'src/app/app.routes.ts');
+const navFile = path.join(appDir, react ? 'src/lib/nav.ts' : 'src/app/core/nav.ts');
 if (!fs.existsSync(routesFile)) fail(`${path.relative(root, routesFile)} not found`);
 if (args.nav && !fs.existsSync(navFile)) fail(`${path.relative(root, navFile)} not found`);
 
-const pageDir = path.join(appDir, 'src/app/pages', page);
-if (fs.existsSync(pageDir)) fail(`src/app/pages/${page}/ already exists`);
+const pageDir = react ? path.join(appDir, 'src/app', routePath) : path.join(appDir, 'src/app/pages', page);
+if (react ? fs.existsSync(path.join(pageDir, 'page.tsx')) : fs.existsSync(pageDir)) {
+  fail(`${path.relative(appDir, pageDir)}/ already exists`);
+}
 const routes = fs.readFileSync(routesFile, 'utf8');
 if (new RegExp(`path:\\s*['"\`]${routePath.replace(/[/-]/g, '\\$&')}['"\`]`).test(routes)) {
   fail(`app.routes.ts already has the path "${routePath}"`);
@@ -137,6 +145,27 @@ for (const [file, marker, what] of [[routesFile, ROUTES_MARKER, 'route'], ...(ar
 }
 
 const className = `${pascalCase(page)}Page`;
+const files = [];
+if (react) {
+  const pageFile = path.join(pageDir, 'page.tsx');
+  fs.mkdirSync(pageDir, { recursive: true });
+  fs.writeFileSync(pageFile, `import { EmptyState } from "@/components/EmptyState";
+
+/** ${label}. */
+export default function ${className}() {
+  return (
+    <div className="page">
+      <h1>${label.replace(/[<>&{}]/g, '')}</h1>
+      <EmptyState icon="construction" title="Build this page" fill testId="${page}-empty">
+        <span>Edit <code>src/app/${routePath}/page.tsx</code>. See the starter pages for tables (Remote table) and
+          platform calls (API calls).</span>
+      </EmptyState>
+    </div>
+  );
+}
+`);
+  files.push(pageFile);
+} else {
 const selector = `app-${page}`;
 const fileBase = path.join(pageDir, page);
 
@@ -183,30 +212,42 @@ describe('${className}', () => {
 });
 `);
 
-insertAbove(routesFile, ROUTES_MARKER,
-  `  {\n    path: ${quote(routePath)},\n    loadComponent: () => import('./pages/${page}/${page}').then((m) => m.${className}),\n`
-  + `    title: ${quote(`${label} · ${appTitle}`)},\n  },`, 'route');
+  files.push(`${fileBase}.ts`, `${fileBase}.spec.ts`);
+}
+
+if (react) {
+  insertAbove(routesFile, ROUTES_MARKER, `  { path: ${dquote(routePath)} },`, 'route');
+} else {
+  insertAbove(routesFile, ROUTES_MARKER,
+    `  {\n    path: ${quote(routePath)},\n    loadComponent: () => import('./pages/${page}/${page}').then((m) => m.${className}),\n`
+    + `    title: ${quote(`${label} · ${appTitle}`)},\n  },`, 'route');
+}
 if (args.nav) {
-  insertAbove(navFile, NAV_MARKER, `  { label: ${quote(label)}, path: ${quote(`/${routePath}`)}, icon: ${quote(icon)} },`, 'nav item');
+  const q = react ? dquote : quote;
+  insertAbove(navFile, NAV_MARKER, `  { label: ${q(label)}, path: ${q(`/${routePath}`)}, icon: ${q(icon)} },`, 'nav item');
 }
 
 let genNav = 'skipped';
 if (args.nav && args.genNav) {
-  const bin = path.join(appDir, 'node_modules/.bin/zb-gen-nav');
-  if (fs.existsSync(bin)) {
-    const r = spawnSync(bin, [], { cwd: appDir, encoding: 'utf8' });
+  // Angular: zb-gen-nav from the angular client. React: the app's own copy, scripts/gen-nav.mjs (needs typescript).
+  const bin = react ? path.join(appDir, 'scripts/gen-nav.mjs') : path.join(appDir, 'node_modules/.bin/zb-gen-nav');
+  const installed = fs.existsSync(bin) && (!react || fs.existsSync(path.join(appDir, 'node_modules/typescript')));
+  if (installed) {
+    const r = react
+      ? spawnSync(process.execPath, [bin], { cwd: appDir, encoding: 'utf8' })
+      : spawnSync(bin, [], { cwd: appDir, encoding: 'utf8' });
     genNav = r.status === 0 ? 'updated' : 'failed';
     if (r.status !== 0) warnings.push(`zb-gen-nav failed: ${(r.stderr || r.stdout).trim().split('\n').pop()}`);
   } else {
     genNav = 'not installed';
-    warnings.push('zb-gen-nav isn\'t installed yet (npm install in the app), so run `npm run gen:nav` there afterwards');
+    warnings.push('the nav generator isn\'t installed yet (npm install in the app), so run `npm run gen:nav` there afterwards');
   }
 }
 
 const rel = (f) => path.relative(process.cwd(), f);
 const result = {
-  app: pkg.name, page, className, path: `/${routePath}`, label, icon, nav: args.nav, genNav,
-  files: [`${fileBase}.ts`, `${fileBase}.spec.ts`, routesFile, ...(args.nav ? [navFile] : [])].map(rel), warnings,
+  app: pkg.name, framework: react ? 'react' : 'angular', page, className, path: `/${routePath}`, label, icon,
+  nav: args.nav, genNav, files: [...files, routesFile, ...(args.nav ? [navFile] : [])].map(rel), warnings,
 };
 if (args.json) {
   console.log(JSON.stringify(result, null, 2));

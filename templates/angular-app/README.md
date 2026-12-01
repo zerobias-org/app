@@ -45,7 +45,7 @@ The portal nav needs at least one nav item, so `gen:nav` fails until you add you
 
 | Where | Command | What |
 | --- | --- | --- |
-| repo root | `node scripts/create-app.mjs --org <org> --app <app>` | A new app, `package/<org>/<org>-<app>/`, from this boilerplate |
+| repo root | `node scripts/create-app.mjs --org <org> --app <app>` | A new app, `package/<org>/<org>-<app>/`, from this boilerplate (`--framework react` for the React one) |
 | repo root | `node scripts/add-page.mjs app-template <page>` | A page: component, route, nav item, portal nav (`--label`, `--path`, `--icon`, `--no-nav`) |
 | repo root | `node --test scripts/app-scripts.test.mjs` | The scripts' tests |
 | this app | `npm start` / `npm test` / `npm run build` | Run, test, build |
@@ -58,7 +58,7 @@ The repo scripts take `--help`, and `--json` for scripts and AI agents.
 The repo's `.claude/skills/` has two skills an AI agent can follow (Claude Code picks them up; point other agents at
 the `SKILL.md` files):
 
-- **`create-zerobias-app`**: asks for your org slug and app name, runs `create-app`, checks the app tests and builds.
+- **`create-zerobias-app`**: asks for your org slug, app name and framework, runs `create-app`, checks the app tests and builds.
 - **`add-zerobias-app-page`**: runs `add-page`, builds the page you asked for, runs the tests, nav check and build.
 
 ## Before you publish

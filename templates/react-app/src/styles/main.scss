@@ -1,0 +1,13 @@
+// Global stylesheet, imported once in app/layout.tsx. The tokens are the portal's (generated from
+// @zerobias-org/ngx-library by example-nextjs-v2's `npm run ingest:tokens`), so the app matches the portal.
+@use "tokens.generated" as portal-tokens;
+@use "tokens.local" as app-tokens;
+@use "base";
+@use "layout";
+@use "header";
+@use "shell";
+@use "components";
+@use "remote-table";
+@use "user-menu";
+@use "multi-select";
+@use "boilerplate";

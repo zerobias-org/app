@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * create-app — start a new ZeroBias app from the boilerplate in templates/angular-app.
+ * create-app — start a new ZeroBias app from a boilerplate: templates/angular-app or templates/react-app.
  *
  *   node scripts/create-app.mjs --org <org-slug> --app <app-name> [options]
  *   node scripts/create-app.mjs <org-slug> <app-name> [options]
@@ -9,6 +9,7 @@
  * and folder, package/<org-slug>/<org-slug>-<app-name>/. Prefixing the org keeps names unique across orgs. Missing
  * values are asked for (unless --yes).
  *
+ *   --framework angular|react the boilerplate: Angular 21 (default) or React (Next.js, static export)
  *   --title "My App"          display name (default: the app name, title-cased)
  *   --description "..."       portal tile description
  *   --accent "#8b5cf6"        tile accent colour (default: the template's grey-blue, with a warning)
@@ -28,7 +29,11 @@ import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TEMPLATE = path.join(REPO, 'templates', 'angular-app');
+/** The boilerplate for each framework. */
+const TEMPLATES = {
+  angular: path.join(REPO, 'templates', 'angular-app'),
+  react: path.join(REPO, 'templates', 'react-app'),
+};
 
 /** The template's own name, key and title: replaced throughout the copy. */
 const TEMPLATE_NAME = 'app-template';
@@ -37,7 +42,7 @@ const TEMPLATE_TITLE = 'App Template';
 const TEMPLATE_ACCENT = '#90a4ae';
 
 /** Never copied. */
-const SKIP = new Set(['node_modules', 'dist', '.angular', 'generated_nav']);
+const SKIP = new Set(['node_modules', 'dist', '.angular', '.next', 'out', 'next-env.d.ts', 'generated_nav']);
 
 /** Names the platform already uses: its apps and the portal's own paths. */
 const RESERVED = new Set([
@@ -78,6 +83,7 @@ function parseArgs(argv) {
     };
     if (a === '--org') out.org = value();
     else if (a === '--app') out.app = value();
+    else if (a === '--framework') out.framework = value();
     else if (a === '--title') out.title = value();
     else if (a === '--description') out.description = value();
     else if (a === '--accent') out.accent = value();
@@ -144,7 +150,7 @@ function readJson(file) {
 function copyTemplate(from, to) {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
+    if (SKIP.has(entry.name) || entry.name.endsWith('.tsbuildinfo')) continue;
     const src = path.join(from, entry.name);
     const dest = path.join(to, entry.name);
     if (entry.isDirectory()) copyTemplate(src, dest);
@@ -152,7 +158,7 @@ function copyTemplate(from, to) {
   }
 }
 
-const TEXT = /\.(ts|html|scss|css|json|js|mjs|md|txt|yml|yaml)$|^\.(editorconfig|gitignore|npmrc|nvmrc)$/;
+const TEXT = /\.(ts|tsx|html|scss|css|json|js|mjs|md|txt|yml|yaml)$|^\.(editorconfig|gitignore|npmrc|nvmrc)$|^\.env(\..+)?$/;
 
 function replaceTokens(dir, replace) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -184,8 +190,6 @@ if (args.help) {
     .split('\n').map((l) => l.replace(/^ \* ?/, '')).join('\n').trim());
   process.exit(0);
 }
-if (!fs.existsSync(TEMPLATE)) fail(`template not found at ${path.relative(process.cwd(), TEMPLATE)}`);
-
 // Anything not given is asked (unless --yes, or no terminal).
 const rl = args.yes || !process.stdin.isTTY ? null : readline.createInterface({ input: process.stdin, output: process.stdout });
 const ask = async (question, fallback) => {
@@ -204,6 +208,11 @@ if (!/^[a-z][a-z0-9-]*$/.test(app) || app.endsWith('-') || app.includes('--')) {
   fail(`app name "${app}" must be lowercase letters, digits and single hyphens, starting with a letter`);
 }
 if (app === org || app.startsWith(`${org}-`)) fail(`leave the org out of the app name: the script adds "${org}-" itself`);
+
+const framework = (args.framework ?? await ask('Framework: angular or react', 'angular')).trim().toLowerCase();
+const TEMPLATE = TEMPLATES[framework];
+if (!TEMPLATE) fail(`framework "${framework}" must be angular or react`);
+if (!fs.existsSync(TEMPLATE)) fail(`template not found at ${path.relative(process.cwd(), TEMPLATE)}`);
 
 const name = `${org}-${app}`;
 if (name.length > 40) fail(`"${name}" is longer than 40 characters`);
@@ -255,11 +264,12 @@ const pkgFile = path.join(dest, 'package.json');
 const pkg = readJson(pkgFile);
 pkg.description = description;
 pkg.zerobias.nav = { ...pkg.zerobias.nav, name: title, description, appOrder: order, tileForegroundColor: accent };
+if (pkg.zerobias.nav.baseHref) pkg.zerobias.nav.baseHref = `/${name}/`;
 fs.writeFileSync(pkgFile, `${JSON.stringify(pkg, null, 2)}\n`);
 
 const rel = path.relative(process.cwd(), dest) || '.';
 const log = args.json ? () => {} : (m) => console.log(m);
-log(`create-app: created ${rel} (${title}, /${name}/, key ${key}, accent ${accent}, tile ${order})`);
+log(`create-app: created ${rel} (${framework}, ${title}, /${name}/, key ${key}, accent ${accent}, tile ${order})`);
 
 let installed = false;
 if (args.install) {
@@ -270,7 +280,7 @@ if (args.install) {
 }
 
 if (args.json) {
-  console.log(JSON.stringify({ name, org, app, key, dir: dest, title, description, accent, order, installed, warnings }, null, 2));
+  console.log(JSON.stringify({ name, org, app, framework, key, dir: dest, title, description, accent, order, installed, warnings }, null, 2));
   process.exit(0);
 }
 for (const w of warnings) console.warn(`create-app: warning: ${w}`);
@@ -278,6 +288,6 @@ console.log(`
 Next:
   cd ${rel}
   export API_KEY='<your CI ZeroBias API key>'
-  npm start            # http://localhost:4200/${name}/
+  ${framework === 'react' ? 'npm run dev           # http://localhost:3000/' : `npm start            # http://localhost:4200/${name}/`}
   # add a page: node scripts/add-page.mjs ${name} <page-name>   (from the repo root)
 `);
