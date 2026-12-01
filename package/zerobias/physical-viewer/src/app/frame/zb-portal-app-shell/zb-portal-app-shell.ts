@@ -44,7 +44,7 @@ export class ZbPortalAppShellComponent implements OnInit {
   /** The app's display name, beside "ZeroBias" in the standalone toolbar. */
   readonly appTitle = input<string>('');
   /** The toolbar icon (relative to the app's base href). */
-  readonly appIcon = input<string>('app-icon.svg');
+  readonly appIcon = input<string>('app-icons/color.svg');
   /** The standalone side rail's links; none hides the rail. */
   readonly navItems = input<readonly ZbPortalNavItem[]>([]);
 
