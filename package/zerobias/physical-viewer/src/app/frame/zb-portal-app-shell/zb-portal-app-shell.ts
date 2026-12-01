@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -43,10 +43,17 @@ export class ZbPortalAppShellComponent implements OnInit {
   readonly appName = input.required<string>();
   /** The app's display name, beside "ZeroBias" in the standalone toolbar. */
   readonly appTitle = input<string>('');
-  /** The toolbar icon (relative to the app's base href). */
-  readonly appIcon = input<string>('app-icons/color.svg');
+  /**
+   * The toolbar icon (relative to the app's base href). Defaults to the app's own tile icon,
+   * `public/images/nav/color/app_<app_name>.svg`: the same path the generated nav YAML names, so one file serves both.
+   */
+  readonly appIcon = input<string>();
   /** The standalone side rail's links; none hides the rail. */
   readonly navItems = input<readonly ZbPortalNavItem[]>([]);
+
+  protected readonly iconSrc = computed(
+    () => this.appIcon() ?? `images/nav/color/app_${this.appName().replace(/-/g, '_')}.svg`,
+  );
 
   /** Running in the portal's iframe: the portal's own toolbar and nav frame the app, so the shell's are hidden. */
   protected readonly inPortal = BrowserUtils.isIframeApp();
