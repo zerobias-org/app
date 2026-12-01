@@ -1,0 +1,218 @@
+#!/usr/bin/env node
+/**
+ * add-page — add a page to an app made with create-app: the component, its route and its nav item.
+ *
+ *   node scripts/add-page.mjs <app> <page-name> [options]
+ *
+ *   <app>                     the app's name (e.g. acme-floor-tracker) or its folder (package/acme/acme-floor-tracker)
+ *   <page-name>               lowercase words with hyphens (e.g. reports, audit-log): the file and class names
+ *
+ *   --label "Audit log"       the nav label and page heading (default: the page name, title-cased)
+ *   --path audit-log          the route path, without a leading slash (default: the page name). May have segments
+ *                             (reports/archived); a path under another page's path nests under it in the portal nav
+ *   --icon history            a Material Symbols name for the rail (default: article)
+ *   --no-nav                  add the page and its route only (e.g. a detail page reached from another page)
+ *   --no-gen-nav              don't run zb-gen-nav afterwards
+ *   --json                    print the result as JSON (for scripts and AI agents)
+ *
+ * It writes src/app/pages/<page-name>/<page-name>.ts (+ a spec), adds the route above the `// zb:routes` marker in
+ * app.routes.ts and the nav item above the `// zb:nav` marker in core/nav.ts, then runs `zb-gen-nav` so the portal
+ * nav includes the page (when the app's dependencies are installed).
+ */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROUTES_MARKER = '// zb:routes';
+const NAV_MARKER = '// zb:nav';
+
+function fail(message) {
+  console.error(`add-page: ${message}`);
+  process.exit(1);
+}
+
+const warnings = [];
+const titleCase = (s) => s.split(/[-/]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+const pascalCase = (s) => s.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
+/** A string safe inside single quotes in TS. */
+const quote = (s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+
+function parseArgs(argv) {
+  const out = { nav: true, genNav: true };
+  const positional = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const value = () => {
+      if (i + 1 >= argv.length) fail(`${a} needs a value`);
+      return argv[++i];
+    };
+    if (a === '--label') out.label = value();
+    else if (a === '--path') out.path = value();
+    else if (a === '--icon') out.icon = value();
+    else if (a === '--dest') out.dest = value(); // where package/ lives (tests)
+    else if (a === '--no-nav') out.nav = false;
+    else if (a === '--no-gen-nav') out.genNav = false;
+    else if (a === '--json') out.json = true;
+    else if (a === '--help' || a === '-h') out.help = true;
+    else if (a.startsWith('-')) fail(`unknown option ${a}`);
+    else positional.push(a);
+  }
+  [out.app, out.page] = positional;
+  return out;
+}
+
+/** The app folder: a path to it, or its name under package/<org>/. */
+function findApp(root, app) {
+  const asPath = path.resolve(app);
+  if (fs.existsSync(path.join(asPath, 'package.json')) && fs.existsSync(path.join(asPath, 'src/app'))) return asPath;
+  const pkgDir = path.join(root, 'package');
+  const found = fs.existsSync(pkgDir)
+    ? fs.readdirSync(pkgDir).map((org) => path.join(pkgDir, org, app)).filter((d) => fs.existsSync(path.join(d, 'package.json')))
+    : [];
+  if (!found.length) fail(`no app "${app}" under package/*/ (give its name, e.g. acme-floor-tracker, or its folder)`);
+  if (found.length > 1) fail(`"${app}" is in more than one org: give its folder (${found.map((d) => path.relative(root, d)).join(', ')})`);
+  return found[0];
+}
+
+function insertAbove(file, marker, line, what) {
+  const text = fs.readFileSync(file, 'utf8');
+  const lines = text.split('\n');
+  const at = lines.findIndex((l) => l.trim() === marker);
+  if (at < 0) {
+    fail(`${path.basename(file)} has no "${marker}" line, so the ${what} can't be placed. Put "  ${marker}" back inside `
+      + 'the array where your entries go (create-app apps start with it), or add the entry by hand.');
+  }
+  lines.splice(at, 0, line);
+  fs.writeFileSync(file, lines.join('\n'));
+}
+
+// ── main ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const args = parseArgs(process.argv.slice(2));
+if (args.help || !args.app || !args.page) {
+  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').match(/\/\*\*([\s\S]*?)\*\//)[1]
+    .split('\n').map((l) => l.replace(/^ \* ?/, '')).join('\n').trim());
+  process.exit(args.help ? 0 : 1);
+}
+
+const page = args.page;
+if (!/^[a-z][a-z0-9-]*$/.test(page) || page.endsWith('-') || page.includes('--')) {
+  fail(`page name "${page}" must be lowercase letters, digits and single hyphens, starting with a letter`);
+}
+const routePath = (args.path ?? page).replace(/^\/+|\/+$/g, '');
+if (!routePath) fail('the path can\'t be empty (the root is the home page)');
+if (!/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)*$/.test(routePath)) {
+  fail(`path "${routePath}" must be lowercase segments of letters, digits and hyphens (no route params in a nav page)`);
+}
+const label = args.label ?? titleCase(page);
+const icon = args.icon ?? 'article';
+if (!/^[a-z0-9_]+$/.test(icon)) fail(`icon "${icon}" must be a Material Symbols name, e.g. description or history`);
+
+const root = args.dest ? path.resolve(args.dest) : REPO;
+const appDir = findApp(root, args.app);
+const pkg = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
+const appTitle = pkg.zerobias?.nav?.name ?? pkg.name;
+
+const routesFile = path.join(appDir, 'src/app/app.routes.ts');
+const navFile = path.join(appDir, 'src/app/core/nav.ts');
+if (!fs.existsSync(routesFile)) fail(`${path.relative(root, routesFile)} not found`);
+if (args.nav && !fs.existsSync(navFile)) fail(`${path.relative(root, navFile)} not found`);
+
+const pageDir = path.join(appDir, 'src/app/pages', page);
+if (fs.existsSync(pageDir)) fail(`src/app/pages/${page}/ already exists`);
+const routes = fs.readFileSync(routesFile, 'utf8');
+if (new RegExp(`path:\\s*['"\`]${routePath.replace(/[/-]/g, '\\$&')}['"\`]`).test(routes)) {
+  fail(`app.routes.ts already has the path "${routePath}"`);
+}
+
+// Check both markers before writing anything, so a failure leaves the app untouched.
+const hasMarker = (file, marker) => fs.readFileSync(file, 'utf8').split('\n').some((l) => l.trim() === marker);
+for (const [file, marker, what] of [[routesFile, ROUTES_MARKER, 'route'], ...(args.nav ? [[navFile, NAV_MARKER, 'nav item']] : [])]) {
+  if (!hasMarker(file, marker)) {
+    fail(`${path.basename(file)} has no "${marker}" line, so the ${what} can't be placed. Put "  ${marker}" back inside `
+      + 'the array where your entries go (create-app apps start with it), or add the entry by hand.');
+  }
+}
+
+const className = `${pascalCase(page)}Page`;
+const selector = `app-${page}`;
+const fileBase = path.join(pageDir, page);
+
+fs.mkdirSync(pageDir, { recursive: true });
+fs.writeFileSync(`${fileBase}.ts`, `import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ZbEmptyStateContainerComponent } from '@zerobias-org/ngx-library';
+
+/** ${label}. */
+@Component({
+  selector: '${selector}',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ZbEmptyStateContainerComponent],
+  template: \`
+    <h1 class="title">${label.replace(/[<>&]/g, '')}</h1>
+    <zb-empty-state-container class="empty" [fill]="true" data-testid="${page}-empty">
+      <span class="empty-title">Build this page</span>
+      <span class="empty-hint">Edit <code>src/app/pages/${page}/${page}.ts</code>. See the starter pages' examples for
+        tables (Remote table) and platform calls (API calls).</span>
+    </zb-empty-state-container>
+  \`,
+  styles: \`
+    :host {
+      display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: var(--zb-spacing-md);
+      box-sizing: border-box; padding: var(--zb-spacing-md);
+    }
+    .title { margin: 0; font-size: 22px; font-weight: 600; }
+    .empty { margin: 0; }
+    .empty-title { font-weight: 600; color: var(--zb-text); }
+    .empty-hint { font-size: 13px; color: var(--zb-secondary-text); text-align: center; }
+  \`,
+})
+export class ${className} {}
+`);
+fs.writeFileSync(`${fileBase}.spec.ts`, `import { TestBed } from '@angular/core/testing';
+
+import { ${className} } from './${page}';
+
+describe('${className}', () => {
+  it('renders', () => {
+    const fixture = TestBed.createComponent(${className});
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('h1')?.textContent).toContain(${quote(label)});
+  });
+});
+`);
+
+insertAbove(routesFile, ROUTES_MARKER,
+  `  {\n    path: ${quote(routePath)},\n    loadComponent: () => import('./pages/${page}/${page}').then((m) => m.${className}),\n`
+  + `    title: ${quote(`${label} · ${appTitle}`)},\n  },`, 'route');
+if (args.nav) {
+  insertAbove(navFile, NAV_MARKER, `  { label: ${quote(label)}, path: ${quote(`/${routePath}`)}, icon: ${quote(icon)} },`, 'nav item');
+}
+
+let genNav = 'skipped';
+if (args.nav && args.genNav) {
+  const bin = path.join(appDir, 'node_modules/.bin/zb-gen-nav');
+  if (fs.existsSync(bin)) {
+    const r = spawnSync(bin, [], { cwd: appDir, encoding: 'utf8' });
+    genNav = r.status === 0 ? 'updated' : 'failed';
+    if (r.status !== 0) warnings.push(`zb-gen-nav failed: ${(r.stderr || r.stdout).trim().split('\n').pop()}`);
+  } else {
+    genNav = 'not installed';
+    warnings.push('zb-gen-nav isn\'t installed yet (npm install in the app), so run `npm run gen:nav` there afterwards');
+  }
+}
+
+const rel = (f) => path.relative(process.cwd(), f);
+const result = {
+  app: pkg.name, page, className, path: `/${routePath}`, label, icon, nav: args.nav, genNav,
+  files: [`${fileBase}.ts`, `${fileBase}.spec.ts`, routesFile, ...(args.nav ? [navFile] : [])].map(rel), warnings,
+};
+if (args.json) {
+  console.log(JSON.stringify(result, null, 2));
+} else {
+  console.log(`add-page: added ${className} at /${routePath} to ${pkg.name}${args.nav ? ` (nav: "${label}", ${icon})` : ''}`);
+  for (const f of result.files) console.log(`  ${f}`);
+  if (args.nav) console.log(`  portal nav: ${genNav}`);
+  for (const w of warnings) console.warn(`add-page: warning: ${w}`);
+}

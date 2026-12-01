@@ -1,0 +1,139 @@
+/**
+ * Tests for create-app and add-page. Run: node --test scripts/app-scripts.test.mjs
+ *
+ * Every run uses --dest (a temp folder holding its own package/), so nothing is ever written into this repo's apps.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const run = (script, args) => {
+  const r = spawnSync(process.execPath, [path.join(here, script), ...args], { encoding: 'utf8', stdin: 'ignore' });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'zb-app-scripts-'));
+const create = (dest, ...extra) => run('create-app.mjs', ['--org', 'acme', '--app', 'floor-tracker', '--dest', dest,
+  '--yes', '--no-install', '--json', '--accent', '#12b3a8', ...extra]);
+
+test('create-app names the app <org>-<app> and fills it in', () => {
+  const dest = tmp();
+  const r = create(dest, '--title', 'Floor Tracker', '--order', '20');
+  assert.equal(r.code, 0, r.err);
+  const out = JSON.parse(r.out);
+  assert.equal(out.name, 'acme-floor-tracker');
+  assert.equal(out.key, 'acme_floor_tracker');
+  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  assert.equal(out.dir, app);
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
+  assert.equal(pkg.name, 'acme-floor-tracker');
+  assert.deepEqual(pkg.zerobias.nav, {
+    name: 'Floor Tracker', description: 'Floor Tracker on ZeroBias', appOrder: 20, tileForegroundColor: '#12b3a8',
+  });
+  assert.match(fs.readFileSync(path.join(app, 'angular.json'), 'utf8'), /"baseHref": "\/acme-floor-tracker\/"/);
+  assert.match(fs.readFileSync(path.join(app, 'src/app/app.html'), 'utf8'), /appName="acme-floor-tracker" appTitle="Floor Tracker"/);
+  assert.ok(fs.existsSync(path.join(app, 'public/images/nav/color/app_acme_floor_tracker.svg')));
+  assert.ok(fs.existsSync(path.join(app, 'public/images/nav/white/app_acme_floor_tracker.svg')));
+  for (const skipped of ['node_modules', 'dist', '.angular']) assert.ok(!fs.existsSync(path.join(app, skipped)), skipped);
+
+  // No trace of the template's own name is left.
+  const leftovers = spawnSync('grep', ['-rlE', 'app-template|app_template|App Template', app], { encoding: 'utf8' });
+  assert.equal(leftovers.stdout, '');
+});
+
+test('create-app also takes <org> <app> as arguments', () => {
+  const dest = tmp();
+  const r = run('create-app.mjs', ['acme', 'floor-tracker', '--dest', dest, '--yes', '--no-install', '--json']);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(JSON.parse(r.out).name, 'acme-floor-tracker');
+});
+
+test('create-app warns about the default accent', () => {
+  const r = run('create-app.mjs', ['--org', 'acme', '--app', 'x-ray', '--dest', tmp(), '--yes', '--no-install', '--json']);
+  assert.equal(r.code, 0, r.err);
+  assert.match(JSON.parse(r.out).warnings.join(), /template default/);
+});
+
+test('create-app refuses names that are taken, reserved or malformed', () => {
+  const dest = tmp();
+  assert.equal(create(dest).code, 0);
+  const cases = [
+    [['--org', 'acme', '--app', 'floor-tracker'], /already an app here/],
+    [['--org', 'acme', '--app', 'acme-thing'], /leave the org out/],
+    [['--org', 'Acme', '--app', 'thing'], /org slug/],
+    [['--org', 'acme', '--app', 'Thing'], /app name/],
+    [['--org', 'acme', '--app', 'a--b'], /app name/],
+    [['--app', 'thing'], /need the org slug and the app name/],
+  ];
+  for (const [args, message] of cases) {
+    const r = run('create-app.mjs', [...args, '--dest', dest, '--yes', '--no-install']);
+    assert.equal(r.code, 1, args.join(' '));
+    assert.match(r.err, message, args.join(' '));
+  }
+});
+
+test('add-page adds the component, route and nav item above the markers', () => {
+  const dest = tmp();
+  create(dest);
+  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  const r = run('add-page.mjs', ['acme-floor-tracker', 'audit-log', '--dest', dest, '--icon', 'history', '--json']);
+  assert.equal(r.code, 0, r.err);
+  const out = JSON.parse(r.out);
+  assert.equal(out.className, 'AuditLogPage');
+  assert.equal(out.path, '/audit-log');
+  assert.equal(out.label, 'Audit Log');
+  assert.equal(out.genNav, 'not installed');
+
+  const component = fs.readFileSync(path.join(app, 'src/app/pages/audit-log/audit-log.ts'), 'utf8');
+  assert.match(component, /export class AuditLogPage/);
+  assert.match(component, /selector: 'app-audit-log'/);
+  assert.ok(fs.existsSync(path.join(app, 'src/app/pages/audit-log/audit-log.spec.ts')));
+
+  const routes = fs.readFileSync(path.join(app, 'src/app/app.routes.ts'), 'utf8');
+  assert.ok(routes.indexOf("path: 'audit-log'") < routes.indexOf('// zb:routes'));
+  assert.match(routes, /import\('\.\/pages\/audit-log\/audit-log'\)\.then\(\(m\) => m\.AuditLogPage\)/);
+  const nav = fs.readFileSync(path.join(app, 'src/app/core/nav.ts'), 'utf8');
+  assert.ok(nav.indexOf("{ label: 'Audit Log', path: '/audit-log', icon: 'history' }") < nav.indexOf('// zb:nav'));
+});
+
+test('add-page --no-nav adds the route only; --path nests; quotes in labels are escaped', () => {
+  const dest = tmp();
+  create(dest);
+  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  assert.equal(run('add-page.mjs', ['acme-floor-tracker', 'detail', '--dest', dest, '--no-nav']).code, 0);
+  assert.equal(run('add-page.mjs', ['acme-floor-tracker', 'archived', '--dest', dest, '--path', '/reports/archived/',
+    '--label', "Owner's archive"]).code, 0);
+  const nav = fs.readFileSync(path.join(app, 'src/app/core/nav.ts'), 'utf8');
+  assert.ok(!nav.includes("'/detail'"));
+  assert.ok(nav.includes("{ label: 'Owner\\'s archive', path: '/reports/archived', icon: 'article' }"));
+  assert.match(fs.readFileSync(path.join(app, 'src/app/app.routes.ts'), 'utf8'), /path: 'detail'/);
+});
+
+test('add-page refuses duplicates, bad names and a missing marker', () => {
+  const dest = tmp();
+  create(dest);
+  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  assert.equal(run('add-page.mjs', ['acme-floor-tracker', 'reports', '--dest', dest]).code, 0);
+  const cases = [
+    [['acme-floor-tracker', 'reports'], /already exists/],
+    [['acme-floor-tracker', 'other', '--path', 'reports'], /already has the path "reports"/],
+    [['acme-floor-tracker', 'Reports'], /page name/],
+    [['acme-floor-tracker', 'x', '--path', 'items/:id'], /no route params/],
+    [['nope', 'x'], /no app "nope"/],
+  ];
+  for (const [args, message] of cases) {
+    const r = run('add-page.mjs', [...args, '--dest', dest]);
+    assert.equal(r.code, 1, args.join(' '));
+    assert.match(r.err, message, args.join(' '));
+  }
+  const navFile = path.join(app, 'src/app/core/nav.ts');
+  fs.writeFileSync(navFile, fs.readFileSync(navFile, 'utf8').replace('// zb:nav', ''));
+  const r = run('add-page.mjs', ['acme-floor-tracker', 'more', '--dest', dest]);
+  assert.equal(r.code, 1);
+  assert.match(r.err, /no "\/\/ zb:nav" line/);
+});
