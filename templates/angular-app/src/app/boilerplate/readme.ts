@@ -136,6 +136,7 @@ npm test</code></pre>
             <tr><td><code>src/app/frame/</code></td><td>The frame: shell, account menu, client and session setup</td></tr>
             <tr><td><code>src/app/boilerplate/</code></td><td>These starter pages</td></tr>
             <tr><td><code>public/images/nav/</code></td><td>The app icons</td></tr>
+            <tr><td><code>metadata/</code></td><td>About the app: <code>ABOUTME.md</code>, <code>screenshots/</code> (not deployed)</td></tr>
             <tr><td><code>package.json</code> → <code>zerobias.nav</code></td><td>The portal tile: name, description, order, accent</td></tr>
             <tr><td><code>proxy.conf.js</code></td><td>Local dev: the backend and your API key</td></tr>
           </tbody>
@@ -156,6 +157,7 @@ npm test</code></pre>
         <ol>
           <li>At least one page of your own, with its nav item, and <code>nav/</code> up to date.</li>
           <li>Your own icons in <code>public/images/nav/color/</code> and <code>white/</code> (keep the file names).</li>
+          <li><code>metadata/ABOUTME.md</code> filled in, and screenshots in <code>metadata/screenshots/</code>.</li>
           <li><code>zerobias.nav</code> in <code>package.json</code>: name, description, tile order, and an accent
             colour no other app uses.</li>
           <li>One app per PR (see the repo's <code>AGENTS.md</code>).</li>

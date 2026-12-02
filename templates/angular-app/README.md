@@ -14,6 +14,9 @@ empty states for when you've removed them.
   delete the folder and the `...BOILERPLATE_ROUTES` / `...BOILERPLATE_NAV` lines.
 - **Empty states:** without the starter pages, the rail shows "No pages yet" and the home page shows the next steps.
 - **Portal nav:** `npm run gen:nav` (`zb-gen-nav`) writes the platform nav YAML from your nav items and routes.
+- **Metadata** (`metadata/`): `ABOUTME.md` (the app in words: what it does, who it's for, features, data, what an
+  org needs, contact), `screenshots/` (images and videos) and a `README.md` with the conventions. Not built or
+  deployed.
 - **App icons:** `public/images/nav/{color,white}/app_app_template.svg`, the default icons. The portal tile uses
   them, and so does the toolbar. Replace them with your own (same names).
 
@@ -66,4 +69,5 @@ the `SKILL.md` files):
 - `package.json` → `zerobias.nav`: `name`, `description`, `appOrder` (tile position) and `tileForegroundColor` (your
   accent; pick one no other app uses).
 - Replace the default icons in `public/images/nav/`.
+- Fill in `metadata/ABOUTME.md` and add screenshots to `metadata/screenshots/` (`01-home.png`, …).
 - One app per PR: see the repo's `AGENTS.md`.

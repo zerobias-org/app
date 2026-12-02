@@ -8,6 +8,7 @@ security devices — in 2D and 3D, straight from the boundary's AuditGraph.
   object data + raw JSON), layers, a colour legend, themes, a selection highlight.
 
 Built on the ZeroBias **v2 client** + `@zerobias-org/ngx-library` (Angular 21), from `../example-angular-v2`.
+About the app (for its listing): **[metadata/ABOUTME.md](./metadata/ABOUTME.md)**, with screenshots in `metadata/screenshots/`.
 Agent / contributor guide: **[AGENTS.md](./AGENTS.md)**.
 
 ## Run it locally

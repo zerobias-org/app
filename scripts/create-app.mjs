@@ -18,7 +18,8 @@
  *   --yes                     don't ask; use the defaults for anything not given (--org and --app are then required)
  *   --json                    print the result as JSON (for scripts and AI agents)
  *
- * It copies the template to package/<org-slug>/<org-slug>-<app-name>/, fills in the names, renames the app icons to
+ * It copies the template to package/<org-slug>/<org-slug>-<app-name>/ (metadata/ included: ABOUTME.md gets the owner org
+ * and, with --description, what the app does), fills in the names, renames the app icons to
  * app_<app_key>.svg and runs `npm install`. The name must be unique: the script checks this repo's apps (every org, and the main/qa/uat/dev branches it
  * has fetched) and the platform's own names. That check is an early warning; the platform registry is the final word.
  */
@@ -259,7 +260,15 @@ copyTemplate(TEMPLATE, dest);
 replaceTokens(dest, (text) => text
   .replaceAll(TEMPLATE_NAME, name)
   .replaceAll(TEMPLATE_KEY, key)
-  .replaceAll(TEMPLATE_TITLE, title));
+  .replaceAll(TEMPLATE_TITLE, title)
+  .replaceAll('__ORG__', org));
+
+// metadata/ABOUTME.md: the app's description, when one was given, as its "What it does".
+const aboutFile = path.join(dest, 'metadata', 'ABOUTME.md');
+if (args.description && fs.existsSync(aboutFile)) {
+  fs.writeFileSync(aboutFile, fs.readFileSync(aboutFile, 'utf8')
+    .replace('_One or two sentences: what the app does._', args.description));
+}
 renameKeyed(dest, key);
 
 const pkgFile = path.join(dest, 'package.json');

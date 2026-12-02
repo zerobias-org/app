@@ -12,7 +12,8 @@ description: Create a new ZeroBias app in this repo (Angular, or React with Next
 
 Both have the ZeroBias frame (header, account menu, org switcher, left rail; bare inside the portal iframe, with route
 sync), three starter pages (Read me, Remote table, API calls), empty states, default app icons, a portal nav
-generator and local dev against CI with `API_KEY`.
+generator, local dev against CI with `API_KEY`, and `metadata/` (`ABOUTME.md` about the app, `screenshots/`, a
+`README.md` with the conventions; not deployed).
 
 ## 1. Ask, don't guess
 
@@ -26,8 +27,9 @@ Ask the user for these, in one question, before running anything:
 The app is named `<org>-<app>` (e.g. `acme-floor-tracker`): its URL path (`/acme-floor-tracker/`), nav key and folder.
 Say the full name back to them.
 
-Optional, ask only if they care (defaults are fine): display name (default: the app name, title-cased), tile
-description, accent colour (default: the template's grey-blue, which they must change before publishing; it must
+Optional, ask only if they care (defaults are fine): display name (default: the app name, title-cased), a one- or
+two-sentence description (it goes on the portal tile and into `metadata/ABOUTME.md`), accent colour (default: the
+template's grey-blue, which they must change before publishing; it must
 not match another app's), tile order.
 
 ## 2. Run it
@@ -65,7 +67,9 @@ asked; if they want to run it: `export API_KEY='<their CI API key>'`, then Angul
 - The folder, the app's name and URL path.
 - Next steps: add pages with the `add-zerobias-app-page` skill (`node scripts/add-page.mjs <name> <page>`), replace the
   icons in `public/images/nav/{color,white}/app_<key>.svg`, set an accent of their own in `package.json`
-  `zerobias.nav`, and remove the starter pages when done with them (the app's Read me page and README say how).
+  `zerobias.nav`, fill in `metadata/ABOUTME.md` and add screenshots to `metadata/screenshots/`, and remove the starter
+  pages when done with them (the app's Read me page and README say how).
+- If they described the app, pass it as `--description`: it becomes the "What it does" of `metadata/ABOUTME.md`.
 
 ## Rules
 

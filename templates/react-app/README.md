@@ -17,6 +17,9 @@ when you've removed them. It works with `@zerobias-com/zerobias-client` (the van
 - **Empty states:** without the starter pages, the rail shows "No pages yet" and the home page shows the next steps.
 - **Portal nav:** `npm run gen:nav` writes the platform nav YAML from `src/lib/nav.ts` and `src/lib/routes.ts`
   (`scripts/gen-nav.mjs`, a copy of the angular client's `zb-gen-nav` until it moves into the vanilla client).
+- **Metadata** (`metadata/`): `ABOUTME.md` (the app in words: what it does, who it's for, features, data, what an
+  org needs, contact), `screenshots/` (images and videos) and a `README.md` with the conventions. Not built or
+  deployed.
 - **App icons:** `public/images/nav/{color,white}/app_app_template.svg`, the default icons. The portal tile uses them,
   and so does the header. Replace them with your own (same names).
 - **The portal's look:** its design tokens (`src/styles/_tokens.generated.scss`, from `@zerobias-org/ngx-library` via
@@ -80,4 +83,5 @@ in `main.scss`), the `...BOILERPLATE_NAV` line in `src/lib/nav.ts`, the `BOILERP
 - `package.json` → `zerobias.nav`: `name`, `description`, `appOrder` (tile position) and `tileForegroundColor` (your
   accent; pick one no other app uses). `baseHref` is your app's path; create-app sets it.
 - Replace the default icons in `public/images/nav/`.
+- Fill in `metadata/ABOUTME.md` and add screenshots to `metadata/screenshots/` (`01-home.png`, …).
 - One app per PR: see the repo's `AGENTS.md`.

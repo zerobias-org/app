@@ -89,6 +89,8 @@ Consequences:
   component, route (above `// zb:routes`) and nav item (above `// zb:nav`), and updates `nav/`.
 - Step-by-step agent instructions: `.claude/skills/create-zerobias-app/SKILL.md` and
   `.claude/skills/add-zerobias-app-page/SKILL.md` (plain Markdown; any agent can follow them).
+- **Every app has `metadata/`**: `ABOUTME.md` (the app in words, for its listing), `screenshots/` (images and
+  videos) and `README.md` (the conventions). The templates start it; keep `ABOUTME.md` current. It isn't deployed.
 - Keep both templates building: they are real apps (`npm install && npm test && npm run build` in each). The
   scripts' tests: `node --test scripts/app-scripts.test.mjs` (they write only to temp folders, via `--dest`).
 

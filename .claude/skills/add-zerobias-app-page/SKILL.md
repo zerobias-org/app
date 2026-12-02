@@ -74,6 +74,10 @@ The script only makes a starter. Build what the user asked for in that page.
 
 **Both:** colours and spacing from CSS variables (`var(--zb-text)`, …); no hardcoded colours, no `!important`.
 
+**The app's metadata:** if the page adds something users will see, add it to **Features** in `metadata/ABOUTME.md`
+(and **Data it uses**, if it reads or writes something new), in the same plain style. Offer a screenshot for
+`metadata/screenshots/` (next number, e.g. `04-reports.png`; test data only), but don't take one unless asked.
+
 ## 4. Check it
 
 In the app folder:

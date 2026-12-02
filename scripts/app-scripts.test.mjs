@@ -41,9 +41,26 @@ test('create-app names the app <org>-<app> and fills it in', () => {
   assert.ok(fs.existsSync(path.join(app, 'public/images/nav/white/app_acme_floor_tracker.svg')));
   for (const skipped of ['node_modules', 'dist', '.angular']) assert.ok(!fs.existsSync(path.join(app, skipped)), skipped);
 
+  // metadata/: the app's own ABOUTME.md, and a screenshots folder.
+  const about = fs.readFileSync(path.join(app, 'metadata/ABOUTME.md'), 'utf8');
+  assert.match(about, /^# Floor Tracker/);
+  assert.match(about, /`acme-floor-tracker` \(its URL path: `\/acme-floor-tracker\/`\)/);
+  assert.match(about, /\*\*Owner org\*\* \| `acme`/);
+  assert.ok(fs.existsSync(path.join(app, 'metadata/README.md')));
+  assert.ok(fs.existsSync(path.join(app, 'metadata/screenshots/.gitkeep')));
+
   // No trace of the template's own name is left.
-  const leftovers = spawnSync('grep', ['-rlE', 'app-template|app_template|App Template', app], { encoding: 'utf8' });
+  const leftovers = spawnSync('grep', ['-rlE', 'app-template|app_template|App Template|__ORG__', app], { encoding: 'utf8' });
   assert.equal(leftovers.stdout, '');
+});
+
+test('create-app writes --description into metadata/ABOUTME.md', () => {
+  const dest = tmp();
+  const r = run('create-app.mjs', ['--org', 'acme', '--app', 'floor-tracker', '--description', 'Tracks who is on each floor.',
+    '--dest', dest, '--yes', '--no-install']);
+  assert.equal(r.code, 0, r.err);
+  const about = fs.readFileSync(path.join(dest, 'package/acme/acme-floor-tracker/metadata/ABOUTME.md'), 'utf8');
+  assert.match(about, /## What it does\n\nTracks who is on each floor\./);
 });
 
 test('create-app also takes <org> <app> as arguments', () => {
@@ -156,8 +173,9 @@ test('create-app --framework react fills in the Next.js app, env files included'
   assert.match(fs.readFileSync(path.join(app, 'src/lib/app.ts'), 'utf8'), /APP_NAME = "acme-floor-tracker"[\s\S]*APP_TITLE = "Floor Tracker"/);
   assert.ok(fs.existsSync(path.join(app, 'public/images/nav/color/app_acme_floor_tracker.svg')));
   for (const skipped of ['node_modules', 'dist', '.next', 'tsconfig.tsbuildinfo']) assert.ok(!fs.existsSync(path.join(app, skipped)), skipped);
-  const leftovers = spawnSync('grep', ['-rlE', 'app-template|app_template|App Template', app], { encoding: 'utf8' });
+  const leftovers = spawnSync('grep', ['-rlE', 'app-template|app_template|App Template|__ORG__', app], { encoding: 'utf8' });
   assert.equal(leftovers.stdout, '');
+  assert.match(fs.readFileSync(path.join(app, 'metadata/ABOUTME.md'), 'utf8'), /React \+ Next\.js/);
 });
 
 test('create-app refuses an unknown framework', () => {
