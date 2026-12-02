@@ -1,0 +1,73 @@
+{
+  "name": "app-template",
+  "version": "0.1.0",
+  "description": "A ZeroBias app: the portal frame, an empty home page and a nav ready for your pages",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "gen:nav": "zb-gen-nav",
+    "gen:nav:check": "zb-gen-nav --check"
+  },
+  "zerobias": {
+    "nav": {
+      "name": "App Template",
+      "description": "A ZeroBias app: the portal frame, an empty home page and a nav ready for your pages",
+      "appOrder": 99,
+      "tileForegroundColor": "#90a4ae"
+    }
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "packageManager": "npm@10.9.4",
+  "dependencies": {
+    "@acrodata/code-editor": "^0.6.0",
+    "@angular/animations": "^21.1.0",
+    "@angular/cdk": "^21.1.0",
+    "@angular/common": "^21.1.0",
+    "@angular/compiler": "^21.1.0",
+    "@angular/core": "^21.1.0",
+    "@angular/forms": "^21.1.0",
+    "@angular/material": "^21.1.0",
+    "@angular/platform-browser": "^21.1.0",
+    "@angular/router": "^21.1.0",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@ngx-translate/core": "^15.0.0",
+    "@zerobias-com/dana-sdk": "^2.0.15",
+    "@zerobias-com/platform-sdk": "^2.0.36",
+    "@zerobias-com/portal-sdk": "^2.0.34",
+    "@zerobias-com/zerobias-angular-client": "^2.0.75",
+    "@zerobias-com/zerobias-client": "^2.0.49",
+    "@zerobias-org/ngx-library": "^0.2.74",
+    "@zerobias-org/types-core-js": "^2.0.4",
+    "@zerobias-org/util-connector": "^2.0.4",
+    "events": "^3.3.0",
+    "ngx-infinite-scroll": "^21.0.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.1.4",
+    "@angular/cli": "^21.1.4",
+    "@angular/compiler-cli": "^21.1.0",
+    "jsdom": "^27.1.0",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
+  },
+  "overrides": {
+    "@zerobias-org/types-core-js": "$@zerobias-org/types-core-js"
+  }
+}

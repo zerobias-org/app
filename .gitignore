@@ -2,7 +2,8 @@
 .idea
 .vscode
 
-# Local Claude / Director scratch (not shared)
+# Local Claude / Director scratch (not shared). The repo's skills in .claude/skills/ are shared.
 .planning/
-.claude/
+.claude/*
+!.claude/skills/
 

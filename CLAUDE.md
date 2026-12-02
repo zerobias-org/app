@@ -6,4 +6,6 @@ creating a new app, deploy). For a specific app, read that app's own
 `AGENTS.md` under `package/<org>/<app>/`.
 
 This file is only for **Claude-specific** notes that don't belong in AGENTS.md.
-There are none at present.
+
+- Skills: `create-zerobias-app` (a new app from a boilerplate, Angular or React; ask for the org slug, app
+  name and framework) and `add-zerobias-app-page` (a page's component, route and nav item), in `.claude/skills/`.
