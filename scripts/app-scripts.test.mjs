@@ -43,9 +43,7 @@ test('create-app names the app <org>-<app> and fills it in', () => {
 
   // metadata/: the app's own ABOUTME.md, and a screenshots folder.
   const about = fs.readFileSync(path.join(app, 'metadata/ABOUTME.md'), 'utf8');
-  assert.match(about, /^# Floor Tracker/);
-  assert.match(about, /`acme-floor-tracker` \(its URL path: `\/acme-floor-tracker\/`\)/);
-  assert.match(about, /\*\*Owner org\*\* \| `acme`/);
+  assert.match(about, /^## What it does\n/);
   assert.ok(fs.existsSync(path.join(app, 'metadata/README.md')));
   assert.ok(fs.existsSync(path.join(app, 'metadata/screenshots/.gitkeep')));
 
@@ -175,7 +173,7 @@ test('create-app --framework react fills in the Next.js app, env files included'
   for (const skipped of ['node_modules', 'dist', '.next', 'tsconfig.tsbuildinfo']) assert.ok(!fs.existsSync(path.join(app, skipped)), skipped);
   const leftovers = spawnSync('grep', ['-rlE', 'app-template|app_template|App Template|__ORG__', app], { encoding: 'utf8' });
   assert.equal(leftovers.stdout, '');
-  assert.match(fs.readFileSync(path.join(app, 'metadata/ABOUTME.md'), 'utf8'), /React \+ Next\.js/);
+  assert.match(fs.readFileSync(path.join(app, 'metadata/ABOUTME.md'), 'utf8'), /^## What it does\n/);
 });
 
 test('create-app refuses an unknown framework', () => {

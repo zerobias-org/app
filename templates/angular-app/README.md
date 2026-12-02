@@ -15,7 +15,7 @@ empty states for when you've removed them.
 - **Empty states:** without the starter pages, the rail shows "No pages yet" and the home page shows the next steps.
 - **Portal nav:** `npm run gen:nav` (`zb-gen-nav`) writes the platform nav YAML from your nav items and routes.
 - **Metadata** (`metadata/`): `ABOUTME.md` (the app in words: what it does, who it's for, features, data, what an
-  org needs, contact), `screenshots/` (images and videos) and a `README.md` with the conventions. Not built or
+  org needs), `screenshots/` (images and videos) and a `README.md` with the conventions. Not built or
   deployed.
 - **App icons:** `public/images/nav/{color,white}/app_app_template.svg`, the default icons. The portal tile uses
   them, and so does the toolbar. Replace them with your own (same names).

@@ -18,7 +18,7 @@ when you've removed them. It works with `@zerobias-com/zerobias-client` (the van
 - **Portal nav:** `npm run gen:nav` writes the platform nav YAML from `src/lib/nav.ts` and `src/lib/routes.ts`
   (`scripts/gen-nav.mjs`, a copy of the angular client's `zb-gen-nav` until it moves into the vanilla client).
 - **Metadata** (`metadata/`): `ABOUTME.md` (the app in words: what it does, who it's for, features, data, what an
-  org needs, contact), `screenshots/` (images and videos) and a `README.md` with the conventions. Not built or
+  org needs), `screenshots/` (images and videos) and a `README.md` with the conventions. Not built or
   deployed.
 - **App icons:** `public/images/nav/{color,white}/app_app_template.svg`, the default icons. The portal tile uses them,
   and so does the header. Replace them with your own (same names).

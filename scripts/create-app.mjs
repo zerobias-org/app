@@ -18,8 +18,8 @@
  *   --yes                     don't ask; use the defaults for anything not given (--org and --app are then required)
  *   --json                    print the result as JSON (for scripts and AI agents)
  *
- * It copies the template to package/<org-slug>/<org-slug>-<app-name>/ (metadata/ included: ABOUTME.md gets the owner org
- * and, with --description, what the app does), fills in the names, renames the app icons to
+ * It copies the template to package/<org-slug>/<org-slug>-<app-name>/ (metadata/ included: with --description,
+ * ABOUTME.md gets what the app does), fills in the names, renames the app icons to
  * app_<app_key>.svg and runs `npm install`. The name must be unique: the script checks this repo's apps (every org, and the main/qa/uat/dev branches it
  * has fetched) and the platform's own names. That check is an early warning; the platform registry is the final word.
  */

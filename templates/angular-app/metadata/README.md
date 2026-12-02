@@ -5,7 +5,7 @@ not part of the app: it lives outside `public/`, so it is never built or deploye
 
 | File | What |
 | --- | --- |
-| `ABOUTME.md` | The app in words: what it does, who it's for, its features, the data it uses, what an org needs to use it, who owns it. |
+| `ABOUTME.md` | The app in words: what it does, who it's for, its features, the data it uses, and what an org needs to use it. |
 | `screenshots/` | Images and videos of the app. |
 | `README.md` | This file. |
 
