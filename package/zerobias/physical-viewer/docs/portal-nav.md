@@ -2,11 +2,11 @@
 
 The portal builds its app tiles and nav tree from the platform's nav content
 (`zerobias-com/platform/content/src/nav/<ui_version>`: `app/`, `page/`, `label/`). This app **generates its own**
-set into `generated_nav/` here, from the same nav list that drives its side rail. That way the standalone rail and the portal
+set into `nav/` here, from the same nav list that drives its side rail. That way the standalone rail and the portal
 nav can't drift apart.
 
 ```bash
-npm run gen:nav          # regenerate generated_nav/1.7/** (replaces this app's generated files)
+npm run gen:nav          # regenerate nav/** (replaces this app's generated files)
 npm run gen:nav:check    # exit 1 if nav/ is stale. Use it in CI.
 ```
 
@@ -42,7 +42,7 @@ example a flag-gated `...(FLAG ? [...] : [])`) are skipped with a warning.
       "releaseNotesUrl": "https://…",
       "access": { "app": { /* … */ }, "page": { /* … */ } },  // override the standard permissions per key
       "uiVersion": "1.7",
-      "outDir": "generated_nav",
+      "outDir": "nav",
       "navItems": "src/app/core/nav.ts#NAV_ITEMS",
       "routes": "src/app/app.routes.ts#routes",
       "baseHref": "/physical-viewer/"
@@ -67,7 +67,7 @@ example a flag-gated `...(FLAG ? [...] : [])`) are skipped with a warning.
 
 ## Not covered by the script
 
-- **Loading into the platform:** nothing loads `generated_nav/` from this repo. The files still have to reach the platform
+- **Loading into the platform:** nothing loads `nav/` from this repo. The files still have to reach the platform
   content (copied into `platform/content/src/nav/1.7/` and loaded by its `apply.sh` / dataloader).
 - **Portal routing:** the portal resolves an app's URL prefix to its origin with the hard-coded `appUrlOrigins` list
   in each environment file. Until it knows `/physical-viewer`, the nav item shows but can't load the app.

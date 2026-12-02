@@ -86,7 +86,7 @@ Consequences:
   local dev against CI. **Ask the user for the org slug, the app name and the framework**; the app is named
   `<org>-<app>`. The script checks the name is free and runs `npm install` (`ZB_TOKEN`).
 - `node scripts/add-page.mjs <app> <page-name> --json [--label] [--path] [--icon] [--no-nav]` adds a page's
-  component, route (above `// zb:routes`) and nav item (above `// zb:nav`), and updates `generated_nav/`.
+  component, route (above `// zb:routes`) and nav item (above `// zb:nav`), and updates `nav/`.
 - Step-by-step agent instructions: `.claude/skills/create-zerobias-app/SKILL.md` and
   `.claude/skills/add-zerobias-app-page/SKILL.md` (plain Markdown; any agent can follow them).
 - Keep both templates building: they are real apps (`npm install && npm test && npm run build` in each). The

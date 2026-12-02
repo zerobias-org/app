@@ -61,7 +61,7 @@ npm test</code></pre>
           <li>Add its route in <code>src/app/app.routes.ts</code>.</li>
           <li>Add a nav item in <code>src/app/core/nav.ts</code>: <code>{{ navItemExample }}</code>. It shows in the
             left rail and becomes a page in the portal nav. Its <code>path</code> must be a route.</li>
-          <li>Run <code>npm run gen:nav</code> and commit <code>generated_nav/</code>. CI runs
+          <li>Run <code>npm run gen:nav</code> and commit <code>nav/</code>. CI runs
             <code>npm run gen:nav:check</code>.</li>
         </ol>
       </section>
@@ -95,9 +95,9 @@ npm test</code></pre>
               <code>localhost:4200/app-template/</code></td></tr>
             <tr><td><code>npm test</code></td><td>The unit tests</td></tr>
             <tr><td><code>npm run build</code></td><td>The production build, in <code>dist/</code></td></tr>
-            <tr><td><code>npm run gen:nav</code></td><td>Write the portal nav YAML in <code>generated_nav/</code> from
+            <tr><td><code>npm run gen:nav</code></td><td>Write the portal nav YAML in <code>nav/</code> from
               your nav items</td></tr>
-            <tr><td><code>npm run gen:nav:check</code></td><td>Fail if <code>generated_nav/</code> is out of date (CI
+            <tr><td><code>npm run gen:nav:check</code></td><td>Fail if <code>nav/</code> is out of date (CI
               runs it)</td></tr>
           </tbody>
         </table>
@@ -154,7 +154,7 @@ npm test</code></pre>
       <section data-testid="readme-publish">
         <h2>Before you publish</h2>
         <ol>
-          <li>At least one page of your own, with its nav item, and <code>generated_nav/</code> up to date.</li>
+          <li>At least one page of your own, with its nav item, and <code>nav/</code> up to date.</li>
           <li>Your own icons in <code>public/images/nav/color/</code> and <code>white/</code> (keep the file names).</li>
           <li><code>zerobias.nav</code> in <code>package.json</code>: name, description, tile order, and an accent
             colour no other app uses.</li>

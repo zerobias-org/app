@@ -42,7 +42,9 @@ const TEMPLATE_TITLE = 'App Template';
 const TEMPLATE_ACCENT = '#90a4ae';
 
 /** Never copied. */
-const SKIP = new Set(['node_modules', 'dist', '.angular', '.next', 'out', 'next-env.d.ts', 'generated_nav']);
+const SKIP = new Set(['node_modules', 'dist', '.angular', '.next', 'out', 'next-env.d.ts']);
+/** Never copied from the template's top level only (a nested `nav/`, like public/images/nav, is the app's). */
+const SKIP_TOP = new Set(['nav', 'generated_nav']);
 
 /** Names the platform already uses: its apps and the portal's own paths. */
 const RESERVED = new Set([
@@ -147,13 +149,13 @@ function readJson(file) {
   }
 }
 
-function copyTemplate(from, to) {
+function copyTemplate(from, to, top = true) {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
-    if (SKIP.has(entry.name) || entry.name.endsWith('.tsbuildinfo')) continue;
+    if (SKIP.has(entry.name) || entry.name.endsWith('.tsbuildinfo') || (top && SKIP_TOP.has(entry.name))) continue;
     const src = path.join(from, entry.name);
     const dest = path.join(to, entry.name);
-    if (entry.isDirectory()) copyTemplate(src, dest);
+    if (entry.isDirectory()) copyTemplate(src, dest, false);
     else fs.copyFileSync(src, dest);
   }
 }

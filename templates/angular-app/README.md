@@ -32,12 +32,12 @@ Local dev talks to `https://ci.zerobias.com` through `proxy.conf.js`, which adds
 ## Add a page
 
 From the repo root, `node scripts/add-page.mjs app-template <page-name>` (e.g. `reports`, `--icon description`) adds
-the component, its route and its nav item, and updates `generated_nav/`. Then build the page. By hand:
+the component, its route and its nav item, and updates `nav/`. Then build the page. By hand:
 
 1. Build it in `src/app/pages/` (use `@zerobias-org/ngx-library` components: tables, panels, empty states).
 2. Add its route in `src/app/app.routes.ts`.
 3. Add a nav item in `src/app/core/nav.ts`: `{ label: 'Reports', path: '/reports', icon: 'description' }`.
-4. Run `npm run gen:nav` and commit `generated_nav/`. CI runs `npm run gen:nav:check`.
+4. Run `npm run gen:nav` and commit `nav/`. CI runs `npm run gen:nav:check`.
 
 The portal nav needs at least one nav item, so `gen:nav` fails until you add your first page.
 

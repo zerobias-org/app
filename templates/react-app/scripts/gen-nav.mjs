@@ -20,7 +20,7 @@
  *     DEFAULTS below; `appOrder` and `tileForegroundColor` are required;
  *   - angular.json `baseHref` — the URL prefix of every page (`/<app-name>/...`).
  *
- * and writes, under `<outDir>/<uiVersion>/` (default `generated_nav/1.7/`):
+ * and writes, under `<outDir>/` (default `nav/`; no ui_version folder, the version is in each file's `ui_version`):
  *
  *   app/<key>.yml                  the app (My Apps tile) — standard app permissions, `direct_pages` = top-level items
  *   label/<key>/<key>.yml          the app label (label_type: app)
@@ -90,7 +90,7 @@ const STANDARD_ACCESS = {
 
 const DEFAULTS = {
   uiVersion: '1.7',
-  outDir: 'generated_nav',
+  outDir: 'nav',
   navItems: 'src/app/core/nav.ts#NAV_ITEMS',
   routes: 'src/app/app.routes.ts#routes',
   status: 'visible',
@@ -309,7 +309,7 @@ const access = {
 };
 const icon = (variant) => cfg.icons?.[variant] ?? `images/nav/${variant}/app_${appKey}.svg`;
 
-const root = path.join(cfg.outDir, String(cfg.uiVersion));
+const root = cfg.outDir;
 const files = new Map();
 
 files.set(

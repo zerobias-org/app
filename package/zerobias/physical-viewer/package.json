@@ -49,7 +49,7 @@
     "@zerobias-com/dana-sdk": "^2.0.15",
     "@zerobias-com/platform-sdk": "^2.0.36",
     "@zerobias-com/portal-sdk": "^2.0.34",
-    "@zerobias-com/zerobias-angular-client": "^2.0.75",
+    "@zerobias-com/zerobias-angular-client": "^2.0.76",
     "@zerobias-com/zerobias-client": "^2.0.49",
     "@zerobias-org/ngx-library": "^0.2.42",
     "@zerobias-org/types-core-js": "^2.0.4",

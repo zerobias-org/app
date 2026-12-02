@@ -14,7 +14,7 @@ description: Add a page (route + component + nav item) to a ZeroBias app made wi
 | its route, above `// zb:routes` | `src/app/app.routes.ts` | `src/lib/routes.ts` (`ROUTES`) |
 | its nav item, above `// zb:nav` | `src/app/core/nav.ts` | `src/lib/nav.ts` |
 
-Each page starts with a heading and an empty state. Then it regenerates `generated_nav/` (the left rail's item is
+Each page starts with a heading and an empty state. Then it regenerates `nav/` (the left rail's item is
 also a page in the portal nav).
 
 ## 1. Ask
@@ -89,5 +89,5 @@ npm run build
 ## Rules
 
 - Add pages through the script so the route, nav item and portal nav stay in step.
-- Don't commit or push unless asked; commit `generated_nav/` with the page when they do.
+- Don't commit or push unless asked; commit `nav/` with the page when they do.
 - To try the script without touching the repo, add `--dest <temp-dir>` (an app created there with create-app's `--dest`).

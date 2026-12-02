@@ -38,7 +38,7 @@ import { ZbEmptyStateContainerComponent } from '@zerobias-org/ngx-library';
         <section class="block" data-testid="home-steps-publish">
           <h2>Before you publish</h2>
           <ol>
-            <li>Run <code>npm run gen:nav</code> and commit <code>generated_nav/</code> (CI checks it).</li>
+            <li>Run <code>npm run gen:nav</code> and commit <code>nav/</code> (CI checks it).</li>
             <li>Replace the default icons in <code>public/images/nav/color/</code> and <code>white/</code>
               (keep the file names).</li>
             <li>Set <code>zerobias.nav</code> in <code>package.json</code>: name, description, tile order and an

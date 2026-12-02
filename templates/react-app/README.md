@@ -50,13 +50,13 @@ the file) and sends your key with each request. `npm run build` writes the stati
 ## Add a page
 
 From the repo root, `node scripts/add-page.mjs app-template <page-name>` (e.g. `reports`, `--icon description`) adds
-the page, its route and its nav item, and updates `generated_nav/`. Then build the page. By hand:
+the page, its route and its nav item, and updates `nav/`. Then build the page. By hand:
 
 1. Add `src/app/<path>/page.tsx` (Next.js routes by folder).
 2. Add `{ path: "<path>" }` to `ROUTES` in `src/lib/routes.ts` (the nav generator reads it; `routes.test.ts` checks it
    matches the folders).
 3. Add a nav item in `src/lib/nav.ts`: `{ label: "Reports", path: "/reports", icon: "description" }`.
-4. Run `npm run gen:nav` and commit `generated_nav/`. CI runs `npm run gen:nav:check`.
+4. Run `npm run gen:nav` and commit `nav/`. CI runs `npm run gen:nav:check`.
 
 A detail page with an id: static export can't prerender `[id]` folders, so use a fixed path and a query parameter
 (`/reports/detail?id=…`, read with `useSearchParams()`), added with `--no-nav`.
