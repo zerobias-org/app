@@ -78,20 +78,21 @@ Consequences:
 
 ## Starting a new app
 
-**Angular:** use the scripts, don't copy apps by hand.
+**Use the scripts, don't copy apps by hand** (Angular and React).
 
-- `node scripts/create-app.mjs --org <org-slug> --app <app-name> --yes --json` creates
-  `package/<org-slug>/<org-slug>-<app-name>/` from the boilerplate in `templates/angular-app/` (the app frame, starter
-  pages, empty states, default app icons, `zb-gen-nav`, a CI dev proxy). **Ask the user for both the org slug and the
-  app name**; the app is named `<org>-<app>`. The script checks the name is free and runs `npm install` (`ZB_TOKEN`).
+- `node scripts/create-app.mjs --org <org-slug> --app <app-name> --framework <angular|react> --yes --json` creates
+  `package/<org-slug>/<org-slug>-<app-name>/` from `templates/angular-app/` or `templates/react-app/` (Next.js static
+  export, vanilla client): the app frame, starter pages, empty states, default app icons, a portal nav generator,
+  local dev against CI. **Ask the user for the org slug, the app name and the framework**; the app is named
+  `<org>-<app>`. The script checks the name is free and runs `npm install` (`ZB_TOKEN`).
 - `node scripts/add-page.mjs <app> <page-name> --json [--label] [--path] [--icon] [--no-nav]` adds a page's
   component, route (above `// zb:routes`) and nav item (above `// zb:nav`), and updates `generated_nav/`.
 - Step-by-step agent instructions: `.claude/skills/create-zerobias-app/SKILL.md` and
   `.claude/skills/add-zerobias-app-page/SKILL.md` (plain Markdown; any agent can follow them).
-- Keep `templates/angular-app` building: it is a real app (`npm install && npm test && npm run build` there). The
+- Keep both templates building: they are real apps (`npm install && npm test && npm run build` in each). The
   scripts' tests: `node --test scripts/app-scripts.test.mjs` (they write only to temp folders, via `--dest`).
 
-The rest of this section is the Next.js path.
+The rest of this section is the hand-made Next.js path.
 
 Clone the v2 reference and re-home it under your org slug:
 

@@ -1,0 +1,58 @@
+{
+  "name": "app-template",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A ZeroBias app (React, Next.js): the portal frame, starter pages and empty states, ready for your pages",
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "preview": "npx serve dist",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "gen:nav": "node scripts/gen-nav.mjs",
+    "gen:nav:check": "node scripts/gen-nav.mjs --check"
+  },
+  "zerobias": {
+    "nav": {
+      "name": "App Template",
+      "description": "A ZeroBias app (React, Next.js): the portal frame, starter pages and empty states, ready for your pages",
+      "appOrder": 99,
+      "tileForegroundColor": "#90a4ae",
+      "baseHref": "/app-template/",
+      "navItems": "src/lib/nav.ts#NAV_ITEMS",
+      "routes": "src/lib/routes.ts#ROUTES"
+    }
+  },
+  "dependencies": {
+    "@zerobias-com/dana-sdk": "^2.0.25",
+    "@zerobias-com/portal-sdk": "^2.0.54",
+    "@zerobias-com/zerobias-client": "^2.0.74",
+    "@zerobias-org/types-core-js": "^2.0.7",
+    "@zerobias-org/util-connector": "^2.0.4",
+    "material-symbols": "^0.31.9",
+    "next": "^16.2.10",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "^16.2.10",
+    "sass": "^1.101.0",
+    "typescript": "^5",
+    "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "@zerobias-org/types-core-js": "$@zerobias-org/types-core-js"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  }
+}

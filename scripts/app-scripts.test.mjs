@@ -137,3 +137,54 @@ test('add-page refuses duplicates, bad names and a missing marker', () => {
   assert.equal(r.code, 1);
   assert.match(r.err, /no "\/\/ zb:nav" line/);
 });
+
+// ── React (Next.js) ──────────────────────────────────────────────────────────────────────────────────────────────
+
+const createReact = (dest) => run('create-app.mjs', ['--org', 'acme', '--app', 'floor-tracker', '--framework', 'react',
+  '--dest', dest, '--yes', '--no-install', '--json', '--accent', '#12b3a8', '--title', 'Floor Tracker']);
+
+test('create-app --framework react fills in the Next.js app, env files included', () => {
+  const dest = tmp();
+  const r = createReact(dest);
+  assert.equal(r.code, 0, r.err);
+  assert.equal(JSON.parse(r.out).framework, 'react');
+  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
+  assert.equal(pkg.name, 'acme-floor-tracker');
+  assert.equal(pkg.zerobias.nav.baseHref, '/acme-floor-tracker/');
+  assert.match(fs.readFileSync(path.join(app, '.env.production'), 'utf8'), /NEXT_PUBLIC_BASE_PATH=\/acme-floor-tracker\n/);
+  assert.match(fs.readFileSync(path.join(app, 'src/lib/app.ts'), 'utf8'), /APP_NAME = "acme-floor-tracker"[\s\S]*APP_TITLE = "Floor Tracker"/);
+  assert.ok(fs.existsSync(path.join(app, 'public/images/nav/color/app_acme_floor_tracker.svg')));
+  for (const skipped of ['node_modules', 'dist', '.next', 'tsconfig.tsbuildinfo']) assert.ok(!fs.existsSync(path.join(app, skipped)), skipped);
+  const leftovers = spawnSync('grep', ['-rlE', 'app-template|app_template|App Template', app], { encoding: 'utf8' });
+  assert.equal(leftovers.stdout, '');
+});
+
+test('create-app refuses an unknown framework', () => {
+  const r = run('create-app.mjs', ['--org', 'acme', '--app', 'x-ray', '--framework', 'vue', '--dest', tmp(), '--yes', '--no-install']);
+  assert.equal(r.code, 1);
+  assert.match(r.err, /must be angular or react/);
+});
+
+test('add-page on a React app writes page.tsx, the route and the nav item', () => {
+  const dest = tmp();
+  createReact(dest);
+  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  const r = run('add-page.mjs', ['acme-floor-tracker', 'archived', '--path', 'reports/archived', '--label', 'Archived reports',
+    '--icon', 'inventory_2', '--dest', dest, '--json']);
+  assert.equal(r.code, 0, r.err);
+  const out = JSON.parse(r.out);
+  assert.equal(out.framework, 'react');
+  assert.equal(out.className, 'ArchivedPage');
+  const page = fs.readFileSync(path.join(app, 'src/app/reports/archived/page.tsx'), 'utf8');
+  assert.match(page, /export default function ArchivedPage/);
+  assert.match(page, /<h1>Archived reports<\/h1>/);
+  const routes = fs.readFileSync(path.join(app, 'src/lib/routes.ts'), 'utf8');
+  assert.ok(routes.indexOf('{ path: "reports/archived" },') < routes.indexOf('// zb:routes'));
+  const nav = fs.readFileSync(path.join(app, 'src/lib/nav.ts'), 'utf8');
+  assert.ok(nav.indexOf('{ label: "Archived reports", path: "/reports/archived", icon: "inventory_2" },') < nav.indexOf('// zb:nav'));
+
+  const again = run('add-page.mjs', ['acme-floor-tracker', 'other', '--path', 'reports/archived', '--dest', dest]);
+  assert.equal(again.code, 1);
+  assert.match(again.err, /already exists/);
+});
