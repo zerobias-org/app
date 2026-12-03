@@ -5,7 +5,7 @@ description: Create a new ZeroBias app in this repo (Angular, or React with Next
 
 # Create a ZeroBias app
 
-`scripts/create-app.mjs` copies a boilerplate to `package/<org>/<org>-<app>/` and fills in the names:
+`scripts/create-app.mjs` copies a boilerplate to `package/<org>/<app>/` and fills in the names:
 
 - `templates/angular-app/` (Angular 21, `@zerobias-com/zerobias-angular-client`, `@zerobias-org/ngx-library`), the default;
 - `templates/react-app/` (React 19 + Next.js 16 static export, the vanilla `@zerobias-com/zerobias-client` only).
@@ -24,8 +24,8 @@ Ask the user for these, in one question, before running anything:
   org (the script adds it).
 - **Framework**: `angular` (the default) or `react` (Next.js).
 
-The app is named `<org>-<app>` (e.g. `acme-floor-tracker`): its URL path (`/acme-floor-tracker/`), nav key and folder.
-Say the full name back to them.
+The app is named `<org>-<app>` (e.g. `acme-floor-tracker`): its URL path (`/acme-floor-tracker/`) and nav key. Its
+folder is `package/<org>/<app>/`. Say the full name back to them.
 
 Optional, ask only if they care (defaults are fine): display name (default: the app name, title-cased), a one- or
 two-sentence description (it goes on the portal tile and into `metadata/ABOUTME.md`), accent colour (default: the

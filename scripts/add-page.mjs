@@ -5,7 +5,7 @@
  *
  *   node scripts/add-page.mjs <app> <page-name> [options]
  *
- *   <app>                     the app's name (e.g. acme-floor-tracker) or its folder (package/acme/acme-floor-tracker)
+ *   <app>                     the app's name (e.g. acme-floor-tracker) or its folder (package/acme/floor-tracker)
  *   <page-name>               lowercase words with hyphens (e.g. reports, audit-log): the file and class names
  *
  *   --label "Audit log"       the nav label and page heading (default: the page name, title-cased)
@@ -68,16 +68,39 @@ function parseArgs(argv) {
   return out;
 }
 
-/** The app folder: a path to it, or its name under package/<org>/. */
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The URL path an app is served under, which is its name: the one its package.json declares
+ * (`zerobias.nav.baseHref`), else its folder. create-app and the deploy read it the same way.
+ */
+function urlName(pkg, folder) {
+  return String(pkg?.zerobias?.nav?.baseHref ?? '').split('/').filter(Boolean).join('/') || folder;
+}
+
+/** The app folder: a path to it, the app's name (acme-floor-tracker), or its folder name under package/<org>/. */
 function findApp(root, app) {
   const asPath = path.resolve(app);
   if (fs.existsSync(path.join(asPath, 'package.json')) && fs.existsSync(path.join(asPath, 'src/app'))) return asPath;
   const pkgDir = path.join(root, 'package');
-  const found = fs.existsSync(pkgDir)
-    ? fs.readdirSync(pkgDir).map((org) => path.join(pkgDir, org, app)).filter((d) => fs.existsSync(path.join(d, 'package.json')))
-    : [];
+  const found = [];
+  for (const org of fs.existsSync(pkgDir) ? fs.readdirSync(pkgDir) : []) {
+    const orgDir = path.join(pkgDir, org);
+    if (!fs.statSync(orgDir).isDirectory()) continue;
+    for (const folder of fs.readdirSync(orgDir)) {
+      const dir = path.join(orgDir, folder);
+      const pkg = readJson(path.join(dir, 'package.json'));
+      if (pkg && (folder === app || urlName(pkg, folder) === app)) found.push(dir);
+    }
+  }
   if (!found.length) fail(`no app "${app}" under package/*/ (give its name, e.g. acme-floor-tracker, or its folder)`);
-  if (found.length > 1) fail(`"${app}" is in more than one org: give its folder (${found.map((d) => path.relative(root, d)).join(', ')})`);
+  if (found.length > 1) fail(`"${app}" is more than one app: give its folder (${found.map((d) => path.relative(root, d)).join(', ')})`);
   return found[0];
 }
 
@@ -118,8 +141,8 @@ if (!/^[a-z0-9_]+$/.test(icon)) fail(`icon "${icon}" must be a Material Symbols 
 const root = args.dest ? path.resolve(args.dest) : REPO;
 const appDir = findApp(root, args.app);
 const pkg = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
-/** The app's name is its folder; package.json `name` is its package in the platform. */
-const appName = path.basename(appDir);
+/** The app's name is the URL path it is served under; package.json `name` is its package in the platform. */
+const appName = urlName(pkg, path.basename(appDir));
 const appTitle = pkg.zerobias?.nav?.name ?? appName;
 
 const react = fs.existsSync(path.join(appDir, 'next.config.ts'));

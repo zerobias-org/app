@@ -48,7 +48,7 @@ The portal nav needs at least one nav item, so `gen:nav` fails until you add you
 
 | Where | Command | What |
 | --- | --- | --- |
-| repo root | `node scripts/create-app.mjs --org <org> --app <app>` | A new app, `package/<org>/<org>-<app>/`, from this boilerplate (`--framework react` for the React one) |
+| repo root | `node scripts/create-app.mjs --org <org> --app <app>` | A new app, `package/<org>/<app>/`, from this boilerplate (`--framework react` for the React one) |
 | repo root | `node scripts/add-page.mjs app-template <page>` | A page: component, route, nav item, portal nav (`--label`, `--path`, `--icon`, `--no-nav`) |
 | repo root | `node --test scripts/app-scripts.test.mjs` | The scripts' tests |
 | this app | `npm start` / `npm test` / `npm run build` | Run, test, build |
@@ -70,6 +70,8 @@ the `SKILL.md` files):
   accent; pick one no other app uses).
 - `package.json` → `zerobias.package` is the app's code in the platform; leave it as create-app set it. Once the app
   is loaded there, the orgs that added it are tied to that code (the repo's `AGENTS.md`, *The platform package*).
+- `index.yml` is the app as the platform's catalog lists it: write its `description` and `publisher`, and keep its
+  `name` the same as `zerobias.nav.name`. Leave its `id` alone: the app's reviews are tied to it.
 - Replace the default icons in `public/images/nav/` (keep the file names: `zerobias.nav.icons` names them).
 - Fill in `metadata/ABOUTME.md` and add screenshots to `metadata/screenshots/` (`01-home.png`, …).
 - One app per PR: see the repo's `AGENTS.md`.

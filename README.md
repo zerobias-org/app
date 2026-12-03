@@ -44,11 +44,11 @@ node scripts/add-page.mjs <org>-<app> <page-name>                    # e.g. acme
 
 `create-app` copies [`templates/angular-app`](./templates/angular-app/) (the default) or
 [`templates/react-app`](./templates/react-app/) (React + Next.js static export, the vanilla client only) to
-`package/<org>/<org>-<app>/`: the
+`package/<org>/<app>/`: the
 ZeroBias app frame (portal toolbar, account menu, org switcher, a left rail; bare inside the portal's iframe, with
 route sync), three starter pages (Read me, Remote table, API calls), empty states, the default app icons,
-a portal nav generator, and local dev against CI. The app is named `<org>-<app>` (its URL path, nav key and
-folder), so names stay unique across orgs. It checks the name isn't already an app (every org, and the fetched
+a portal nav generator, and local dev against CI. The app is named `<org>-<app>` (its URL path and nav
+key), so names stay unique across orgs. It checks the name isn't already an app (every org, and the fetched
 `main`/`qa`/`uat`/`dev` branches) or a platform name, and runs `npm install` (needs `ZB_TOKEN`).
 
 `add-page` adds a page's component, route and nav item together, and updates the portal nav. Both take `--help`,

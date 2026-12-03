@@ -28,7 +28,8 @@
         "gray": "public/images/nav/color/app_app_template.svg",
         "color": "public/images/nav/color/app_app_template.svg",
         "white": "public/images/nav/white/app_app_template.svg"
-      }
+      },
+      "baseHref": "/app-template/"
     }
   },
   "prettier": {

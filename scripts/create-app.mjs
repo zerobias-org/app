@@ -5,9 +5,10 @@
  *   node scripts/create-app.mjs --org <org-slug> --app <app-name> [options]
  *   node scripts/create-app.mjs <org-slug> <app-name> [options]
  *
- * The app's name is `<org-slug>-<app-name>` (e.g. acme + floor-tracker → acme-floor-tracker): its URL path, nav key
- * and folder, package/<org-slug>/<org-slug>-<app-name>/. Prefixing the org keeps names unique across orgs. Missing
- * values are asked for (unless --yes).
+ * The app lives in package/<org-slug>/<app-name>/, as content artifacts do (the vendor, then the name). Its name is
+ * `<org-slug>-<app-name>` (e.g. acme + floor-tracker → acme-floor-tracker): its URL path and nav key. Those are one
+ * namespace across all orgs, so the org in front keeps them unique. package.json `zerobias.nav.baseHref` declares the
+ * URL path, and the deploy serves the folder there. Missing values are asked for (unless --yes).
  *
  *   --framework angular|react the boilerplate: Angular 21 (default) or React (Next.js, static export)
  *   --title "My App"          display name (default: the app name, title-cased)
@@ -18,15 +19,18 @@
  *   --yes                     don't ask; use the defaults for anything not given (--org and --app are then required)
  *   --json                    print the result as JSON (for scripts and AI agents)
  *
- * It copies the template to package/<org-slug>/<org-slug>-<app-name>/ (metadata/ included: with --description,
+ * It copies the template to package/<org-slug>/<app-name>/ (metadata/ included: with --description,
  * ABOUTME.md gets what the app does), fills in the names, renames the app icons to
  * app_<app_key>.svg and runs `npm install`. Among the names is the app's package in the platform, named as content
  * artifacts are, from the org and the app's own name: package.json `name` is @zerobias-org/app-<org-slug>-<app_name>
  * and `zerobias.package` is <org-slug>.<app_name>.app (acme + floor-tracker → @zerobias-org/app-acme-floor_tracker
- * and acme.floor_tracker.app). The name must be unique: the script checks this repo's apps (every org, and the main/qa/uat/dev branches it
- * has fetched) and the platform's own names. That check is an early warning; the platform registry is the final word.
+ * and acme.floor_tracker.app). index.yml, the app as the platform's catalog lists it, gets an id of its own, the
+ * display name and the description. The name must be unique: the script checks the URL paths of this repo's apps (every
+ * org, and the main/qa/uat/dev branches it has fetched) and the platform's own names. That check is an early warning;
+ * the platform registry is the final word.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
@@ -107,7 +111,23 @@ function parseArgs(argv) {
   return out;
 }
 
-/** Every app folder in this checkout: [{ org, name, dir }]. */
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The URL path an app is served under, which is its name: the one its package.json declares
+ * (`zerobias.nav.baseHref`), else its folder. The deploy (.github/workflows/dispatch.yml) reads it the same way.
+ */
+function urlName(pkg, folder) {
+  return String(pkg?.zerobias?.nav?.baseHref ?? '').split('/').filter(Boolean).join('/') || folder;
+}
+
+/** Every app folder in this checkout: [{ org, name, url, dir }], `name` being the folder and `url` its URL path. */
 function localApps(root) {
   const pkgDir = path.join(root, 'package');
   if (!fs.existsSync(pkgDir)) return [];
@@ -117,25 +137,30 @@ function localApps(root) {
     if (!fs.statSync(orgDir).isDirectory()) continue;
     for (const name of fs.readdirSync(orgDir)) {
       const dir = path.join(orgDir, name);
-      if (fs.statSync(dir).isDirectory()) apps.push({ org, name, dir });
+      if (fs.statSync(dir).isDirectory()) apps.push({ org, name, url: urlName(readJson(path.join(dir, 'package.json')), name), dir });
     }
   }
   return apps;
 }
 
-/** App names on the fetched env branches (origin/<branch>), when git has them. */
+/** The URL paths of the apps on the fetched env branches (origin/<branch>), when git has them. */
 function branchApps() {
   const found = new Map();
+  const git = (...args) => execFileSync('git', ['-C', REPO, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const lines = (out) => out.split('\n').filter(Boolean);
   for (const branch of BRANCHES) {
     try {
-      const out = execFileSync('git', ['-C', REPO, 'ls-tree', '-d', '--name-only', `origin/${branch}`, 'package/'],
-        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-      for (const orgPath of out.split('\n').filter(Boolean)) {
-        const apps = execFileSync('git', ['-C', REPO, 'ls-tree', '-d', '--name-only', `origin/${branch}`, `${orgPath}/`],
-          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-        for (const appPath of apps.split('\n').filter(Boolean)) {
-          const [, org, name] = appPath.split('/');
-          if (!found.has(name)) found.set(name, `${org}/${name} on ${branch}`);
+      for (const orgPath of lines(git('ls-tree', '-d', '--name-only', `origin/${branch}`, 'package/'))) {
+        for (const appPath of lines(git('ls-tree', '-d', '--name-only', `origin/${branch}`, `${orgPath}/`))) {
+          const [, org, folder] = appPath.split('/');
+          let pkg = null;
+          try {
+            pkg = JSON.parse(git('show', `origin/${branch}:${appPath}/package.json`));
+          } catch {
+            /* a folder without a package.json */
+          }
+          const url = urlName(pkg, folder);
+          if (!found.has(url)) found.set(url, `${org}/${folder} on ${branch}`);
         }
       }
     } catch {
@@ -143,14 +168,6 @@ function branchApps() {
     }
   }
   return found;
-}
-
-function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {
-    return null;
-  }
 }
 
 function copyTemplate(from, to, top = true) {
@@ -228,12 +245,14 @@ if (RESERVED.has(name)) fail(`"${name}" is a platform name (an app or a portal p
 
 const root = args.dest ? path.resolve(args.dest) : REPO;
 const apps = localApps(root);
-const clash = apps.find((a) => a.name === name);
+const clash = apps.find((a) => a.url === name);
 if (clash) fail(`"${name}" is already an app here: package/${clash.org}/${clash.name}`);
 if (!args.dest) {
   const onBranch = branchApps().get(name);
   if (onBranch) fail(`"${name}" is already an app: ${onBranch}`);
 }
+const dest = path.join(root, 'package', org, app);
+if (fs.existsSync(dest)) fail(`package/${org}/${app} already exists`);
 
 const key = name.replace(/-/g, '_');
 /**
@@ -243,7 +262,6 @@ const key = name.replace(/-/g, '_');
 const packageSegment = app.replace(/-/g, '_');
 const packageName = `@zerobias-org/app-${org}-${packageSegment}`;
 const packageCode = `${org}.${packageSegment}.app`;
-const dest = path.join(root, 'package', org, name);
 
 const title = args.title ?? await ask('Display name', titleCase(app));
 const description = args.description ?? await ask('Tile description', `${title} on ZeroBias`);
@@ -279,6 +297,15 @@ if (args.description && fs.existsSync(aboutFile)) {
   fs.writeFileSync(aboutFile, fs.readFileSync(aboutFile, 'utf8')
     .replace('_One or two sentences: what the app does._', args.description));
 }
+
+// index.yml: the app in the platform's catalog, under an id of its own that never changes.
+const indexFile = path.join(dest, 'index.yml');
+if (fs.existsSync(indexFile)) {
+  fs.writeFileSync(indexFile, fs.readFileSync(indexFile, 'utf8')
+    .replace(/^id: .*$/m, `id: ${randomUUID()}`)
+    .replace(/^name: .*$/m, `name: ${JSON.stringify(title)}`)
+    .replace(/^description: .*$/m, `description: ${JSON.stringify(description)}`));
+}
 renameKeyed(dest, key);
 
 const pkgFile = path.join(dest, 'package.json');
@@ -286,8 +313,9 @@ const pkg = readJson(pkgFile);
 pkg.name = packageName;
 pkg.description = description;
 pkg.zerobias.package = packageCode;
-pkg.zerobias.nav = { ...pkg.zerobias.nav, key, name: title, description, appOrder: order, tileForegroundColor: accent };
-if (pkg.zerobias.nav.baseHref) pkg.zerobias.nav.baseHref = `/${name}/`;
+pkg.zerobias.nav = {
+  ...pkg.zerobias.nav, key, name: title, description, appOrder: order, tileForegroundColor: accent, baseHref: `/${name}/`,
+};
 fs.writeFileSync(pkgFile, `${JSON.stringify(pkg, null, 2)}\n`);
 
 // package-lock.json names the package too.

@@ -30,21 +30,21 @@ const TILE_ICONS = {
   white: 'public/images/nav/white/app_acme_floor_tracker.svg',
 };
 
-test('create-app names the app <org>-<app> and fills it in', () => {
+test('create-app puts the app in package/<org>/<app>, names it <org>-<app> and fills it in', () => {
   const dest = tmp();
   const r = create(dest, '--title', 'Floor Tracker', '--order', '20');
   assert.equal(r.code, 0, r.err);
   const out = JSON.parse(r.out);
   assert.equal(out.name, 'acme-floor-tracker');
   assert.equal(out.key, 'acme_floor_tracker');
-  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  const app = path.join(dest, 'package/acme/floor-tracker');
   assert.equal(out.dir, app);
 
   const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
   assert.equal(pkg.name, PACKAGE_NAME);
   assert.deepEqual(pkg.zerobias.nav, {
     key: 'acme_floor_tracker', name: 'Floor Tracker', description: 'Floor Tracker on ZeroBias', appOrder: 20,
-    tileForegroundColor: '#12b3a8', icons: TILE_ICONS,
+    tileForegroundColor: '#12b3a8', icons: TILE_ICONS, baseHref: '/acme-floor-tracker/',
   });
   assert.match(fs.readFileSync(path.join(app, 'angular.json'), 'utf8'), /"baseHref": "\/acme-floor-tracker\/"/);
   assert.match(fs.readFileSync(path.join(app, 'src/app/app.html'), 'utf8'), /appName="acme-floor-tracker" appTitle="Floor Tracker"/);
@@ -64,13 +64,14 @@ test('create-app names the app <org>-<app> and fills it in', () => {
 });
 
 test('create-app makes the app a platform app package: named as content artifacts are, with the tile icons it ships', () => {
+  const ids = new Set();
   for (const framework of ['angular', 'react']) {
     const dest = tmp();
     const r = create(dest, '--framework', framework);
     assert.equal(r.code, 0, framework);
     const out = JSON.parse(r.out);
     assert.deepEqual([out.packageName, out.packageCode], [PACKAGE_NAME, PACKAGE_CODE], framework);
-    const app = path.join(dest, 'package/acme/acme-floor-tracker');
+    const app = path.join(dest, 'package/acme/floor-tracker');
     const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
     const lock = JSON.parse(fs.readFileSync(path.join(app, 'package-lock.json'), 'utf8'));
     assert.deepEqual([pkg.name, lock.name, lock.packages[''].name], [PACKAGE_NAME, PACKAGE_NAME, PACKAGE_NAME], framework);
@@ -81,8 +82,95 @@ test('create-app makes the app a platform app package: named as content artifact
     }, framework);
     assert.equal(nav.key, 'acme_floor_tracker', framework);
     assert.deepEqual(nav.icons, TILE_ICONS, framework);
+
+    // index.yml: the app in the catalog, under its own id, named as its nav tile is.
+    const index = fs.readFileSync(path.join(app, 'index.yml'), 'utf8');
+    const id = index.match(/^id: ([0-9a-f-]{36})$/m)?.[1];
+    assert.ok(id && id !== '00000000-0000-0000-0000-000000000000', `${framework}: ${index}`);
+    assert.ok(!ids.has(id), `${framework}: a new app gets a new id`);
+    ids.add(id);
+    assert.match(index, new RegExp(`^name: ${JSON.stringify(nav.name)}$`, 'm'), framework);
+    assert.match(index, /^description: "Floor Tracker on ZeroBias"$/m, framework);
+    assert.match(index, /^publisher: acme$/m, framework);
     for (const file of Object.values(nav.icons)) assert.ok(fs.existsSync(path.join(app, file)), `${framework}: ${file}`);
   }
+});
+
+test('the same app name in two orgs gives two apps, each unique by its org', () => {
+  const dest = tmp();
+  assert.equal(create(dest).code, 0);
+  const r = run('create-app.mjs', ['--org', 'globex', '--app', 'floor-tracker', '--dest', dest, '--yes', '--no-install', '--json']);
+  assert.equal(r.code, 0, r.err);
+  const out = JSON.parse(r.out);
+  assert.equal(out.dir, path.join(dest, 'package/globex/floor-tracker'));
+  assert.deepEqual([out.name, out.key, out.packageName, out.packageCode],
+    ['globex-floor-tracker', 'globex_floor_tracker', '@zerobias-org/app-globex-floor_tracker', 'globex.floor_tracker.app']);
+
+  // The folder name now names two apps; an app's name, or the path of its folder, names one.
+  const both = run('add-page.mjs', ['floor-tracker', 'reports', '--dest', dest]);
+  assert.equal(both.code, 1);
+  assert.match(both.err, /"floor-tracker" is more than one app/);
+  const byName = run('add-page.mjs', ['globex-floor-tracker', 'reports', '--dest', dest, '--json']);
+  assert.equal(byName.code, 0, byName.err);
+  assert.equal(JSON.parse(byName.out).app, 'globex-floor-tracker');
+  const byPath = run('add-page.mjs', [path.join(dest, 'package/acme/floor-tracker'), 'audit-log', '--dest', dest, '--json']);
+  assert.equal(byPath.code, 0, byPath.err);
+  assert.equal(JSON.parse(byPath.out).app, 'acme-floor-tracker');
+  assert.ok(fs.existsSync(path.join(dest, 'package/globex/floor-tracker/src/app/pages/reports/reports.ts')));
+  assert.ok(!fs.existsSync(path.join(dest, 'package/acme/floor-tracker/src/app/pages/reports/reports.ts')));
+});
+
+test('create-app refuses a URL path another app already has, and a folder that is taken', () => {
+  const dest = tmp();
+  // A hand-made app is served at its folder name: package/zerobias/acme-floor-tracker is /acme-floor-tracker/.
+  const handMade = path.join(dest, 'package/zerobias/acme-floor-tracker');
+  fs.mkdirSync(handMade, { recursive: true });
+  fs.writeFileSync(path.join(handMade, 'package.json'), '{"name":"acme-floor-tracker"}');
+  const r = create(dest);
+  assert.equal(r.code, 1);
+  assert.match(r.err, /"acme-floor-tracker" is already an app here: package\/zerobias\/acme-floor-tracker/);
+
+  const taken = path.join(dest, 'package/globex/floor-tracker');
+  fs.mkdirSync(taken, { recursive: true });
+  fs.writeFileSync(path.join(taken, 'package.json'), '{"zerobias":{"nav":{"baseHref":"/tracker/"}}}');
+  const again = run('create-app.mjs', ['--org', 'globex', '--app', 'floor-tracker', '--dest', dest, '--yes', '--no-install']);
+  assert.equal(again.code, 1);
+  assert.match(again.err, /package\/globex\/floor-tracker already exists/);
+});
+
+test('a new app declares its URL path, is built for it, and the deploy reads the same one', (t) => {
+  for (const framework of ['angular', 'react']) {
+    const dest = tmp();
+    assert.equal(create(dest, '--framework', framework).code, 0, framework);
+    const app = path.join(dest, 'package/acme/floor-tracker');
+    const declared = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8')).zerobias.nav.baseHref;
+    assert.equal(declared, '/acme-floor-tracker/', framework);
+    const built = framework === 'angular'
+      ? fs.readFileSync(path.join(app, 'angular.json'), 'utf8').match(/"baseHref": "([^"]+)"/)[1]
+      : `${fs.readFileSync(path.join(app, '.env.production'), 'utf8').match(/^NEXT_PUBLIC_BASE_PATH=(.*)$/m)[1]}/`;
+    assert.equal(built, declared, framework);
+  }
+
+  // The deploy's own line, from dispatch.yml, on a new app and on an app that declares no path.
+  if (spawnSync('jq', ['--version']).status !== 0) {
+    t.diagnostic('jq is not installed: the dispatch.yml line was not run');
+    return;
+  }
+  const line = fs.readFileSync(path.join(here, '../.github/workflows/dispatch.yml'), 'utf8')
+    .split('\n').find((l) => l.includes('url_name=$(jq'));
+  assert.ok(line, 'dispatch.yml reads url_name with jq');
+  const served = (dir) => spawnSync('bash', ['-eo', 'pipefail', '-c',
+    `full_app_path="$1"; app_name=$(basename "$1"); ${line.trim()}; echo "\${url_name:-$app_name}"`, 'bash', dir],
+  { encoding: 'utf8' }).stdout.trim();
+  const dest = tmp();
+  assert.equal(create(dest).code, 0);
+  assert.equal(served(path.join(dest, 'package/acme/floor-tracker')), 'acme-floor-tracker');
+  const bare = path.join(dest, 'package/zerobias/data-explorer');
+  fs.mkdirSync(bare, { recursive: true });
+  fs.writeFileSync(path.join(bare, 'package.json'), '{"name":"data-explorer"}');
+  assert.equal(served(bare), 'data-explorer');
+  fs.writeFileSync(path.join(bare, 'package.json'), 'not json');
+  assert.equal(served(bare), 'data-explorer');
 });
 
 test('create-app writes --description into metadata/ABOUTME.md', () => {
@@ -90,7 +178,7 @@ test('create-app writes --description into metadata/ABOUTME.md', () => {
   const r = run('create-app.mjs', ['--org', 'acme', '--app', 'floor-tracker', '--description', 'Tracks who is on each floor.',
     '--dest', dest, '--yes', '--no-install']);
   assert.equal(r.code, 0, r.err);
-  const about = fs.readFileSync(path.join(dest, 'package/acme/acme-floor-tracker/metadata/ABOUTME.md'), 'utf8');
+  const about = fs.readFileSync(path.join(dest, 'package/acme/floor-tracker/metadata/ABOUTME.md'), 'utf8');
   assert.match(about, /## What it does\n\nTracks who is on each floor\./);
 });
 
@@ -128,7 +216,7 @@ test('create-app refuses names that are taken, reserved or malformed', () => {
 test('add-page adds the component, route and nav item above the markers', () => {
   const dest = tmp();
   create(dest);
-  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  const app = path.join(dest, 'package/acme/floor-tracker');
   const r = run('add-page.mjs', ['acme-floor-tracker', 'audit-log', '--dest', dest, '--icon', 'history', '--json']);
   assert.equal(r.code, 0, r.err);
   const out = JSON.parse(r.out);
@@ -153,7 +241,7 @@ test('add-page adds the component, route and nav item above the markers', () => 
 test('add-page --no-nav adds the route only; --path nests; quotes in labels are escaped', () => {
   const dest = tmp();
   create(dest);
-  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  const app = path.join(dest, 'package/acme/floor-tracker');
   assert.equal(run('add-page.mjs', ['acme-floor-tracker', 'detail', '--dest', dest, '--no-nav']).code, 0);
   assert.equal(run('add-page.mjs', ['acme-floor-tracker', 'archived', '--dest', dest, '--path', '/reports/archived/',
     '--label', "Owner's archive"]).code, 0);
@@ -166,7 +254,7 @@ test('add-page --no-nav adds the route only; --path nests; quotes in labels are 
 test('add-page refuses duplicates, bad names and a missing marker', () => {
   const dest = tmp();
   create(dest);
-  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  const app = path.join(dest, 'package/acme/floor-tracker');
   assert.equal(run('add-page.mjs', ['acme-floor-tracker', 'reports', '--dest', dest]).code, 0);
   const cases = [
     [['acme-floor-tracker', 'reports'], /already exists/],
@@ -197,7 +285,7 @@ test('create-app --framework react fills in the Next.js app, env files included'
   const r = createReact(dest);
   assert.equal(r.code, 0, r.err);
   assert.equal(JSON.parse(r.out).framework, 'react');
-  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  const app = path.join(dest, 'package/acme/floor-tracker');
   const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
   assert.equal(pkg.name, PACKAGE_NAME);
   assert.equal(pkg.zerobias.nav.baseHref, '/acme-floor-tracker/');
@@ -219,7 +307,7 @@ test('create-app refuses an unknown framework', () => {
 test('add-page on a React app writes page.tsx, the route and the nav item', () => {
   const dest = tmp();
   createReact(dest);
-  const app = path.join(dest, 'package/acme/acme-floor-tracker');
+  const app = path.join(dest, 'package/acme/floor-tracker');
   const r = run('add-page.mjs', ['acme-floor-tracker', 'archived', '--path', 'reports/archived', '--label', 'Archived reports',
     '--icon', 'inventory_2', '--dest', dest, '--json']);
   assert.equal(r.code, 0, r.err);

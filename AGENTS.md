@@ -46,7 +46,7 @@ package/<org-slug>/<app-name>/
 | Segment | What it is | Rules |
 |---|---|---|
 | `<org-slug>` | The **ZeroBias platform org slug** that owns the app | Must be a real org slug: `zerobias`, `w3geekery`, `raghu`, `miraxr`, … Reuse an existing folder or add one named for the owning org. It is the **org**, never the app name. |
-| `<app-name>` | The app directory | Becomes the deployed URL path `app-<env>-zerobias.com/<app-name>/`, and the app's `basePath` must be `/<app-name>`. `package.json` `name` equals it, except in a [platform app package](#the-platform-package-zerobias-in-packagejson), where `name` is the package's name. |
+| `<app-name>` | The app directory | By default also the app's **URL path**, `app-<env>-zerobias.com/<app-name>/`. An app made with `create-app` is served at `/<org-slug>-<app-name>/` instead, so two orgs can use the same app name: its `package.json` declares that path (`zerobias.nav.baseHref`) and the deploy reads it. The app's `basePath` must be its URL path. `package.json` `name` equals `<app-name>`, except in a [platform app package](#the-platform-package-indexyml-and-zerobias-in-packagejson), where `name` is the package's name. |
 
 ### Notable apps
 
@@ -75,25 +75,31 @@ Consequences:
   `package/auditcrowd/auditcrowd/`). It technically deploys, but the group
   segment is meant to be the **owning org slug**, not a repeated app name. Place
   it under the org that owns it, e.g. `package/raghu/auditcrowd/`.
+- The **URL path** is one namespace for every org's apps and the portal's own
+  paths, and it is one path segment. The detector takes it from the app's
+  `package.json` (`zerobias.nav.baseHref`) and passes it to `deploy.yml` as
+  `url-name`; without one it is the folder name, which is how the apps made by
+  hand are served.
 
 ## Starting a new app
 
 **Use the scripts, don't copy apps by hand** (Angular and React).
 
 - `node scripts/create-app.mjs --org <org-slug> --app <app-name> --framework <angular|react> --yes --json` creates
-  `package/<org-slug>/<org-slug>-<app-name>/` from `templates/angular-app/` or `templates/react-app/` (Next.js static
+  `package/<org-slug>/<app-name>/` from `templates/angular-app/` or `templates/react-app/` (Next.js static
   export, vanilla client): the app frame, starter pages, empty states, default app icons, a portal nav generator,
-  local dev against CI. **Ask the user for the org slug, the app name and the framework**; the app is named
-  `<org>-<app>`. The script checks the name is free and runs `npm install` (`ZB_TOKEN`).
+  local dev against CI. **Ask the user for the org slug, the app name and the framework**. The app's name is
+  `<org>-<app>`: its URL path and its nav key, which are shared by every org's apps, so the org in front keeps them
+  unique. The script checks the name is free and runs `npm install` (`ZB_TOKEN`).
 - `node scripts/add-page.mjs <app> <page-name> --json [--label] [--path] [--icon] [--no-nav]` adds a page's
   component, route (above `// zb:routes`) and nav item (above `// zb:nav`), and updates `nav/`.
 - Step-by-step agent instructions: `.claude/skills/create-zerobias-app/SKILL.md` and
   `.claude/skills/add-zerobias-app-page/SKILL.md` (plain Markdown; any agent can follow them).
 - **Every app has `metadata/`**: `ABOUTME.md` (the app in words, for its listing), `screenshots/` (images and
   videos) and `README.md` (the conventions). The templates start it; keep `ABOUTME.md` current. It isn't deployed.
-- **Every app's `package.json` has a `zerobias` section** that makes it a platform app package: see
-  [The platform package](#the-platform-package-zerobias-in-packagejson). The templates start it, and `create-app`
-  fills in the app's package code.
+- **Every app has an `index.yml` and a `zerobias` section in its `package.json`**, which make it a platform app
+  package: see [The platform package](#the-platform-package-indexyml-and-zerobias-in-packagejson). The templates
+  start them, and `create-app` fills in the app's id, name and package code.
 - Keep both templates building: they are real apps (`npm install && npm test && npm run build` in each). The
   scripts' tests: `node --test scripts/app-scripts.test.mjs` (they write only to temp folders, via `--dest`).
 
@@ -113,24 +119,41 @@ Then in the new folder:
 **Do not start from `example-nextjs` or `example-angular`** — those are v1
 (`@auditmation` client) and carry patterns we've since corrected.
 
-## The platform package (`zerobias` in `package.json`)
+## The platform package (`index.yml` and `zerobias` in `package.json`)
 
 The platform's dataloader loads an app as an **app package**: its `nav/` (the tile and pages), its `metadata/` (what
 the app picker shows about it) and its tile icons. An org then adds the app from the app picker, and the app shows
-only for the orgs that added it. The app's `package.json` names the package, and its `zerobias` section is what the
-loader reads. The name and the package code follow the pattern of the platform's other content artifacts
-(`@zerobias-org/<type>-<segments>` and `<segments>.<type>`), with the org slug and the app's own name as the
-segments. `<name>` below is that name with `_` for `-`, and without the org that `create-app` puts in front of an
-app's folder (`acme-floor-tracker` → `floor_tracker`):
+only for the orgs that added it. Two files describe the package, as in the platform's other content artifacts:
+
+- **`index.yml`** is the app as the catalog lists it (a `catalog_app` resource): what the picker shows, and what tags,
+  links, documentation and reviews attach to.
+- **`package.json`** names the package, and its `zerobias` section is what the loader reads.
+
+### `index.yml`
+
+| Key | Required | What it is |
+|---|---|---|
+| `id` | yes | The app's id in the catalog, a UUID. `create-app` makes one. **Never change it:** the app's reviews, tags and links are tied to it. |
+| `name` | yes | The app's name. It must equal `zerobias.nav.name` in `package.json`, so the picker and the app's tile show one name; the platform refuses a package where they differ. |
+| `description` | yes | What the app does, in a sentence or two. |
+| `publisher` | no | Who publishes the app, as the picker shows it. `create-app` starts it with the org slug. |
+| `keywords` | no | A list of other words the app is found by. |
+| `tags`, `links`, `documentation` | no | As in other content artifacts' `index.yml`. Without `documentation`, the app's `README.md` documents it. |
+
+### `package.json`
+
+The name and the package code follow the pattern of the platform's other content artifacts
+(`@zerobias-org/<type>-<segments>` and `<segments>.<type>`), with the app's two folders as the segments: the org
+slug and `<name>`, the app's folder name with `_` for `-`:
 
 | Key | Value | What it is |
 |---|---|---|
-| `name` (top level) | `@zerobias-org/app-<org-slug>-<name>` | The package's name, e.g. `@zerobias-org/app-zerobias-physical_viewer`. It is not the app's URL path: that is the folder. |
+| `name` (top level) | `@zerobias-org/app-<org-slug>-<name>` | The package's name, e.g. `@zerobias-org/app-zerobias-physical_viewer`. It is not the app's URL path. |
 | `import-artifact` | `app` | The kind of package. |
 | `dataloader-version` | `1.0.0` | The lowest dataloader version that may load the package. Required; always `1.0.0`, as the platform's own content declares. |
 | `package` | `<org-slug>.<name>.app` | The app's code in the platform, e.g. `zerobias.physical_viewer.app`. **Never change it once the app is loaded:** the orgs that added the app, and its reviews, are tied to it. |
 | `catalog-files` | `["public/images/nav/**"]` | Package files the platform stores and serves: the tile icons. |
-| `nav` | see the app's README or `docs/portal-nav.md` | What `npm run gen:nav` reads. `nav.key` is the app's key in the nav (its name with `_` for `-`, unique across all apps); set it, because the generator's default comes from `name`. `nav.icons` names the tile icons by their path in the package. |
+| `nav` | see the app's README or `docs/portal-nav.md` | What `npm run gen:nav` reads. `nav.key` is the app's key in the nav, unique across all apps (`create-app` sets `<org>_<name>`); set it, because the generator's default comes from `name`. `nav.baseHref` is the app's URL path, which the deploy reads. `nav.icons` names the tile icons by their path in the package. |
 
 - **Tile icons:** the portal shows the `color` and `white` icons. `nav.icons` points all four variants at the app's
   own files in `public/images/nav/`, because the default paths (`images/nav/<variant>/app_<key>.svg`) exist only for
@@ -138,7 +161,9 @@ app's folder (`acme-floor-tracker` → `floor_tracker`):
 - **Don't copy `nav/` into the platform's own nav content.** That shows the app to every org, and the platform then
   refuses the app's package.
 - **Not set up yet:** publishing the package. The deploy ships only the built app to S3; nothing publishes
-  `package.json`, `nav/`, `metadata/` and the icons to the registry the platform loads from.
+  `package.json`, `index.yml`, `nav/`, `metadata/` and the icons to the registry the platform loads from.
+- **Not yet:** `zb-gen-nav` reading the name and description from `index.yml`. Until it does, they are written in
+  both files.
 
 ## ZeroBias platform integration
 
@@ -217,15 +242,18 @@ runs the `static-s3-app-release` action:
 
 ```
 setup-node (root .nvmrc)  ->  npm ci  ->  npm run build   [in package/<org>/<app>]
-  ->  aws s3 sync <app>/dist  s3://<bucket>/<app-name>  --delete
-  ->  cloudfront create-invalidation  /<app-name>/*   (waits for completion)
+  ->  aws s3 sync <app>/dist  s3://<bucket>/<url-path>  --delete
+  ->  cloudfront create-invalidation  /<url-path>/*   (waits for completion)
   ->  Slack #releases announcement
 ```
 
+`<url-path>` is the app's folder name, or the path its `package.json` declares in `zerobias.nav.baseHref`
+(`acme-floor-tracker` for `package/acme/floor-tracker`).
+
 | Branch | `ENV_NAME` (Vault path + IAM role) | Serves at |
 |---|---|---|
-| `main` | `prod` | `https://app.zerobias.com/<app-name>` |
-| `uat`  | **`demo`** | `https://uat.zerobias.com/<app-name>` |
+| `main` | `prod` | `https://app.zerobias.com/<url-path>` |
+| `uat`  | **`demo`** | `https://uat.zerobias.com/<url-path>` |
 | `qa`   | `qa` | qa CDN |
 | `dev`  | `dev` | dev CDN |
 
@@ -234,7 +262,7 @@ assumed role are `…/app/demo` and `gh-zb-org-app-demo-custom-ui`. Bucket names
 come from Vault, not from the workflow — don't assume `app-<branch>-zerobias.com`
 when debugging a failed deploy.
 
-The sync is `--delete` but scoped to the app's own `s3://<bucket>/<app-name>`
+The sync is `--delete` but scoped to the app's own `s3://<bucket>/<url-path>`
 prefix, so it can't disturb another app. Deploy is **build-from-source**: nothing
 about your local `dist/` is uploaded, and `dist/` stays gitignored.
 

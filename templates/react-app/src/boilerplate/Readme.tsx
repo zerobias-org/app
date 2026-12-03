@@ -74,7 +74,7 @@ npm test`}</code></pre>
               <tr><td colSpan={2} className="group">Repo root</td></tr>
               <tr>
                 <td><code>{"node scripts/create-app.mjs --org <org> --app <app> --framework react"}</code></td>
-                <td>A new app, <code>{"package/<org>/<org>-<app>/"}</code>, from this boilerplate. Checks the name is free;
+                <td>A new app, <code>{"package/<org>/<app>/"}</code>, from this boilerplate. Checks the name is free;
                   runs <code>npm install</code>. Options: <code>--title</code>, <code>--description</code>, <code>--accent</code>,
                   <code> --order</code>, <code>--no-install</code>, <code>--yes</code>.</td>
               </tr>
