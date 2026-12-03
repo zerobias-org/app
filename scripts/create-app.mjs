@@ -19,9 +19,11 @@
  *   --json                    print the result as JSON (for scripts and AI agents)
  *
  * It copies the template to package/<org-slug>/<org-slug>-<app-name>/ (metadata/ included: with --description,
- * ABOUTME.md gets what the app does), fills in the names (among them the app's code in the platform, package.json
- * `zerobias.package`: <org-slug>.<app_key>.app), renames the app icons to
- * app_<app_key>.svg and runs `npm install`. The name must be unique: the script checks this repo's apps (every org, and the main/qa/uat/dev branches it
+ * ABOUTME.md gets what the app does), fills in the names, renames the app icons to
+ * app_<app_key>.svg and runs `npm install`. Among the names is the app's package in the platform, named as content
+ * artifacts are, from the org and the app's own name: package.json `name` is @zerobias-org/app-<org-slug>-<app_name>
+ * and `zerobias.package` is <org-slug>.<app_name>.app (acme + floor-tracker → @zerobias-org/app-acme-floor_tracker
+ * and acme.floor_tracker.app). The name must be unique: the script checks this repo's apps (every org, and the main/qa/uat/dev branches it
  * has fetched) and the platform's own names. That check is an early warning; the platform registry is the final word.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -234,6 +236,13 @@ if (!args.dest) {
 }
 
 const key = name.replace(/-/g, '_');
+/**
+ * The app's package in the platform, named as content artifacts are, from the org and the app's own name:
+ * @zerobias-org/<type>-<org>-<name> and <org>.<name>.<type>. The org is not repeated, as it is in the app's key.
+ */
+const packageSegment = app.replace(/-/g, '_');
+const packageName = `@zerobias-org/app-${org}-${packageSegment}`;
+const packageCode = `${org}.${packageSegment}.app`;
 const dest = path.join(root, 'package', org, name);
 
 const title = args.title ?? await ask('Display name', titleCase(app));
@@ -274,10 +283,21 @@ renameKeyed(dest, key);
 
 const pkgFile = path.join(dest, 'package.json');
 const pkg = readJson(pkgFile);
+pkg.name = packageName;
 pkg.description = description;
-pkg.zerobias.nav = { ...pkg.zerobias.nav, name: title, description, appOrder: order, tileForegroundColor: accent };
+pkg.zerobias.package = packageCode;
+pkg.zerobias.nav = { ...pkg.zerobias.nav, key, name: title, description, appOrder: order, tileForegroundColor: accent };
 if (pkg.zerobias.nav.baseHref) pkg.zerobias.nav.baseHref = `/${name}/`;
 fs.writeFileSync(pkgFile, `${JSON.stringify(pkg, null, 2)}\n`);
+
+// package-lock.json names the package too.
+const lockFile = path.join(dest, 'package-lock.json');
+const lock = readJson(lockFile);
+if (lock) {
+  lock.name = packageName;
+  if (lock.packages?.['']) lock.packages[''].name = packageName;
+  fs.writeFileSync(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
+}
 
 const rel = path.relative(process.cwd(), dest) || '.';
 const log = args.json ? () => {} : (m) => console.log(m);
@@ -292,7 +312,7 @@ if (args.install) {
 }
 
 if (args.json) {
-  console.log(JSON.stringify({ name, org, app, framework, key, dir: dest, title, description, accent, order, installed, warnings }, null, 2));
+  console.log(JSON.stringify({ name, org, app, framework, key, packageName, packageCode, dir: dest, title, description, accent, order, installed, warnings }, null, 2));
   process.exit(0);
 }
 for (const w of warnings) console.warn(`create-app: warning: ${w}`);

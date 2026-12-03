@@ -33,7 +33,7 @@ example a flag-gated `...(FLAG ? [...] : [])`) are skipped with a warning.
       "appOrder": 11,                 // REQUIRED: the My Apps tile position, unique across all apps
       "name": "Physical Viewer",      // default: title-cased package name
       "description": "…",             // the tile description (default: package.json description)
-      "key": "physical_viewer",       // label_key / file name (default: package name with - → _)
+      "key": "physical_viewer",       // label_key / file name. Set it: the default (package name with - → _) doesn't fit a scoped name
       "status": "visible",            // or "hidden" to keep the tile and pages out of the nav
       "pageIcons": { "/": "dashboard" },  // per-path override of the page icon
       "icons": { "black": "…", "gray": "…", "color": "…", "white": "…" },  // tile SVGs, by their path in the package

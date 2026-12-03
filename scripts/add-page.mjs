@@ -118,7 +118,9 @@ if (!/^[a-z0-9_]+$/.test(icon)) fail(`icon "${icon}" must be a Material Symbols 
 const root = args.dest ? path.resolve(args.dest) : REPO;
 const appDir = findApp(root, args.app);
 const pkg = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
-const appTitle = pkg.zerobias?.nav?.name ?? pkg.name;
+/** The app's name is its folder; package.json `name` is its package in the platform. */
+const appName = path.basename(appDir);
+const appTitle = pkg.zerobias?.nav?.name ?? appName;
 
 const react = fs.existsSync(path.join(appDir, 'next.config.ts'));
 const routesFile = path.join(appDir, react ? 'src/lib/routes.ts' : 'src/app/app.routes.ts');
@@ -246,13 +248,13 @@ if (args.nav && args.genNav) {
 
 const rel = (f) => path.relative(process.cwd(), f);
 const result = {
-  app: pkg.name, framework: react ? 'react' : 'angular', page, className, path: `/${routePath}`, label, icon,
+  app: appName, framework: react ? 'react' : 'angular', page, className, path: `/${routePath}`, label, icon,
   nav: args.nav, genNav, files: [...files, routesFile, ...(args.nav ? [navFile] : [])].map(rel), warnings,
 };
 if (args.json) {
   console.log(JSON.stringify(result, null, 2));
 } else {
-  console.log(`add-page: added ${className} at /${routePath} to ${pkg.name}${args.nav ? ` (nav: "${label}", ${icon})` : ''}`);
+  console.log(`add-page: added ${className} at /${routePath} to ${appName}${args.nav ? ` (nav: "${label}", ${icon})` : ''}`);
   for (const f of result.files) console.log(`  ${f}`);
   if (args.nav) console.log(`  portal nav: ${genNav}`);
   for (const w of warnings) console.warn(`add-page: warning: ${w}`);

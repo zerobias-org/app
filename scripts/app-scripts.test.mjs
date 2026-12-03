@@ -19,6 +19,9 @@ const run = (script, args) => {
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'zb-app-scripts-'));
 const create = (dest, ...extra) => run('create-app.mjs', ['--org', 'acme', '--app', 'floor-tracker', '--dest', dest,
   '--yes', '--no-install', '--json', '--accent', '#12b3a8', ...extra]);
+/** The new app's package in the platform, named as content artifacts are: @zerobias-org/<type>-<org>-<name>, <org>.<name>.<type>. */
+const PACKAGE_NAME = '@zerobias-org/app-acme-floor_tracker';
+const PACKAGE_CODE = 'acme.floor_tracker.app';
 /** The tile icons a new app names in `zerobias.nav.icons`: the two it ships, at the paths its package has them. */
 const TILE_ICONS = {
   black: 'public/images/nav/color/app_acme_floor_tracker.svg',
@@ -38,10 +41,10 @@ test('create-app names the app <org>-<app> and fills it in', () => {
   assert.equal(out.dir, app);
 
   const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
-  assert.equal(pkg.name, 'acme-floor-tracker');
+  assert.equal(pkg.name, PACKAGE_NAME);
   assert.deepEqual(pkg.zerobias.nav, {
-    name: 'Floor Tracker', description: 'Floor Tracker on ZeroBias', appOrder: 20, tileForegroundColor: '#12b3a8',
-    icons: TILE_ICONS,
+    key: 'acme_floor_tracker', name: 'Floor Tracker', description: 'Floor Tracker on ZeroBias', appOrder: 20,
+    tileForegroundColor: '#12b3a8', icons: TILE_ICONS,
   });
   assert.match(fs.readFileSync(path.join(app, 'angular.json'), 'utf8'), /"baseHref": "\/acme-floor-tracker\/"/);
   assert.match(fs.readFileSync(path.join(app, 'src/app/app.html'), 'utf8'), /appName="acme-floor-tracker" appTitle="Floor Tracker"/);
@@ -60,16 +63,23 @@ test('create-app names the app <org>-<app> and fills it in', () => {
   assert.equal(leftovers.stdout, '');
 });
 
-test('create-app makes the app a platform app package: its own package code, and the tile icons it ships', () => {
+test('create-app makes the app a platform app package: named as content artifacts are, with the tile icons it ships', () => {
   for (const framework of ['angular', 'react']) {
     const dest = tmp();
-    assert.equal(create(dest, '--framework', framework).code, 0, framework);
+    const r = create(dest, '--framework', framework);
+    assert.equal(r.code, 0, framework);
+    const out = JSON.parse(r.out);
+    assert.deepEqual([out.packageName, out.packageCode], [PACKAGE_NAME, PACKAGE_CODE], framework);
     const app = path.join(dest, 'package/acme/acme-floor-tracker');
-    const { nav, ...loader } = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8')).zerobias;
+    const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
+    const lock = JSON.parse(fs.readFileSync(path.join(app, 'package-lock.json'), 'utf8'));
+    assert.deepEqual([pkg.name, lock.name, lock.packages[''].name], [PACKAGE_NAME, PACKAGE_NAME, PACKAGE_NAME], framework);
+    const { nav, ...loader } = pkg.zerobias;
     assert.deepEqual(loader, {
-      'import-artifact': 'app', 'dataloader-version': '1.0.0', package: 'acme.acme_floor_tracker.app',
+      'import-artifact': 'app', 'dataloader-version': '1.0.0', package: PACKAGE_CODE,
       'catalog-files': ['public/images/nav/**'],
     }, framework);
+    assert.equal(nav.key, 'acme_floor_tracker', framework);
     assert.deepEqual(nav.icons, TILE_ICONS, framework);
     for (const file of Object.values(nav.icons)) assert.ok(fs.existsSync(path.join(app, file)), `${framework}: ${file}`);
   }
@@ -122,6 +132,7 @@ test('add-page adds the component, route and nav item above the markers', () => 
   const r = run('add-page.mjs', ['acme-floor-tracker', 'audit-log', '--dest', dest, '--icon', 'history', '--json']);
   assert.equal(r.code, 0, r.err);
   const out = JSON.parse(r.out);
+  assert.equal(out.app, 'acme-floor-tracker');
   assert.equal(out.className, 'AuditLogPage');
   assert.equal(out.path, '/audit-log');
   assert.equal(out.label, 'Audit Log');
@@ -188,7 +199,7 @@ test('create-app --framework react fills in the Next.js app, env files included'
   assert.equal(JSON.parse(r.out).framework, 'react');
   const app = path.join(dest, 'package/acme/acme-floor-tracker');
   const pkg = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8'));
-  assert.equal(pkg.name, 'acme-floor-tracker');
+  assert.equal(pkg.name, PACKAGE_NAME);
   assert.equal(pkg.zerobias.nav.baseHref, '/acme-floor-tracker/');
   assert.match(fs.readFileSync(path.join(app, '.env.production'), 'utf8'), /NEXT_PUBLIC_BASE_PATH=\/acme-floor-tracker\n/);
   assert.match(fs.readFileSync(path.join(app, 'src/lib/app.ts'), 'utf8'), /APP_NAME = "acme-floor-tracker"[\s\S]*APP_TITLE = "Floor Tracker"/);

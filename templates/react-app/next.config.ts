@@ -27,8 +27,8 @@ const isLocalDev = process.env.NEXT_PUBLIC_IS_LOCAL_DEV === "true";
 const devApiOrigin =
   process.env.NEXT_PUBLIC_DEV_API_ORIGIN ?? "https://ci.zerobias.com";
 
-// Served from `s3://app-<env>-zerobias.com/<pkg-name>/`, so the production
-// deliverable lives under this base path. Keep equal to the package/folder name.
+// Served from `s3://app-<env>-zerobias.com/<folder name>/`, so the production
+// deliverable lives under this base path. Keep equal to the app's folder name.
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/app-template";
 
 const base: NextConfig = {

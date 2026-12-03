@@ -41,7 +41,10 @@ node scripts/create-app.mjs --org <org> --app <app> --framework <angular|react> 
   [--title "Floor Tracker"] [--description "..."] [--accent "#12b3a8"] [--order 14]
 ```
 
-- `--json` prints `{ name, org, app, framework, key, dir, title, description, accent, order, installed, warnings }`.
+- `--json` prints `{ name, org, app, framework, key, packageName, packageCode, dir, title, description, accent, order,
+  installed, warnings }`. `name` is the app's name (its folder and URL path); `packageName` and `packageCode` are its
+  package in the platform (`package.json` `name` and `zerobias.package`, e.g. `@zerobias-org/app-acme-floor_tracker`
+  and `acme.floor_tracker.app`).
 - Exit code 1 with a `create-app: …` message means nothing was created: the name is taken (an app here, in any org,
   or on a fetched `main`/`qa`/`uat`/`dev` branch), reserved, or malformed. Tell the user why and ask for another name.
 - `npm install` runs at the end and needs `ZB_TOKEN` (a ZeroBias API key) in the environment. If `installed` is false,

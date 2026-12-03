@@ -1,5 +1,5 @@
 {
-  "name": "physical-viewer",
+  "name": "@zerobias-org/app-zerobias-physical_viewer",
   "version": "0.1.0",
   "scripts": {
     "ng": "ng",
@@ -18,6 +18,7 @@
       "public/images/nav/**"
     ],
     "nav": {
+      "key": "physical_viewer",
       "name": "Physical Viewer",
       "description": "Browse floor plans and explore them in 2D and 3D",
       "appOrder": 11,

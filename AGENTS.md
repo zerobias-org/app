@@ -46,7 +46,7 @@ package/<org-slug>/<app-name>/
 | Segment | What it is | Rules |
 |---|---|---|
 | `<org-slug>` | The **ZeroBias platform org slug** that owns the app | Must be a real org slug: `zerobias`, `w3geekery`, `raghu`, `miraxr`, … Reuse an existing folder or add one named for the owning org. It is the **org**, never the app name. |
-| `<app-name>` | The app directory | Must equal `package.json` `name`. Becomes the deployed URL path `app-<env>-zerobias.com/<app-name>/`, and the app's `basePath` must be `/<app-name>`. |
+| `<app-name>` | The app directory | Becomes the deployed URL path `app-<env>-zerobias.com/<app-name>/`, and the app's `basePath` must be `/<app-name>`. `package.json` `name` equals it, except in a [platform app package](#the-platform-package-zerobias-in-packagejson), where `name` is the package's name. |
 
 ### Notable apps
 
@@ -117,15 +117,20 @@ Then in the new folder:
 
 The platform's dataloader loads an app as an **app package**: its `nav/` (the tile and pages), its `metadata/` (what
 the app picker shows about it) and its tile icons. An org then adds the app from the app picker, and the app shows
-only for the orgs that added it. The `zerobias` section of the app's `package.json` is what the loader reads:
+only for the orgs that added it. The app's `package.json` names the package, and its `zerobias` section is what the
+loader reads. The name and the package code follow the pattern of the platform's other content artifacts
+(`@zerobias-org/<type>-<segments>` and `<segments>.<type>`), with the org slug and the app's own name as the
+segments. `<name>` below is that name with `_` for `-`, and without the org that `create-app` puts in front of an
+app's folder (`acme-floor-tracker` → `floor_tracker`):
 
 | Key | Value | What it is |
 |---|---|---|
+| `name` (top level) | `@zerobias-org/app-<org-slug>-<name>` | The package's name, e.g. `@zerobias-org/app-zerobias-physical_viewer`. It is not the app's URL path: that is the folder. |
 | `import-artifact` | `app` | The kind of package. |
 | `dataloader-version` | `1.0.0` | The lowest dataloader version that may load the package. Required; always `1.0.0`, as the platform's own content declares. |
-| `package` | `<org-slug>.<app key>.app` | The app's code in the platform, e.g. `zerobias.physical_viewer.app`. The app key is the app's name with `_` for `-`. **Never change it once the app is loaded:** the orgs that added the app, and its reviews, are tied to it. |
+| `package` | `<org-slug>.<name>.app` | The app's code in the platform, e.g. `zerobias.physical_viewer.app`. **Never change it once the app is loaded:** the orgs that added the app, and its reviews, are tied to it. |
 | `catalog-files` | `["public/images/nav/**"]` | Package files the platform stores and serves: the tile icons. |
-| `nav` | see the app's README or `docs/portal-nav.md` | What `npm run gen:nav` reads. `nav.icons` names the tile icons by their path in the package. |
+| `nav` | see the app's README or `docs/portal-nav.md` | What `npm run gen:nav` reads. `nav.key` is the app's key in the nav (its name with `_` for `-`, unique across all apps); set it, because the generator's default comes from `name`. `nav.icons` names the tile icons by their path in the package. |
 
 - **Tile icons:** the portal shows the `color` and `white` icons. `nav.icons` points all four variants at the app's
   own files in `public/images/nav/`, because the default paths (`images/nav/<variant>/app_<key>.svg`) exist only for
