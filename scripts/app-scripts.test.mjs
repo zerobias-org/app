@@ -19,6 +19,13 @@ const run = (script, args) => {
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'zb-app-scripts-'));
 const create = (dest, ...extra) => run('create-app.mjs', ['--org', 'acme', '--app', 'floor-tracker', '--dest', dest,
   '--yes', '--no-install', '--json', '--accent', '#12b3a8', ...extra]);
+/** The tile icons a new app names in `zerobias.nav.icons`: the two it ships, at the paths its package has them. */
+const TILE_ICONS = {
+  black: 'public/images/nav/color/app_acme_floor_tracker.svg',
+  gray: 'public/images/nav/color/app_acme_floor_tracker.svg',
+  color: 'public/images/nav/color/app_acme_floor_tracker.svg',
+  white: 'public/images/nav/white/app_acme_floor_tracker.svg',
+};
 
 test('create-app names the app <org>-<app> and fills it in', () => {
   const dest = tmp();
@@ -34,6 +41,7 @@ test('create-app names the app <org>-<app> and fills it in', () => {
   assert.equal(pkg.name, 'acme-floor-tracker');
   assert.deepEqual(pkg.zerobias.nav, {
     name: 'Floor Tracker', description: 'Floor Tracker on ZeroBias', appOrder: 20, tileForegroundColor: '#12b3a8',
+    icons: TILE_ICONS,
   });
   assert.match(fs.readFileSync(path.join(app, 'angular.json'), 'utf8'), /"baseHref": "\/acme-floor-tracker\/"/);
   assert.match(fs.readFileSync(path.join(app, 'src/app/app.html'), 'utf8'), /appName="acme-floor-tracker" appTitle="Floor Tracker"/);
@@ -50,6 +58,21 @@ test('create-app names the app <org>-<app> and fills it in', () => {
   // No trace of the template's own name is left.
   const leftovers = spawnSync('grep', ['-rlE', 'app-template|app_template|App Template|__ORG__', app], { encoding: 'utf8' });
   assert.equal(leftovers.stdout, '');
+});
+
+test('create-app makes the app a platform app package: its own package code, and the tile icons it ships', () => {
+  for (const framework of ['angular', 'react']) {
+    const dest = tmp();
+    assert.equal(create(dest, '--framework', framework).code, 0, framework);
+    const app = path.join(dest, 'package/acme/acme-floor-tracker');
+    const { nav, ...loader } = JSON.parse(fs.readFileSync(path.join(app, 'package.json'), 'utf8')).zerobias;
+    assert.deepEqual(loader, {
+      'import-artifact': 'app', 'dataloader-version': '1.0.0', package: 'acme.acme_floor_tracker.app',
+      'catalog-files': ['public/images/nav/**'],
+    }, framework);
+    assert.deepEqual(nav.icons, TILE_ICONS, framework);
+    for (const file of Object.values(nav.icons)) assert.ok(fs.existsSync(path.join(app, file)), `${framework}: ${file}`);
+  }
 });
 
 test('create-app writes --description into metadata/ABOUTME.md', () => {

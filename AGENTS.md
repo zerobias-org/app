@@ -91,6 +91,9 @@ Consequences:
   `.claude/skills/add-zerobias-app-page/SKILL.md` (plain Markdown; any agent can follow them).
 - **Every app has `metadata/`**: `ABOUTME.md` (the app in words, for its listing), `screenshots/` (images and
   videos) and `README.md` (the conventions). The templates start it; keep `ABOUTME.md` current. It isn't deployed.
+- **Every app's `package.json` has a `zerobias` section** that makes it a platform app package: see
+  [The platform package](#the-platform-package-zerobias-in-packagejson). The templates start it, and `create-app`
+  fills in the app's package code.
 - Keep both templates building: they are real apps (`npm install && npm test && npm run build` in each). The
   scripts' tests: `node --test scripts/app-scripts.test.mjs` (they write only to temp folders, via `--dest`).
 
@@ -109,6 +112,28 @@ Then in the new folder:
 
 **Do not start from `example-nextjs` or `example-angular`** — those are v1
 (`@auditmation` client) and carry patterns we've since corrected.
+
+## The platform package (`zerobias` in `package.json`)
+
+The platform's dataloader loads an app as an **app package**: its `nav/` (the tile and pages), its `metadata/` (what
+the app picker shows about it) and its tile icons. An org then adds the app from the app picker, and the app shows
+only for the orgs that added it. The `zerobias` section of the app's `package.json` is what the loader reads:
+
+| Key | Value | What it is |
+|---|---|---|
+| `import-artifact` | `app` | The kind of package. |
+| `dataloader-version` | `1.0.0` | The lowest dataloader version that may load the package. Required; always `1.0.0`, as the platform's own content declares. |
+| `package` | `<org-slug>.<app key>.app` | The app's code in the platform, e.g. `zerobias.physical_viewer.app`. The app key is the app's name with `_` for `-`. **Never change it once the app is loaded:** the orgs that added the app, and its reviews, are tied to it. |
+| `catalog-files` | `["public/images/nav/**"]` | Package files the platform stores and serves: the tile icons. |
+| `nav` | see the app's README or `docs/portal-nav.md` | What `npm run gen:nav` reads. `nav.icons` names the tile icons by their path in the package. |
+
+- **Tile icons:** the portal shows the `color` and `white` icons. `nav.icons` points all four variants at the app's
+  own files in `public/images/nav/`, because the default paths (`images/nav/<variant>/app_<key>.svg`) exist only for
+  the platform's own apps.
+- **Don't copy `nav/` into the platform's own nav content.** That shows the app to every org, and the platform then
+  refuses the app's package.
+- **Not set up yet:** publishing the package. The deploy ships only the built app to S3; nothing publishes
+  `package.json`, `nav/`, `metadata/` and the icons to the registry the platform loads from.
 
 ## ZeroBias platform integration
 

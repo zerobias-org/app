@@ -75,5 +75,7 @@ asked; if they want to run it: `export API_KEY='<their CI API key>'`, then Angul
 
 - Never create the app anywhere but through the script (it checks the name). Never edit `templates/` to make one
   app: those are the templates for everyone.
+- Never change `zerobias.package` in an app's `package.json` once the app is published: it's the app's code in the
+  platform, which the orgs that added the app are tied to (`AGENTS.md`, *The platform package*).
 - Don't commit or push unless asked. When they do: one app per PR (the deploy only picks up the first app in a PR).
 - To try the script without touching the repo, add `--dest <temp-dir>` (it writes `<temp-dir>/package/...`).

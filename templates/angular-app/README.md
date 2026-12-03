@@ -68,6 +68,8 @@ the `SKILL.md` files):
 
 - `package.json` → `zerobias.nav`: `name`, `description`, `appOrder` (tile position) and `tileForegroundColor` (your
   accent; pick one no other app uses).
-- Replace the default icons in `public/images/nav/`.
+- `package.json` → `zerobias.package` is the app's code in the platform; leave it as create-app set it. Once the app
+  is loaded there, the orgs that added it are tied to that code (the repo's `AGENTS.md`, *The platform package*).
+- Replace the default icons in `public/images/nav/` (keep the file names: `zerobias.nav.icons` names them).
 - Fill in `metadata/ABOUTME.md` and add screenshots to `metadata/screenshots/` (`01-home.png`, …).
 - One app per PR: see the repo's `AGENTS.md`.

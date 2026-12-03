@@ -15,11 +15,23 @@
     "gen:nav:check": "node scripts/gen-nav.mjs --check"
   },
   "zerobias": {
+    "import-artifact": "app",
+    "dataloader-version": "1.0.0",
+    "package": "__ORG__.app_template.app",
+    "catalog-files": [
+      "public/images/nav/**"
+    ],
     "nav": {
       "name": "App Template",
       "description": "A ZeroBias app (React, Next.js): the portal frame, starter pages and empty states, ready for your pages",
       "appOrder": 99,
       "tileForegroundColor": "#90a4ae",
+      "icons": {
+        "black": "public/images/nav/color/app_app_template.svg",
+        "gray": "public/images/nav/color/app_app_template.svg",
+        "color": "public/images/nav/color/app_app_template.svg",
+        "white": "public/images/nav/white/app_app_template.svg"
+      },
       "baseHref": "/app-template/",
       "navItems": "src/lib/nav.ts#NAV_ITEMS",
       "routes": "src/lib/routes.ts#ROUTES"

@@ -12,11 +12,23 @@
     "gen:nav:check": "zb-gen-nav --check"
   },
   "zerobias": {
+    "import-artifact": "app",
+    "dataloader-version": "1.0.0",
+    "package": "__ORG__.app_template.app",
+    "catalog-files": [
+      "public/images/nav/**"
+    ],
     "nav": {
       "name": "App Template",
       "description": "A ZeroBias app: the portal frame, an empty home page and a nav ready for your pages",
       "appOrder": 99,
-      "tileForegroundColor": "#90a4ae"
+      "tileForegroundColor": "#90a4ae",
+      "icons": {
+        "black": "public/images/nav/color/app_app_template.svg",
+        "gray": "public/images/nav/color/app_app_template.svg",
+        "color": "public/images/nav/color/app_app_template.svg",
+        "white": "public/images/nav/white/app_app_template.svg"
+      }
     }
   },
   "prettier": {

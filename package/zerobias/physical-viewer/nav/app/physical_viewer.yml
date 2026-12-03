@@ -6,10 +6,10 @@ app_order: 11
 label_key: physical_viewer
 name: Physical Viewer
 status: visible
-app_menu_icon_url_string_black: images/nav/black/app_physical_viewer.svg
-app_tile_image_url_string_gray: images/nav/gray/app_physical_viewer.svg
-app_tile_image_url_string_color: images/nav/color/app_physical_viewer.svg
-app_tile_image_url_string_white: images/nav/white/app_physical_viewer.svg
+app_menu_icon_url_string_black: public/images/nav/color/app_physical_viewer.svg
+app_tile_image_url_string_gray: public/images/nav/color/app_physical_viewer.svg
+app_tile_image_url_string_color: public/images/nav/color/app_physical_viewer.svg
+app_tile_image_url_string_white: public/images/nav/white/app_physical_viewer.svg
 app_tile_image_foreground_color_code: "#90a4ae"
 app_tile_image_background_color_code: "#233747"
 app_tile_description: Browse floor plans and explore them in 2D and 3D

@@ -11,11 +11,23 @@
     "gen:nav:check": "zb-gen-nav --check"
   },
   "zerobias": {
+    "import-artifact": "app",
+    "dataloader-version": "1.0.0",
+    "package": "zerobias.physical_viewer.app",
+    "catalog-files": [
+      "public/images/nav/**"
+    ],
     "nav": {
       "name": "Physical Viewer",
       "description": "Browse floor plans and explore them in 2D and 3D",
       "appOrder": 11,
-      "tileForegroundColor": "#90a4ae"
+      "tileForegroundColor": "#90a4ae",
+      "icons": {
+        "black": "public/images/nav/color/app_physical_viewer.svg",
+        "gray": "public/images/nav/color/app_physical_viewer.svg",
+        "color": "public/images/nav/color/app_physical_viewer.svg",
+        "white": "public/images/nav/white/app_physical_viewer.svg"
+      }
     }
   },
   "prettier": {
