@@ -160,10 +160,134 @@ slug and `<name>`, the app's folder name with `_` for `-`:
   the platform's own apps.
 - **Don't copy `nav/` into the platform's own nav content.** That shows the app to every org, and the platform then
   refuses the app's package.
-- **Not set up yet:** publishing the package. The deploy ships only the built app to S3; nothing publishes
-  `package.json`, `index.yml`, `nav/`, `metadata/` and the icons to the registry the platform loads from.
+- **Publishing the package** is done by `zbb`, through Gradle: see [zbb and Gradle](#zbb-and-gradle). The deploy
+  still ships only the built app to S3.
 - **Not yet:** `zb-gen-nav` reading the name and description from `index.yml`. Until it does, they are written in
   both files.
+
+## zbb and Gradle
+
+An app that is a platform app package is also a **Gradle project**, and `zbb` runs its lifecycle, as it does for the
+platform's other content repos (product, framework, module, …). What makes it one is a one-line `build.gradle.kts`
+in the app's folder, which `create-app` writes:
+
+```kotlin
+plugins { id("zb.content") }
+```
+
+An app without that file (the older examples, `data-explorer`) is not a Gradle project: it is built and deployed as
+before and nothing in this section touches it.
+
+### Commands
+
+Run them from the app's folder, in a zbb slot that has this repo's stack: `zbb slot create <slot>` once, then
+`zbb --slot <slot> stack add .` from the repo root, then `zbb --slot <slot> <command>`. From the repo root a command
+covers every app package. zbb first checks the tools the repo needs: a global `dataloader` of 2.0.179 or later
+(`npm i -g @zerobias-com/platform-dataloader`).
+
+| Command | What it does |
+|---|---|
+| `zbb build` | `npm ci`, the validator and nav check, then the app's `build` script (the static bundle in `dist/`). |
+| `zbb test` | The build, then the dataloader check below and the app's `test` script. |
+| `zbb gate` | Everything a change must pass, then writes the app's `gate-stamp.json`. **Commit the stamp.** |
+| `zbb gate --check` | Checks that the committed stamp matches the committed files. Cheap; run it before pushing. |
+| `zbb publish` | Publishes the platform package. **CI only**: see [CI](#ci). |
+| `zbb publishOrg` | Publishes an org's own app, for that org: see [An org's own app](#an-orgs-own-app). |
+
+What the gate runs, in order:
+
+1. **Validate.** The app validator (root `build.gradle.kts`): the folder, the npm name and `zerobias.package` agree
+   (`package/<org>/<app>/` ↔ `@zerobias-org/app-<org>-<name>` ↔ `<org>.<name>.app`), `index.yml`, `nav/` and
+   `metadata/` are there, `zerobias.orgId` and `zerobias.visibility` make sense, and no two apps share an id, a nav
+   key or a URL path. Then `npm run gen:nav:check`: `nav/` is what the app's nav config generates.
+2. **Lint, build and unit tests:** the app's `lint`, `build` and `test` scripts, each skipped when the app has none.
+   They run with `CI=true`, so `test` must run once and exit (no watch mode).
+3. **The dataloader check.** The platform's dataloader loads the app's platform package into a throwaway copy of
+   the catalog database, as it will when the package is published. It needs `ZB_TOKEN`.
+
+**Stage a new app before its first gate (`git add`).** The stamp covers the files git knows about, so one written
+before that covers nothing and fails the check.
+
+**Which loader checks the app.** The dataloader check runs the loader production runs, unless `DATALOADER_ENV=dev`
+(or `qa`) names an environment: it then runs that environment's loader on that environment's database schema. A
+stamp from such a gate is accepted on the `dev` and `qa` branches only, so `zbb gate --check` refuses it on any other
+branch, a feature branch included (the pull request's check judges it as the branch it goes into). Apps need
+loader 2.0.179. **Until production runs it, gate with `DATALOADER_ENV=dev zbb gate`**, and an app's platform package
+cannot be published to `uat` or `main`.
+
+### The platform package
+
+What the platform loads of an app is a small part of its folder, and that part is **staged on its own**
+(`build/platform-package/`):
+
+- `package.json` with only its name, version, description and `zerobias` section. **No dependencies, scripts or
+  `private`:** a load installs a package's dependencies, and an app's are its framework's.
+- `index.yml`, `nav/`, `metadata/`, the files `zerobias.catalog-files` names (the tile icons), `README.md` and
+  `CHANGELOG.md`.
+- An `.npmrc` with the app's registries and token, and `legacy-peer-deps` off. The gate runs the loader with `npx`
+  from this folder, and a loader installed under an app's own `legacy-peer-deps=true` does not start.
+
+The dataloader check loads that folder, and publish ships it, so what was checked is what is published. An app
+therefore keeps an ordinary `package.json`: its dependencies where its framework puts them, and `"private": true`,
+which stops a stray `npm publish` of the whole app.
+
+### An org's own app
+
+An app an org publishes for itself is offered to that org alone, or also to the orgs it shares the app with. In the
+app's `package.json`:
+
+```json
+"zerobias": {
+  "orgId": "<the org's id>",
+  "visibility": "gated"
+}
+```
+
+- Put both at the **top** of the `zerobias` section, before `nav`: `zbb publishOrg` does not find an `orgId` that
+  comes after a nested value, and the validator says so.
+- `orgId` alone makes the app **private**: only that org sees it in its app picker.
+- `"visibility": "gated"` also lets the org **share** it, from Governance > Publications in the platform. Each org it
+  is shared with then sees the app in its picker. Taking a share back removes the app from that org.
+- Publish it with `zbb publishOrg`, from the app's folder, as an admin of that org (`ZB_TOKEN` is your API key). It
+  publishes the platform package under a version only that org's loads accept
+  (`<version>-rc.<org id>.<n>`), with no dist-tag, and queues its load on the platform: production, unless `ZB_ENV`
+  names another environment.
+- The app's icons and screenshots are stored as that org's own files and served to whoever may see the app.
+- This publishes the platform package only. **The built app still has to be served at its URL path**, which the
+  deploy does for the environments' CDN.
+
+### CI
+
+- **`gate.yml`** runs on a pull request that changes an app package. It checks each changed package's
+  `gate-stamp.json` as the branch the pull request goes into, runs the gate for those that are stale, and pushes
+  the new stamps to the PR branch (`chore: refresh gate-stamps [ci-gate]`), so fetch before pushing again. Gating
+  locally and committing the stamp keeps that to a check of seconds. A pull request into `dev` or `qa` is checked
+  with that environment's loader. Apps that are not packages are left alone (`scripts/ci-gate-scope.mjs` names
+  them for the shared workflow), and a pull request from a fork is not gated, as it gets no secrets.
+- **`publish.yml`** runs on a push to `dev`, `qa`, `uat` or `main`. For each changed app package it publishes the
+  platform package with that environment's dist-tag and announces the release, and the environment's platform loads
+  it. On `main` it also bumps the app's version, writes its `CHANGELOG.md` from the conventional commits, tags the
+  release (`<org>-<app>-v<version>`) and pushes that commit.
+- **`dispatch.yml` and `deploy.yml` are unchanged:** they build the app and put the bundle on the CDN. A push to an
+  environment branch therefore does both: the bundle is deployed and the platform package is published.
+- Both new workflows call `zerobias-org/devops`'s reusable ones (`zbb-gate-reusable.yml`,
+  `zbb-publish-reusable.yml`). Those use the org's `ZB_TOKEN` and `VAULT_ADDR` secrets, the `publishing-role` in
+  Vault and the `github-actions-publishing-role` in AWS, which are not the roles `deploy.yml` uses. They also copy
+  the repo's root `.npmrc` to the runner's user config, and the publish job replaces the app's own `.npmrc` with it
+  before installing: an app whose dependencies only install with `legacy-peer-deps` fails that install.
+
+### The pieces
+
+| File | What it is |
+|---|---|
+| `zbb.yaml` | The repo's zbb stack: its lifecycle commands and the environment they need. |
+| `.npmrc` (root) | The npm config the CI workflows install zbb and the dataloader with. Each app keeps its own. |
+| `scripts/ci-gate-scope.mjs` | For `gate.yml`: which changed apps are packages. Its tests: `node --test scripts/ci-gate-scope.test.mjs`. |
+| `settings.gradle.kts` | Finds the app packages: every `package/<org>/<app>/build.gradle.kts`. |
+| `build.gradle.kts` (root) | The app validator, the app's install, build and test tasks, and the platform package's staging. |
+| `package/<org>/<app>/build.gradle.kts` | Makes the app a Gradle project. |
+| `package/<org>/<app>/gate-stamp.json` | What the last gate covered and how it went. Committed; publish refuses a stale one. |
+| `gradle.properties`, `gradle-ci.properties`, `gradlew`, `gradle/` | Gradle's own. |
 
 ## ZeroBias platform integration
 

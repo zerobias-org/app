@@ -70,8 +70,8 @@ example a flag-gated `...(FLAG ? [...] : [])`) are skipped with a warning.
 - **Loading into the platform:** the platform's dataloader loads `nav/` with the rest of the app's package, which the
   `zerobias` section of `package.json` describes (`import-artifact: app`; see *The platform package* in the repo's
   `AGENTS.md`). An org then adds the app from the app picker. Don't copy the files into the platform's own nav
-  content (`platform/content/src/nav/`): that shows the app to every org. Publishing the package from this repo isn't
-  set up yet.
+  content (`platform/content/src/nav/`): that shows the app to every org. `zbb` gates and publishes the package from
+  this repo (*zbb and Gradle* in the repo's `AGENTS.md`).
 - **Portal routing:** the portal resolves an app's URL prefix to its origin with the hard-coded `appUrlOrigins` list
   in each environment file. Until it knows `/physical-viewer`, the nav item shows but can't load the app.
 - **Tile icons:** `zerobias.nav.icons` names the app's own SVGs by their path in the package

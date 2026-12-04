@@ -93,6 +93,9 @@ test('create-app makes the app a platform app package: named as content artifact
     assert.match(index, /^description: "Floor Tracker on ZeroBias"$/m, framework);
     assert.match(index, /^publisher: acme$/m, framework);
     for (const file of Object.values(nav.icons)) assert.ok(fs.existsSync(path.join(app, file)), `${framework}: ${file}`);
+
+    // A Gradle project, which is what lets zbb gate and publish the app as a platform package.
+    assert.equal(fs.readFileSync(path.join(app, 'build.gradle.kts'), 'utf8'), 'plugins { id("zb.content") }\n', framework);
   }
 });
 

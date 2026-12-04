@@ -7,3 +7,10 @@
 .claude/*
 !.claude/skills/
 
+
+# Gradle and zbb
+build/
+.gradle/
+.zbb-gradle/
+.zbb-monorepo/
+gradle-local.properties

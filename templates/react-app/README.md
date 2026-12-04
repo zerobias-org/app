@@ -88,4 +88,8 @@ in `main.scss`), the `...BOILERPLATE_NAV` line in `src/lib/nav.ts`, the `BOILERP
   `name` the same as `zerobias.nav.name`. Leave its `id` alone: the app's reviews are tied to it.
 - Replace the default icons in `public/images/nav/` (keep the file names: `zerobias.nav.icons` names them).
 - Fill in `metadata/ABOUTME.md` and add screenshots to `metadata/screenshots/` (`01-home.png`, …).
+- Stage the app (`git add`), run `zbb gate` in its folder and commit the `gate-stamp.json` it writes: publishing
+  refuses a stale stamp. Which loader the gate checks the app with, and when it needs `DATALOADER_ENV=dev`, is in
+  the repo's `AGENTS.md`, *zbb and Gradle*. `build.gradle.kts` is what makes the app a package zbb knows; leave it.
+- To publish the app for your org alone, set `zerobias.orgId` and run `zbb publishOrg` (same section).
 - One app per PR: see the repo's `AGENTS.md`.

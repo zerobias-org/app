@@ -282,6 +282,9 @@ You provide:
 
 ## Step 10: Deploy to ZeroBias Platform
 
+An app made with `create-app` is also a platform app package, which `zbb` gates and publishes next to the deploy
+below: see *zbb and Gradle* in `AGENTS.md`.
+
 ### Development Deployment:
 
 1. Create a branch for dev deployment:

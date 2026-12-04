@@ -69,6 +69,20 @@ cp -r package/zerobias/example-nextjs-v2 package/<your-org-slug>/<your-app>
 > `@auditmation` client). Keep them for reference, but don't use them as the
 > model for new apps — clone `example-nextjs-v2`.
 
+## The platform package: zbb and Gradle
+
+An app made with `create-app` is also a **platform app package**: its `index.yml`, `nav/` and `metadata/` are what
+the platform loads, and what an org adds from its app picker. Such an app has a one-line `build.gradle.kts`, and
+`zbb` builds, gates and publishes it like the platform's other content:
+
+```bash
+zbb --slot <slot> gate         # in the app's folder: validate, build, test, load check; writes gate-stamp.json
+zbb --slot <slot> publishOrg   # an org's own app (zerobias.orgId): publish it for that org
+```
+
+CI gates a pull request that changes an app package and publishes the package on a push to an environment branch.
+Apps without a `build.gradle.kts` are untouched. All of it: [AGENTS.md](./AGENTS.md#zbb-and-gradle).
+
 ## Deploy
 
 Pushing to `main` / `uat` / `qa` auto-deploys every changed app to the matching
