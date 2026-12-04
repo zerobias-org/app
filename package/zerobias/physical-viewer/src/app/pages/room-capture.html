@@ -1,0 +1,231 @@
+<div class="room-capture">
+
+  <!-- Left: photos in, rough-in, what the model was unsure of -->
+  <aside class="rc-column">
+    <zb-simple-panel [title]="'Photos'" [mode]="'flat'" class="panel-grid-tile">
+      <div class="rc-panel-body">
+        <label class="rc-drop" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
+          <input type="file" accept="image/*" multiple (change)="onPhotosPicked($event)" />
+          <mat-icon>add_a_photo</mat-icon>
+          <span>Drop photos or click to choose</span>
+          <span class="rc-hint">6–12 overlapping shots, one from each corner. Up to {{maxPhotos}}.</span>
+        </label>
+
+        @if (photos().length) {
+          <div class="rc-thumbs">
+            @for (photo of photos(); track photo.url; let i = $index) {
+              <figure class="rc-thumb">
+                <img [src]="photo.url" [alt]="'Photo ' + (i + 1)" />
+                <figcaption>{{i + 1}}</figcaption>
+                <button mat-icon-button class="rc-thumb-remove" type="button" (click)="removePhoto(photo)"
+                        [attr.aria-label]="'Remove photo ' + (i + 1)">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </figure>
+            }
+          </div>
+        }
+
+        <button mat-stroked-button type="button" [matMenuTriggerFor]="mockMenu" [disabled]="renderingMock()">
+          <mat-icon>view_in_ar</mat-icon>{{renderingMock() ? 'Loading…' : 'Load mock room'}}<mat-icon iconPositionEnd>arrow_drop_down</mat-icon>
+        </button>
+        <mat-menu #mockMenu="matMenu">
+          @for (m of mockScenarios; track m.id) {
+            <button mat-menu-item type="button" (click)="loadMockRoom(m.id)">{{m.name}}</button>
+          }
+        </mat-menu>
+
+        <p class="rc-hint">
+          To rough in: give Claude Code these photos with the copied instructions; it saves a layout JSON to import here.
+        </p>
+        <button mat-stroked-button type="button" (click)="copyPrompt()">
+          <mat-icon>{{promptCopied() ? 'check' : 'content_copy'}}</mat-icon>{{promptCopied() ? 'Copied' : 'Copy rough-in instructions'}}
+        </button>
+        <input #importInput type="file" accept=".json,application/json" hidden (change)="onImportPicked($event)" />
+        <button mat-flat-button color="primary" type="button" (click)="importInput.click()">
+          <mat-icon>upload_file</mat-icon>Import layout JSON
+        </button>
+        @if (error(); as message) {
+          <div class="rc-error" role="alert"><mat-icon>error_outline</mat-icon>{{message}}</div>
+        }
+      </div>
+    </zb-simple-panel>
+
+    @if (mockId()) {
+      <zb-simple-panel [title]="'Mock room score'" [mode]="'flat'" class="panel-grid-tile">
+        <button mat-button headerAction type="button" (click)="showMockTruth()">Show answer</button>
+        <div class="rc-panel-body">
+          @if (comparison(); as c) {
+            <span>Room {{c.room.width[0]}} × {{c.room.depth[0]}} ft <span class="rc-hint">(true {{c.room.width[1]}} × {{c.room.depth[1]}})</span></span>
+            <span>Found {{c.matched.length}} of {{c.matched.length + c.missed.length}} items@if (c.meanError !== null) {, off by {{c.meanError}} ft on average}</span>
+            <ul class="rc-score">
+              @for (m of c.matched; track $index) {
+                <li><span>{{m.label}}</span><span [class.rc-conf-high]="m.error <= 1" [class.rc-conf-medium]="m.error > 1 && m.error <= 2.5"
+                  [class.rc-conf-low]="m.error > 2.5">{{m.error}} ft</span></li>
+              }
+              @for (label of c.missed; track $index) {
+                <li><span>{{label}}</span><span class="rc-conf-low">missed</span></li>
+              }
+              @for (label of c.extra; track $index) {
+                <li><span>{{label}}</span><span class="rc-hint">extra</span></li>
+              }
+            </ul>
+          } @else {
+            <span class="rc-hint">Import a rough-in of these photos to score it against the mock room's known layout.</span>
+          }
+        </div>
+      </zb-simple-panel>
+    }
+
+    @if (layout().caveats.length) {
+      <zb-simple-panel [title]="'Check these'" [mode]="'flat'" class="panel-grid-tile">
+        <ul class="rc-caveats">
+          @for (caveat of layout().caveats; track $index) {
+            <li>{{caveat}}</li>
+          }
+        </ul>
+      </zb-simple-panel>
+    }
+  </aside>
+
+  <!-- Centre: the room in the physical scene -->
+  <section class="rc-stage">
+    <div class="rc-stage-toolbar">
+      <mat-button-toggle-group [value]="view()" (change)="setView($event.value)" hideSingleSelectionIndicator aria-label="View">
+        <mat-button-toggle value="2d">2D</mat-button-toggle>
+        <mat-button-toggle value="3d">3D</mat-button-toggle>
+      </mat-button-toggle-group>
+      <button mat-icon-button type="button" (click)="fit()" matTooltip="Fit room" aria-label="Fit room"><mat-icon>fit_screen</mat-icon></button>
+      <span class="rc-flex"></span>
+      <span class="rc-hint">Select an item, then arrow keys move it (shift = 1 ft), R rotates</span>
+      <button mat-stroked-button type="button" (click)="download()"><mat-icon>download</mat-icon>Layout JSON</button>
+    </div>
+    <div class="rc-canvas" #canvasHost></div>
+  </section>
+
+  <!-- Right: correct the room, openings and items; tie items to real-world equipment -->
+  <aside class="rc-column">
+    <zb-simple-panel [title]="'Room'" [mode]="'flat'" class="panel-grid-tile">
+      <div class="rc-panel-body rc-fields-3">
+        <mat-form-field appearance="outline"><mat-label>Width (ft)</mat-label>
+          <input matInput type="number" step="0.5" [value]="layout().room.width" (change)="setRoom('width', $event)" /></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Depth (ft)</mat-label>
+          <input matInput type="number" step="0.5" [value]="layout().room.depth" (change)="setRoom('depth', $event)" /></mat-form-field>
+        <mat-form-field appearance="outline"><mat-label>Height (ft)</mat-label>
+          <input matInput type="number" step="0.5" [value]="layout().room.height" (change)="setRoom('height', $event)" /></mat-form-field>
+      </div>
+    </zb-simple-panel>
+
+    <zb-simple-panel [title]="'Items (' + linkedCount() + '/' + layout().items.length + ' linked)'" [mode]="'flat'" class="panel-grid-tile">
+      <button mat-icon-button headerAction type="button" (click)="addOpening('DOOR')" matTooltip="Add door" aria-label="Add door"><mat-icon>door_front</mat-icon></button>
+      <button mat-icon-button headerAction type="button" (click)="addOpening('WINDOW')" matTooltip="Add window" aria-label="Add window"><mat-icon>window</mat-icon></button>
+      <button mat-icon-button headerAction color="primary" type="button" (click)="addItem()" matTooltip="Add item" aria-label="Add item"><mat-icon>add</mat-icon></button>
+
+      <ul class="rc-list" role="listbox" aria-label="Items and openings">
+        @for (row of itemRows(); track row.item.id) {
+          <li role="option" [attr.aria-selected]="row.item.id === selectedId()" [class.selected]="row.item.id === selectedId()"
+              (click)="select(row.item.id)" (keydown.enter)="select(row.item.id)" tabindex="0">
+            <mat-icon [class]="'rc-conf-' + row.item.confidence" [matTooltip]="row.item.confidence + ' confidence'">
+              {{row.spec ? 'link' : 'help_outline'}}
+            </mat-icon>
+            <span class="rc-list-label">{{row.item.label}}</span>
+            <span class="rc-list-meta">{{row.spec ? row.spec.name : 'not linked'}}</span>
+          </li>
+        }
+        @for (opening of layout().openings; track opening.id) {
+          <li role="option" [attr.aria-selected]="opening.id === selectedId()" [class.selected]="opening.id === selectedId()"
+              (click)="select(opening.id)" (keydown.enter)="select(opening.id)" tabindex="0">
+            <mat-icon>{{opening.type === 'DOOR' ? 'door_front' : 'window'}}</mat-icon>
+            <span class="rc-list-label">{{opening.type === 'DOOR' ? 'Door' : 'Window'}}</span>
+            <span class="rc-list-meta">{{opening.wall}} wall</span>
+          </li>
+        }
+        @if (!layout().items.length && !layout().openings.length) {
+          <li class="rc-list-empty">Import a rough-in, or add items by hand.</li>
+        }
+      </ul>
+    </zb-simple-panel>
+
+    @if (selectedItem(); as item) {
+      <zb-simple-panel [title]="'Selected item'" [mode]="'flat'" class="panel-grid-tile">
+        <button mat-icon-button headerAction type="button" (click)="removeItem(item.id)" matTooltip="Remove item" aria-label="Remove item">
+          <mat-icon>delete</mat-icon>
+        </button>
+        <div class="rc-panel-body">
+          <mat-form-field appearance="outline"><mat-label>Name</mat-label>
+            <input matInput [value]="item.label" (change)="setItemText(item.id, 'label', $event)" /></mat-form-field>
+
+          <mat-form-field appearance="outline"><mat-label>Real-world equipment</mat-label>
+            <mat-select [value]="item.specId" (selectionChange)="link(item.id, $event.value)">
+              <mat-option [value]="null">Not linked (use estimate)</mat-option>
+              @for (group of catalogGroups; track group.category) {
+                <mat-optgroup [label]="group.category">
+                  @for (spec of group.specs; track spec.id) {
+                    <mat-option [value]="spec.id">{{spec.name}} · {{spec.width}}×{{spec.depth}}×{{spec.height}} ft</mat-option>
+                  }
+                </mat-optgroup>
+              }
+            </mat-select>
+            <mat-hint>Linking sets the size from the spec</mat-hint>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline"><mat-label>Asset tag</mat-label>
+            <input matInput [value]="item.assetTag ?? ''" (change)="setItemText(item.id, 'assetTag', $event)" placeholder="e.g. BED-0412" /></mat-form-field>
+
+          <div class="rc-fields-3">
+            <mat-form-field appearance="outline"><mat-label>X (ft)</mat-label>
+              <input matInput type="number" step="0.25" [value]="item.x" (change)="setItemNumber(item.id, 'x', $event)" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Y (ft)</mat-label>
+              <input matInput type="number" step="0.25" [value]="item.y" (change)="setItemNumber(item.id, 'y', $event)" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Rotation °</mat-label>
+              <input matInput type="number" step="15" [value]="item.yaw" (change)="setItemNumber(item.id, 'yaw', $event)" /></mat-form-field>
+          </div>
+          <div class="rc-fields-3">
+            <mat-form-field appearance="outline"><mat-label>Width</mat-label>
+              <input matInput type="number" step="0.1" [value]="item.width" [disabled]="!!selectedSpec()" (change)="setItemNumber(item.id, 'width', $event)" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Depth</mat-label>
+              <input matInput type="number" step="0.1" [value]="item.depth" [disabled]="!!selectedSpec()" (change)="setItemNumber(item.id, 'depth', $event)" /></mat-form-field>
+            <mat-form-field appearance="outline"><mat-label>Height</mat-label>
+              <input matInput type="number" step="0.1" [value]="item.height" [disabled]="!!selectedSpec()" (change)="setItemNumber(item.id, 'height', $event)" /></mat-form-field>
+          </div>
+
+          <div class="rc-nudge" aria-label="Move and rotate">
+            <button mat-icon-button type="button" (click)="nudge(item.id, -0.25, 0)" aria-label="Move west"><mat-icon>west</mat-icon></button>
+            <button mat-icon-button type="button" (click)="nudge(item.id, 0, -0.25)" aria-label="Move north"><mat-icon>north</mat-icon></button>
+            <button mat-icon-button type="button" (click)="nudge(item.id, 0, 0.25)" aria-label="Move south"><mat-icon>south</mat-icon></button>
+            <button mat-icon-button type="button" (click)="nudge(item.id, 0.25, 0)" aria-label="Move east"><mat-icon>east</mat-icon></button>
+            <button mat-icon-button type="button" (click)="rotate(item.id, -90)" aria-label="Rotate left 90°"><mat-icon>rotate_left</mat-icon></button>
+            <button mat-icon-button type="button" (click)="rotate(item.id, 90)" aria-label="Rotate right 90°"><mat-icon>rotate_right</mat-icon></button>
+          </div>
+
+          @if (item.notes || item.photos.length) {
+            <p class="rc-hint">
+              {{item.notes}}
+              @if (selectedPhotos()) { · seen in photo {{selectedPhotos()}} }
+            </p>
+          }
+        </div>
+      </zb-simple-panel>
+    }
+
+    @if (selectedOpening(); as opening) {
+      <zb-simple-panel [title]="opening.type === 'DOOR' ? 'Selected door' : 'Selected window'" [mode]="'flat'" class="panel-grid-tile">
+        <button mat-icon-button headerAction type="button" (click)="removeOpening(opening.id)" matTooltip="Remove" aria-label="Remove opening">
+          <mat-icon>delete</mat-icon>
+        </button>
+        <div class="rc-panel-body rc-fields-3">
+          <mat-form-field appearance="outline"><mat-label>Wall</mat-label>
+            <mat-select [value]="opening.wall" (selectionChange)="setOpeningWall(opening.id, $event.value)">
+              <mat-option value="N">North</mat-option><mat-option value="E">East</mat-option>
+              <mat-option value="S">South</mat-option><mat-option value="W">West</mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Offset (ft)</mat-label>
+            <input matInput type="number" step="0.25" [value]="opening.offset" (change)="setOpening(opening.id, 'offset', $event)" /></mat-form-field>
+          <mat-form-field appearance="outline"><mat-label>Width (ft)</mat-label>
+            <input matInput type="number" step="0.25" [value]="opening.width" (change)="setOpening(opening.id, 'width', $event)" /></mat-form-field>
+        </div>
+      </zb-simple-panel>
+    }
+  </aside>
+</div>

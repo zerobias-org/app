@@ -1,0 +1,204 @@
+<div class="physical-toolbar" flexRow alignItemsCenter gap8>
+  <mat-icon class="plan-icon">architecture</mat-icon>
+  <h3 class="plan-name">{{planName()}}</h3>
+  <span flexGrow></span>
+  @if (showViewToggle) {
+    <mat-button-toggle-group [value]="mode()" (change)="onMode($event.value)" hideSingleSelectionIndicator>
+      <mat-button-toggle value="2d">2D</mat-button-toggle>
+      <mat-button-toggle value="3d">3D</mat-button-toggle>
+    </mat-button-toggle-group>
+  }
+  <button mat-icon-button (click)="onToggleWalk()" [class.active]="walking()" [disabled]="!view()"
+    [matTooltip]="walking() ? 'Leave walk mode' : 'Walk through (first person)'">
+    <mat-icon>directions_walk</mat-icon>
+  </button>
+  @if (hasDrawing()) {
+    <button mat-icon-button (click)="onToggleDrawing()" [class.active]="layers()['drawing']"
+      [matTooltip]="(layers()['drawing'] ? 'Generic.PhysicalViewer.HideDrawing' : 'Generic.PhysicalViewer.ShowDrawing')|pvText">
+      <mat-icon>{{layers()['drawing'] ? 'image' : 'hide_image'}}</mat-icon>
+    </button>
+  }
+  @if (showThemes) {
+    <button mat-icon-button [matMenuTriggerFor]="themeMenu" [matTooltip]="'Theme'">
+      <mat-icon>palette</mat-icon>
+    </button>
+  }
+  <mat-menu #themeMenu="matMenu">
+    @for (themeId of themeIds; track themeId) {
+      <button mat-menu-item (click)="onTheme(themeId)">
+        <mat-icon>{{themeId === theme() ? 'radio_button_checked' : 'radio_button_unchecked'}}</mat-icon>
+        <span>{{'Generic.PhysicalViewer.Themes.' + themeId|pvText}}</span>
+      </button>
+    }
+  </mat-menu>
+  <button mat-icon-button (click)="onToggleLegend()" [class.active]="showLegend()" [matTooltip]="'Legend'">
+    <mat-icon>legend_toggle</mat-icon>
+  </button>
+  <button mat-icon-button [matMenuTriggerFor]="layersMenu" [matTooltip]="'Layers'">
+    <mat-icon>layers</mat-icon>
+  </button>
+  <button mat-icon-button (click)="onFit()" [matTooltip]="'Fit to view'">
+    <mat-icon>fit_screen</mat-icon>
+  </button>
+  <ng-content select="[toolbarEnd]"></ng-content>
+  <mat-menu #layersMenu="matMenu" class="zb-physical-layers-menu">
+    @for (layer of layerKeys; track layer) {
+      <div class="layer-item" (click)="$event.stopPropagation()">
+        <mat-checkbox [checked]="layers()[layer]" (change)="onLayer(layer, $event.checked)">
+          {{'Generic.PhysicalViewer.Layer.' + layer|pvText}}
+        </mat-checkbox>
+      </div>
+    }
+  </mat-menu>
+</div>
+
+<div class="physical-body" flexRow>
+  <aside class="physical-outline" [class.collapsed]="outlineCollapsed()">
+    <div class="outline-header" flexRow alignItemsCenter>
+      @if (!outlineCollapsed()) {
+        <h4 flexGrow>Outline</h4>
+      }
+      <button mat-icon-button class="zb-icon-button small" (click)="onToggleOutline()"
+        [matTooltip]="(outlineCollapsed() ? 'Generic.Expand' : 'Generic.Collapse')|pvText">
+        <mat-icon>{{outlineCollapsed() ? 'chevron_right' : 'chevron_left'}}</mat-icon>
+      </button>
+    </div>
+    @if (!outlineCollapsed()) {
+      <ul>
+        @for (row of outline(); track row.id) {
+          <li [class.selected]="row.id === selectedId()" [style.padding-left.px]="8 + row.depth * 14" (click)="onOutlineSelect(row.id)">
+            <mat-icon class="zb-icon small" [style.color]="row.color">{{typeIcons[row.type]}}</mat-icon>
+            <span class="name">{{row.name}}</span>
+          </li>
+        }
+      </ul>
+    }
+  </aside>
+
+  <div class="physical-canvas" [class]="'fx-' + theme()" #canvasHost>
+    <div class="physical-fx"></div>
+    @if (showLegend() && (legend().length || legendRamp())) {
+      <div class="physical-legend">
+        <div class="legend-header" flexRow alignItemsCenter>
+          <span flexGrow>Legend · {{'Generic.PhysicalViewer.Themes.' + theme()|pvText}}</span>
+          <button mat-icon-button (click)="onToggleLegend()" class="zb-icon-button small">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+        @if (legendRamp(); as ramp) {
+          <div class="legend-ramp" [style.background]="ramp.gradient"></div>
+          <div class="legend-scale" flexRow>
+            <span flexGrow>{{ramp.translate ? (ramp.low|pvText) : ramp.low}}</span>
+            <span>{{ramp.translate ? (ramp.high|pvText) : ramp.high}}</span>
+          </div>
+          <div class="legend-note">{{ramp.noteKey|pvText}}</div>
+        }
+        @for (entry of legend(); track entry.key; let i = $index) {
+          @if (i === 0 || legend()[i - 1].group !== entry.group) {
+            <div class="legend-group">{{entry.group|pvText}}</div>
+          }
+          <div class="legend-item" flexRow alignItemsCenter gap8>
+            <span class="swatch" [style.background]="entry.color"></span>
+            @if (entry.icon) {
+              <mat-icon class="zb-icon small" [style.color]="entry.color">{{entry.icon}}</mat-icon>
+            }
+            <span flexGrow>{{entry.label ?? (entry.labelKey|pvText)}}</span>
+            @if (entry.count !== null) {
+              <span class="count">{{entry.count}}</span>
+            }
+          </div>
+        }
+      </div>
+    }
+    @if (floors().length > 1) {
+      <app-physical-floor-carousel [floors]="floorsTopDown()" [active]="activeFloor()" [below]="belowFloorId()"
+        [ready]="floorReady()" [canUp]="canFloorUp()" [canDown]="canFloorDown()"
+        (pick)="onFloor($event)" (step)="onFloorStep($event)" />
+    }
+    @if (view()) {
+      <div class="controls-hint">
+        @if (walking()) {
+          <span><mat-icon class="zb-icon small">mouse</mat-icon>Click to look around</span>
+          <span><mat-icon class="zb-icon small">keyboard</mat-icon>W A S D to move, Shift to run</span>
+          <span><mat-icon class="zb-icon small">door_open</mat-icon>E or click to open a door</span>
+          <span><mat-icon class="zb-icon small">stairs</mat-icon>Take the stairs to change floor</span>
+          <span><mat-icon class="zb-icon small">keyboard_return</mat-icon>Esc frees the mouse</span>
+        } @else if (mode() === '2d') {
+          <span><mat-icon class="zb-icon small">pan_tool</mat-icon>Drag to pan</span>
+        } @else {
+          <span><mat-icon class="zb-icon small">3d_rotation</mat-icon>Drag to rotate</span>
+          <span><mat-icon class="zb-icon small">pan_tool</mat-icon>Right-drag to pan</span>
+        }
+        <span><mat-icon class="zb-icon small">zoom_in</mat-icon>Scroll to zoom</span>
+        <span><mat-icon class="zb-icon small">touch_app</mat-icon>Click to select</span>
+        <span><mat-icon class="zb-icon small">center_focus_strong</mat-icon>Double-click to focus</span>
+      </div>
+    }
+    @if (loading()) {
+      <div class="physical-overlay">
+        <zb-empty-state-container [loading]="true"></zb-empty-state-container>
+      </div>
+    } @else if (!view()) {
+      <div class="physical-overlay">
+        <zb-empty-state-container [loading]="false" [emptyText]="'Generic.PhysicalViewer.NoLevel'|pvText"></zb-empty-state-container>
+      </div>
+    }
+  </div>
+
+  <aside class="physical-inspector" [class.collapsed]="inspectorCollapsed()" [style.--inspector-width]="inspectorWidth() + 'px'">
+    @if (!inspectorCollapsed()) {
+      <div class="inspector-resizer" (pointerdown)="onResizeStart($event)" (pointermove)="onResizeMove($event)"
+        (pointerup)="onResizeEnd($event)" (pointercancel)="onResizeEnd($event)">
+        <div class="resizer-handle"></div>
+      </div>
+    }
+    <div class="inspector-title" flexRow alignItemsCenter gap8>
+      @if (!inspectorCollapsed()) {
+        @if (selected(); as entry) {
+          <mat-icon [style.color]="entry.color">{{typeIcons[entry.type] ?? 'description'}}</mat-icon>
+          <div class="inspector-name" flexColumn flexGrow>
+            <strong>{{entry.record.name ?? entry.record.id}}</strong>
+            <span class="inspector-type">{{entry.type}}</span>
+          </div>
+        } @else {
+          <span class="hint" flexGrow>Select an object to see its details.</span>
+        }
+      }
+      <button mat-icon-button class="zb-icon-button small" (click)="onToggleInspector()"
+        [matTooltip]="(inspectorCollapsed() ? 'Generic.Expand' : 'Generic.Collapse')|pvText">
+        <mat-icon>{{inspectorCollapsed() ? 'chevron_left' : 'chevron_right'}}</mat-icon>
+      </button>
+    </div>
+
+    @if (!inspectorCollapsed()) {
+      @if (selected(); as entry) {
+        <zb-simple-panel [showHeader]="false" [mode]="'flat'" class="panel-grid-tile inspector-panel">
+          <!-- Rebuilt when the Alerts tab comes or goes. An inserted tab doesn't change the open one, and the open index
+               (0 for Details before, 0 for Alerts after) doesn't change either, so the group would stay on Details. -->
+          @for (tabSet of [inspectorTabs().join()]; track tabSet) {
+            <mat-tab-group [selectedIndex]="inspectorTabIndex()" (selectedIndexChange)="onInspectorTab($event)" class="inspector-tabs">
+              @if (selectedAlerts().length) {
+                <mat-tab [label]="'Alerts (' + selectedAlerts().length + ')'">
+                  <app-physical-alert-list [alerts]="selectedAlerts()" />
+                </mat-tab>
+              }
+              <mat-tab [label]="'Details'">
+                <zb-simple-list [fill]="true" class="dense">
+                  @for (row of inspector(); track row.label) {
+                    <zb-simple-list-item [label]="row.label" [colon]="true" class="zb-ui-list-item dense">
+                      <span class="inspector-value">{{row.value}}</span>
+                    </zb-simple-list-item>
+                  }
+                </zb-simple-list>
+              </mat-tab>
+              <mat-tab [label]="'Raw'">
+                <zb-code-editor class="inspector-raw" [value]="rawJson()" [extensions]="jsonExtensions" [readOnly]="true"
+                  [lineWrapping]="true" setup="basic"></zb-code-editor>
+              </mat-tab>
+            </mat-tab-group>
+          }
+        </zb-simple-panel>
+      }
+    }
+  </aside>
+</div>

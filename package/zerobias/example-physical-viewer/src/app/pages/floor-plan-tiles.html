@@ -1,0 +1,114 @@
+<header class="tiles-header">
+  <div class="tiles-title">
+    <h1>Floor plans</h1>
+    @if (!loading()) {
+      <span class="tiles-count">
+        @if (search()) {
+          {{ shownCount() }} of {{ planCount() }} plans · {{ rows().length }} of {{ boundaries().length }} boundaries
+        } @else {
+          {{ planCount() }} {{ planCount() === 1 ? 'plan' : 'plans' }} · {{ boundaries().length }} {{ boundaries().length === 1 ? 'boundary' : 'boundaries' }}
+        }
+      </span>
+    }
+  </div>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tiles-search">
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput placeholder="Search plans, boundaries, levels" [value]="search()"
+           (input)="search.set($any($event.target).value)" />
+    @if (search()) {
+      <button mat-icon-button matSuffix type="button" aria-label="Clear search" (click)="search.set('')">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </mat-form-field>
+</header>
+
+@if (loading()) {
+  @for (r of skeletonRows; track r) {
+    <section class="boundary-row">
+      <h2 class="row-title"><span class="skeleton-line"></span></h2>
+      <div class="row-track">
+        @for (n of skeletonTiles; track n) {
+          <mat-card appearance="outlined" class="plan-tile is-skeleton">
+            <div class="tile-media"></div>
+            <mat-card-header>
+              <mat-card-title><span class="skeleton-line wide"></span></mat-card-title>
+              <mat-card-subtitle><span class="skeleton-line"></span></mat-card-subtitle>
+            </mat-card-header>
+          </mat-card>
+        }
+      </div>
+    </section>
+  }
+} @else if (!rows().length) {
+  <zb-empty-state-container [loading]="false"
+    [emptyText]="search() ? 'No floor plans match.' : 'No boundaries in this org yet.'" />
+} @else {
+  @for (row of rows(); track row.boundaryId; let r = $index) {
+    <section class="boundary-row" [style.--row-index]="r"
+             [class.more-before]="edges()[row.boundaryId]?.before"
+             [class.more-after]="edges()[row.boundaryId]?.after">
+      <h2 class="row-title">
+        <mat-icon>account_tree</mat-icon>
+        {{ row.boundaryName }}
+        @if (row.total) {
+          <span class="row-count">
+            · {{ row.tiles.length === row.total ? row.total : row.tiles.length + ' of ' + row.total }}
+            {{ row.total === 1 ? 'plan' : 'plans' }}
+          </span>
+        }
+      </h2>
+
+      @if (!row.total) {
+        <div class="row-empty">
+          <mat-icon>architecture</mat-icon>
+          <span>No floor plans in this boundary yet.</span>
+        </div>
+      } @else {
+        <div class="row-carousel" (mouseenter)="measure(row.boundaryId, track)">
+          <button mat-icon-button type="button" class="row-arrow row-arrow-before" aria-label="Scroll back"
+                  (click)="page(track, -1)">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+
+          <div class="row-track" #track appStaggerReveal [attr.data-boundary-id]="row.boundaryId" (scroll)="measure(row.boundaryId, track)">
+            @for (tile of row.tiles; track tile.key; let i = $index) {
+              <a class="plan-tile-link" [routerLink]="['/boundaries', tile.boundaryId, 'plan']" [queryParams]="{ id: tile.id, object: tile.objectId }"
+                 [style.--tile-index]="i">
+                <mat-card appearance="outlined" class="plan-tile">
+                  <div class="tile-media" [class.is-loaded]="loaded()[tile.key]" [class.has-none]="drawings()[tile.key] === null">
+                    @if (drawings()[tile.key]; as src) {
+                      <img mat-card-image [src]="src" [alt]="tile.name" loading="lazy" decoding="async"
+                           (load)="markLoaded(tile.key)" (error)="markMissing(tile.key)" />
+                    } @else if (drawings()[tile.key] === null) {
+                      <mat-icon class="tile-placeholder">architecture</mat-icon>
+                    }
+                    <div class="tile-shade"></div>
+                    @if (tile.level) {
+                      <span class="tile-badge tile-level"><mat-icon>layers</mat-icon>{{ tile.level }}</span>
+                    }
+                    @if (tile.revision) {
+                      <span class="tile-badge tile-revision">Rev {{ tile.revision }}</span>
+                    }
+                    <span class="tile-open">Open <mat-icon>arrow_forward</mat-icon></span>
+                  </div>
+                  <mat-card-header>
+                    <mat-card-title>{{ tile.name || tile.id }}</mat-card-title>
+                    @if (tile.size) {
+                      <mat-card-subtitle><mat-icon>straighten</mat-icon>{{ tile.size }}</mat-card-subtitle>
+                    }
+                  </mat-card-header>
+                </mat-card>
+              </a>
+            }
+          </div>
+
+          <button mat-icon-button type="button" class="row-arrow row-arrow-after" aria-label="Scroll on"
+                  (click)="page(track, 1)">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+      }
+    </section>
+  }
+}

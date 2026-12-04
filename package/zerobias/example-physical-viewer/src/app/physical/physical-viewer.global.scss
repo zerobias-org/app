@@ -1,0 +1,96 @@
+// Physical viewer — global styles, kept out of the component stylesheet so it stays under the per-component style
+// budget. Global is fine here: the viewer uses ViewEncapsulation.None, and the CSS2D labels are DOM the scene creates.
+// Everything is scoped under `app-physical-viewer`.
+//
+// 1. zb-ui-lib shims (below).
+// 2. The small-screen layout ("over"): the outline and details panel float over the canvas.
+//
+// zb-ui-lib shims. The viewer's template comes from the portal, where zb-ui-lib's global styles supply these layout
+// attributes and icon-size classes; this app (ngx-library only) has neither, so here are scoped copies — values verbatim
+// from zb-ui-lib's zerobias-global-styles.scss.
+app-physical-viewer {
+  [flexRow] { display: flex; flex-direction: row; }
+  [flexColumn] { display: flex; flex-direction: column; }
+  [alignItemsCenter] { align-items: center; }
+  [gap8] { gap: 8px; }
+  [flexGrow] { flex-grow: 1; }
+
+  mat-icon.mat-icon.zb-icon {
+    font-size: 20px;
+    height: 20px;
+    width: 20px;
+
+    &.small {
+      font-size: 16px;
+      height: 16px;
+      width: 16px;
+    }
+  }
+
+  .mat-mdc-icon-button.zb-icon-button {
+    --mat-icon-button-state-layer-size: 28px;
+    padding: 3px;
+    line-height: 20px;
+
+    .mat-icon {
+      height: 20px;
+      width: 20px;
+      font-size: 20px;
+      padding: 2px;
+    }
+
+    .mat-mdc-button-touch-target {
+      height: var(--mat-icon-button-state-layer-size);
+      width: var(--mat-icon-button-state-layer-size);
+    }
+
+    &.small {
+      --mat-icon-button-state-layer-size: 20px;
+      padding: 0;
+      line-height: 16px;
+
+      .mat-icon {
+        height: 16px;
+        width: 16px;
+        font-size: 16px;
+        padding: 0;
+      }
+    }
+  }
+}
+
+app-physical-viewer {
+  // Small viewer: the panels float over the canvas instead of sitting beside it. Stacking: canvas (its own layers
+  // stop at 3) < outline (4) < inspector (5).
+  &.overlay-panels {
+    .physical-outline,
+    .physical-inspector {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      box-shadow: var(--zb-card-shadow-hover);
+    }
+
+    .physical-outline {
+      left: 0;
+      z-index: 4;
+      width: 260px;
+      max-width: calc(100% - 56px);
+
+      &.collapsed {
+        width: 28px;
+      }
+    }
+
+    .physical-inspector {
+      right: 0;
+      z-index: 5;
+      width: var(--inspector-width, 364px);
+      max-width: calc(100% - 28px);
+
+      &.collapsed {
+        width: 28px;
+      }
+    }
+  }
+}

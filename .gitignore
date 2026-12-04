@@ -2,3 +2,15 @@
 .idea
 .vscode
 
+# Local Claude / Director scratch (not shared). The repo's skills in .claude/skills/ are shared.
+.planning/
+.claude/*
+!.claude/skills/
+
+
+# Gradle and zbb
+build/
+.gradle/
+.zbb-gradle/
+.zbb-monorepo/
+gradle-local.properties
