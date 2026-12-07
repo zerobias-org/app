@@ -1,0 +1,9 @@
+id: e1560c33-b78e-48b9-81c4-bfc04a9b2477
+name: "Access Review"
+description: "Review who has access to your org: members, groups and roles, with reviewed and flagged marks and a CSV export as evidence"
+publisher: zerobias
+keywords:
+  - access review
+  - user access
+  - identity
+  - evidence

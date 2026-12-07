@@ -1,0 +1,9 @@
+id: 2119d23e-cedd-471a-be69-24997e08c5dd
+name: "Pipeline Health"
+description: "See which pipelines are failing, warning or stale, read their last error and recent runs, and run one now"
+publisher: zerobias
+keywords:
+  - pipelines
+  - evidence
+  - monitoring
+  - operations
