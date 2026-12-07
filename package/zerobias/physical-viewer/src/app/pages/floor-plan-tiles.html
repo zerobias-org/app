@@ -73,7 +73,7 @@
 
           <div class="row-track" #track appStaggerReveal [attr.data-boundary-id]="row.boundaryId" (scroll)="measure(row.boundaryId, track)">
             @for (tile of row.tiles; track tile.key; let i = $index) {
-              <a class="plan-tile-link" [routerLink]="['/boundaries', tile.boundaryId, 'plan']" [queryParams]="{ id: tile.id, object: tile.objectId }"
+              <a class="plan-tile-link" [routerLink]="tile.objectId ? ['/floor-plans', tile.objectId] : null"
                  [style.--tile-index]="i">
                 <mat-card appearance="outlined" class="plan-tile">
                   <div class="tile-media" [class.is-loaded]="loaded()[tile.key]" [class.has-none]="drawings()[tile.key] === null">

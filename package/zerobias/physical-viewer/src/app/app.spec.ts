@@ -4,7 +4,7 @@ import { NAV_ITEMS } from './core/nav';
 // SessionService + ZbThemeService and a matchMedia polyfill) come with the test-strategy step.
 describe('NAV_ITEMS', () => {
   it('starts with the floor plans (boundary list) at the root path', () => {
-    expect(NAV_ITEMS[0]).toMatchObject({ path: '/', label: 'Floor plans' });
+    expect(NAV_ITEMS[0]).toMatchObject({ path: '/floor-plans', label: 'Floor plans' });
   });
 
   it('has unique paths', () => {
