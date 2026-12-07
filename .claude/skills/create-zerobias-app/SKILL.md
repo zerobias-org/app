@@ -83,5 +83,6 @@ asked; if they want to run it: `export API_KEY='<their CI API key>'`, then Angul
 - The app's `build.gradle.kts` makes it a package `zbb` builds, gates and publishes (`AGENTS.md`, *zbb and Gradle*).
   Leave it as it is. Before a PR, stage the app (`git add`) and run `zbb gate` in its folder: it writes
   `gate-stamp.json`, which is committed. That section says which loader the gate uses (`DATALOADER_ENV=dev`).
-- Don't commit or push unless asked. When they do: one app per PR (the deploy only picks up the first app in a PR).
+- Don't commit or push unless asked. When they do: one app per PR (the deploy waits for every app package in the
+  push to publish, so one app's stale gate stamp holds back the others).
 - To try the script without touching the repo, add `--dest <temp-dir>` (it writes `<temp-dir>/package/...`).

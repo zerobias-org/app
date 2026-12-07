@@ -80,11 +80,14 @@ zbb --slot <slot> gate         # in the app's folder: validate, build, test, loa
 zbb --slot <slot> publishOrg   # an org's own app (zerobias.orgId): publish it for that org
 ```
 
-CI gates a pull request that changes an app package and publishes the package on a push to an environment branch.
-Apps without a `build.gradle.kts` are untouched. All of it: [AGENTS.md](./AGENTS.md#zbb-and-gradle).
+CI gates a pull request that changes an app package. A push to an environment branch publishes the package and
+then deploys the app. An app without a `build.gradle.kts` is neither published nor deployed by a push. All of it:
+[AGENTS.md](./AGENTS.md#zbb-and-gradle).
 
 ## Deploy
 
-Pushing to `main` / `uat` / `qa` auto-deploys every changed app to the matching
-environment. A commit to `main` is a **production** release. Details, required
-files, and the CI pipeline: [AGENTS.md](./AGENTS.md#deploy).
+Pushing to `main` / `uat` / `qa` / `dev` publishes each changed app package and
+then deploys that app to the matching environment. An app that is not a package
+is not deployed by a push: run the **Deploy App** workflow by hand. A commit to
+`main` is a **production** release. Details, required files, and the CI
+pipeline: [AGENTS.md](./AGENTS.md#deploy).

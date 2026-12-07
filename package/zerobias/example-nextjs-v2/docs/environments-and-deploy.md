@@ -35,9 +35,10 @@ authenticates both — matching what CI provides.
 
 ## CI / deploy pipeline
 
-`.github/workflows/dispatch.yml` fires on push to `main`/`uat`/`qa` and, for any
-changed `package/*/*/**` app, dispatches `deploy.yml`, which runs the
-`static-s3-app-release` action:
+`deploy.yml` runs the `static-s3-app-release` action. A push to an environment
+branch starts it only for an app that is a platform app package, once its
+package is published (`publish.yml`; see the repo's `AGENTS.md`). This example
+is not a package, so it is deployed by running **Deploy App** by hand:
 
 ```
 .nvmrc  ->  npm ci  ->  npm run build  ->  aws s3 sync dist/ s3://app-<env>-zerobias.com/<pkg-name>/

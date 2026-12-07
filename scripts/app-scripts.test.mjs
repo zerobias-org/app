@@ -141,7 +141,7 @@ test('create-app refuses a URL path another app already has, and a folder that i
   assert.match(again.err, /package\/globex\/floor-tracker already exists/);
 });
 
-test('a new app declares its URL path, is built for it, and the deploy reads the same one', (t) => {
+test('a new app declares its URL path, is built for it, and the deploy reads the same one', () => {
   for (const framework of ['angular', 'react']) {
     const dest = tmp();
     assert.equal(create(dest, '--framework', framework).code, 0, framework);
@@ -154,26 +154,13 @@ test('a new app declares its URL path, is built for it, and the deploy reads the
     assert.equal(built, declared, framework);
   }
 
-  // The deploy's own line, from dispatch.yml, on a new app and on an app that declares no path.
-  if (spawnSync('jq', ['--version']).status !== 0) {
-    t.diagnostic('jq is not installed: the dispatch.yml line was not run');
-    return;
-  }
-  const line = fs.readFileSync(path.join(here, '../.github/workflows/dispatch.yml'), 'utf8')
-    .split('\n').find((l) => l.includes('url_name=$(jq'));
-  assert.ok(line, 'dispatch.yml reads url_name with jq');
-  const served = (dir) => spawnSync('bash', ['-eo', 'pipefail', '-c',
-    `full_app_path="$1"; app_name=$(basename "$1"); ${line.trim()}; echo "\${url_name:-$app_name}"`, 'bash', dir],
-  { encoding: 'utf8' }).stdout.trim();
+  // What the deploy is started with for the new app, as publish.yml reads it once the app's package is published.
   const dest = tmp();
   assert.equal(create(dest).code, 0);
-  assert.equal(served(path.join(dest, 'package/acme/floor-tracker')), 'acme-floor-tracker');
-  const bare = path.join(dest, 'package/zerobias/data-explorer');
-  fs.mkdirSync(bare, { recursive: true });
-  fs.writeFileSync(path.join(bare, 'package.json'), '{"name":"data-explorer"}');
-  assert.equal(served(bare), 'data-explorer');
-  fs.writeFileSync(path.join(bare, 'package.json'), 'not json');
-  assert.equal(served(bare), 'data-explorer');
+  const deployed = spawnSync(process.execPath, [path.join(here, 'ci-published-apps.mjs'), '--branch', 'dev', '--app', 'acme/floor-tracker'],
+    { cwd: dest, encoding: 'utf8' });
+  assert.equal(deployed.status, 0, deployed.stderr);
+  assert.equal(deployed.stdout, 'floor-tracker\tpackage/acme\tacme-floor-tracker\n');
 });
 
 test('create-app writes --description into metadata/ABOUTME.md', () => {

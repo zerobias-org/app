@@ -21,7 +21,8 @@ of the ZeroBias platform without owning the auth or hosting infrastructure:
 - **Create custom UIs** without implementing authentication or hosting yourself.
 - **Leverage the ZeroBias client + SDKs** and community-generated module SDKs.
 - **Deploy automatically** — a PR merged to an environment branch publishes the
-  changed app to that environment. **One app per PR** — see [Deploy](#deploy).
+  changed app's package and then deploys the app to that environment. **One app
+  per PR** — see [Deploy](#deploy).
 - **Access platform capabilities** — connections, modules, schemas, queries, and
   more, through the client.
 
@@ -64,10 +65,9 @@ canonical set; the reference for new work is always `example-nextjs-v2`.)
 
 ### Why the depth and the org-slug matter
 
-The deploy detector (`.github/workflows/dispatch.yml`) matches changed files
-against `package/*/*/**` and derives the app from the **first three path
-segments** — `package/<org>/<app>` (`awk -F/ '{print $1"/"$2"/"$3}'`).
-Consequences:
+The publish and the deploy (`scripts/ci-published-apps.mjs`, `settings.gradle.kts`)
+find an app by the **first three path segments** of a changed file,
+`package/<org>/<app>`. Consequences:
 
 - The app must be **exactly two levels** under `package/`. Shallower or deeper
   nesting is not detected/deployed.
@@ -76,7 +76,7 @@ Consequences:
   segment is meant to be the **owning org slug**, not a repeated app name. Place
   it under the org that owns it, e.g. `package/raghu/auditcrowd/`.
 - The **URL path** is one namespace for every org's apps and the portal's own
-  paths, and it is one path segment. The detector takes it from the app's
+  paths, and it is one path segment. The deploy step takes it from the app's
   `package.json` (`zerobias.nav.baseHref`) and passes it to `deploy.yml` as
   `url-name`; without one it is the folder name, which is how the apps made by
   hand are served.
@@ -264,12 +264,18 @@ app's `package.json`:
   locally and committing the stamp keeps that to a check of seconds. A pull request into `dev` or `qa` is checked
   with that environment's loader. Apps that are not packages are left alone (`scripts/ci-gate-scope.mjs` names
   them for the shared workflow), and a pull request from a fork is not gated, as it gets no secrets.
-- **`publish.yml`** runs on a push to `dev`, `qa`, `uat` or `main`. For each changed app package it publishes the
-  platform package with that environment's dist-tag and announces the release, and the environment's platform loads
-  it. On `main` it also bumps the app's version, writes its `CHANGELOG.md` from the conventional commits, tags the
-  release (`<org>-<app>-v<version>`) and pushes that commit.
-- **`dispatch.yml` and `deploy.yml` are unchanged:** they build the app and put the bundle on the CDN. A push to an
-  environment branch therefore does both: the bundle is deployed and the platform package is published.
+- **`publish.yml`** runs on a push to `dev`, `qa`, `uat` or `main`, in two steps:
+  1. **Publish.** For each changed app package it publishes the platform package with that environment's dist-tag
+     and announces the release, and the environment's platform loads it. On `main` it also bumps the app's version,
+     writes its `CHANGELOG.md` from the conventional commits, tags the release (`<org>-<app>-v<version>`) and pushes
+     that commit.
+  2. **Deploy.** Only when every package published, it starts `deploy.yml` for each of those apps
+     (`scripts/ci-published-apps.mjs` lists them). `deploy.yml` builds the app and puts its bundle on the CDN.
+- **An app that is not a package is neither published nor deployed by a push.** That is every app without a
+  `build.gradle.kts`: the examples, and any app not yet made a package. Run **Deploy App** (`deploy.yml`) by hand
+  for one.
+- **A publish that fails stops the deploy:** a stale or missing `gate-stamp.json`, for one. Fix the publish and the
+  deploy follows.
 - Both new workflows call `zerobias-org/devops`'s reusable ones (`zbb-gate-reusable.yml`,
   `zbb-publish-reusable.yml`). Those use the org's `ZB_TOKEN` and `VAULT_ADDR` secrets, the `publishing-role` in
   Vault and the `github-actions-publishing-role` in AWS, which are not the roles `deploy.yml` uses. They also copy
@@ -283,6 +289,7 @@ app's `package.json`:
 | `zbb.yaml` | The repo's zbb stack: its lifecycle commands and the environment they need. |
 | `.npmrc` (root) | The npm config the CI workflows install zbb and the dataloader with. Each app keeps its own. |
 | `scripts/ci-gate-scope.mjs` | For `gate.yml`: which changed apps are packages. Its tests: `node --test scripts/ci-gate-scope.test.mjs`. |
+| `scripts/ci-published-apps.mjs` | For `publish.yml`: the apps to deploy once their packages are published. Its tests: `node --test scripts/ci-published-apps.test.mjs`. |
 | `settings.gradle.kts` | Finds the app packages: every `package/<org>/<app>/build.gradle.kts`. |
 | `build.gradle.kts` (root) | The app validator, the app's install, build and test tasks, and the platform package's staging. |
 | `package/<org>/<app>/build.gradle.kts` | Makes the app a Gradle project. |
@@ -342,27 +349,26 @@ Each app folder must have:
 
 ## Deploy
 
-> ## ⛔ ONE app per PR — deploys are single-app by design
+> ## ⛔ ONE app per PR
 >
-> **A PR (or promotion branch) must change exactly ONE
-> `package/<org>/<app>/` subtree. Do not put two apps in one PR — only one of
-> them will deploy.** This is intentional: essentially every change in this repo
-> is to a single app, and the pipeline is built for that. To ship two apps to
-> the same environment, open **two separate PRs** (one app subtree each) and
-> merge them one at a time. Same for env promotions (`uat → qa`, `uat → main`):
-> **one app per promotion branch.** Don't try to batch them.
+> **A PR (or promotion branch) should change exactly ONE
+> `package/<org>/<app>/` subtree.** Essentially every change in this repo is to
+> a single app. To ship two apps to the same environment, open **two separate
+> PRs** (one app subtree each) and merge them one at a time. Same for env
+> promotions (`uat → qa`, `uat → main`): **one app per promotion branch.**
 >
-> **Why only one deploys** (so nobody "fixes" the detector and assumes batching
-> is now safe): `tj-actions/changed-files` emits `all_modified_files` as a
-> **single space-separated line**, so `awk -F/` sees only the *first* file's path
-> and every changed app after the first is silently dropped. A two-app PR
-> deploys app #1 and says nothing about app #2 — no error, no warning.
+> **Why:** the deploy runs only when every app package in the push published.
+> With two apps in one push, a stale gate stamp or a failed publish of one holds
+> back the deploy of both.
 
-`.github/workflows/dispatch.yml` fires on push to `main` / `uat` / `qa` / `dev`,
-finds the changed `package/<org>/<app>/**` app, and dispatches `deploy.yml`,
-which resolves the env from the branch, pulls the bucket / account / CloudFront
-distribution from **Vault** (`operations-kv/data/github/zb-org/app/<env>`), then
-runs the `static-s3-app-release` action:
+An app is **published, then deployed**, and only an app that is a platform app
+package: one with a `build.gradle.kts` (see [zbb and Gradle](#zbb-and-gradle)).
+`.github/workflows/publish.yml` fires on push to `main` / `uat` / `qa` / `dev`.
+It first publishes the package of each changed app. Once that has succeeded it
+dispatches `deploy.yml` for each of those apps. `deploy.yml` resolves the env
+from the branch, pulls the bucket / account / CloudFront distribution from
+**Vault** (`operations-kv/data/github/zb-org/app/<env>`), then runs the
+`static-s3-app-release` action:
 
 ```
 setup-node (root .nvmrc)  ->  npm ci  ->  npm run build   [in package/<org>/<app>]
@@ -389,6 +395,11 @@ when debugging a failed deploy.
 The sync is `--delete` but scoped to the app's own `s3://<bucket>/<url-path>`
 prefix, so it can't disturb another app. Deploy is **build-from-source**: nothing
 about your local `dist/` is uploaded, and `dist/` stays gitignored.
+
+**An app that is not a package is not deployed by a push.** That is the examples,
+and any app not yet made a package. To deploy one, run the **Deploy App**
+workflow by hand on the environment's branch, with `app-name`, `app-path` and,
+when the app is not served under its folder's name, `url-name`.
 
 ### ⚠️ Deep links only work for apps that emit per-route HTML
 
@@ -433,7 +444,10 @@ For apps developed on a separate org fork that publish to the canonical
   `zerobias-org/app` environment branch**:
   - `… → zerobias-org/app:uat` publishes to `https://uat.zerobias.com/<app-name>`
   - `… → zerobias-org/app:main` publishes to `https://app.zerobias.com/<app-name>`
-- Merging the PR triggers the auto-deploy to that environment.
+- Merging the PR publishes the app's package and then deploys the app to that
+  environment. A PR from a fork is not gated by CI (it gets no secrets), so
+  commit a current `gate-stamp.json` yourself (`zbb gate`): without one the
+  publish fails after the merge, and the app is not deployed.
 
 ## Key integration patterns
 

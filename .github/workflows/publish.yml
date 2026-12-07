@@ -1,9 +1,10 @@
-name: Publish App Package
+name: Publish and Deploy App
 
-# Publishes the platform package of each changed app (its index.yml, nav/, metadata/ and tile icons) to
-# the registry, with the dist-tag of the branch's environment, and announces the release so that
-# environment's platform loads it. It publishes no bundle: dispatch.yml and deploy.yml put the built app on
-# the CDN, as before. Only an app with a build.gradle.kts is a package; the others are left alone.
+# On a push to an environment branch, for each app package the push changed: first publishes its platform
+# package (index.yml, nav/, metadata/ and tile icons) to the registry with that environment's dist-tag and
+# announces the release, so the environment's platform loads it; then deploys the app's bundle to the
+# environment's CDN (deploy.yml). An app without a build.gradle.kts is not a package: it is neither published
+# nor deployed here. deploy.yml can still be run by hand for one.
 on:
   push:
     branches: [main, qa, dev, uat]
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: 'App to publish, as <org>/<app> (e.g. zerobias/physical-viewer). Leave blank for all changed.'
+        description: 'App to publish and deploy, as <org>/<app> (e.g. zerobias/physical-viewer). Leave blank for all changed.'
         required: false
 
 permissions:
@@ -28,7 +29,38 @@ jobs:
       ghcr-namespace: zerobias-org
       dispatch-input-name: app
       dispatch-input-value: ${{ inputs.app }}
-      # This repo's environment branches are promoted by hand, one app per PR (AGENTS.md, "Deploy"), so
-      # the publish must not sync main down into them.
+      # This repo's environment branches are promoted by hand (AGENTS.md, "Deploy"), so the publish must not
+      # sync main down into them.
       skip-sync: true
     secrets: inherit
+
+  # Runs only when the publish succeeded, so an app whose package did not publish is not deployed. deploy.yml
+  # builds the app from source, syncs it to the environment's bucket and invalidates the CDN.
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Start Deploy App for each published app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+          APP: ${{ inputs.app }}
+        run: |
+          set -euo pipefail
+          node scripts/ci-published-apps.mjs --branch "$BRANCH" --before "$BEFORE" --app "$APP" > "$RUNNER_TEMP/apps.tsv"
+          if [ ! -s "$RUNNER_TEMP/apps.tsv" ]; then
+            echo "No app package was published: nothing to deploy."
+            exit 0
+          fi
+          while IFS=$'\t' read -r name path url; do
+            echo "Deploying $name (in $path), served at /$url"
+            gh workflow run deploy.yml --ref "$BRANCH" -f app-name="$name" -f app-path="$path" -f url-name="$url"
+          done < "$RUNNER_TEMP/apps.tsv"
