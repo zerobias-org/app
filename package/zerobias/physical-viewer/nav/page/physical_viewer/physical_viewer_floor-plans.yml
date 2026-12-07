@@ -8,7 +8,7 @@ label_key: physical_viewer_floor-plans
 name: Floor plans
 description: Physical Viewer Floor plans
 status: visible
-url: /physical-viewer
+url: /physical-viewer/floor-plans
 type: frame
 valid_org_types_self:
   - organization_type/any

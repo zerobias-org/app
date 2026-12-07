@@ -242,3 +242,49 @@ describe('PhysicalDataService — crosswalk', () => {
     expect((await physical.crosswalk('b1', control)).length).toBe(2);
   });
 });
+
+describe('PhysicalDataService — locating a plan by its object id', () => {
+  let service: PhysicalDataService;
+  let listBoundaries: ReturnType<typeof vi.fn>;
+  let rawQuery: ReturnType<typeof vi.fn>;
+  let plansByBoundary: Record<string, any[]>;
+
+  beforeEach(() => {
+    plansByBoundary = {
+      b1: [{ id: 'res/level-1', name: 'Level 1', metadata: { objectId: 'obj-1' } }],
+      b2: [{ id: 'res/level-1', name: 'Other building', metadata: { objectId: 'obj-2' } }],
+    };
+    listBoundaries = vi.fn().mockResolvedValue({ items: [{ id: 'b1', name: 'One' }, { id: 'b2', name: 'Two' }] });
+    rawQuery = vi.fn(async (boundaryId: string) => ({ data: { FloorPlan: plansByBoundary[boundaryId] ?? [] } }));
+    const client = {
+      toUUID: (id: string) => id,
+      graphqlClient: { getBoundaryApi: () => ({ boundaryExecuteRawQuery: rawQuery }) },
+      platformClient: { getBoundaryApi: () => ({ listBoundaries }) },
+    };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [
+      { provide: ZerobiasClientApiService, useValue: client },
+      { provide: ZerobiasClientOrgId, useValue: { getCurrentOrgId: () => 'org-1' } },
+    ] });
+    service = TestBed.inject(PhysicalDataService);
+  });
+
+  it('finds the plan and its boundary, even when another boundary has the same source id', async () => {
+    const plan = await service.locatePlan('obj-2');
+    expect(plan).toMatchObject({ id: 'res/level-1', objectId: 'obj-2', boundaryId: 'b2', boundaryName: 'Two' });
+  });
+
+  it("reuses the tiles page's list, and loads it again once when the plan is new", async () => {
+    await service.listBoundaryFloorPlans();
+    expect(await service.locatePlan('obj-1')).toMatchObject({ boundaryId: 'b1' });
+    expect(listBoundaries).toHaveBeenCalledTimes(1);
+
+    plansByBoundary['b1'].push({ id: 'res/level-2', name: 'Level 2', metadata: { objectId: 'obj-3' } });
+    expect(await service.locatePlan('obj-3')).toMatchObject({ boundaryId: 'b1', id: 'res/level-2' });
+    expect(listBoundaries).toHaveBeenCalledTimes(2);
+  });
+
+  it('is null for a plan no boundary has', async () => {
+    expect(await service.locatePlan('nope')).toBeNull();
+  });
+});

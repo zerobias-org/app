@@ -8,7 +8,7 @@ import type { ZbPortalNavItem } from '../frame/zb-portal-app-shell/zb-portal-app
 export const PORTAL_TEST_ENABLED = false;
 
 export const NAV_ITEMS: readonly ZbPortalNavItem[] = [
-  { label: 'Floor plans', path: '/', icon: 'architecture' },
+  { label: 'Floor plans', path: '/floor-plans', icon: 'architecture' },
   { label: 'Room capture', path: '/room-capture', icon: 'add_a_photo' },
   ...(PORTAL_TEST_ENABLED ? [{ label: 'Portal test', path: '/portal-test', icon: 'web_asset' }] : []),
 ];
