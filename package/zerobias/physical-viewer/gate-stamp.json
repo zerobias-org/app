@@ -1,7 +1,7 @@
 {
-  "version": "0.1.0-uat.0",
-  "branch": "feat/zbb-gradle",
-  "sourceHash": "b80f1a0daf5c7a12fddf3a53b81035d4a6aa3efe54c515fdacd947be20d31bda",
+  "version": "0.1.0-dev.0",
+  "branch": "dev",
+  "sourceHash": "873ad7055342b740ee9e4b1ce7cc1ff7e25f60383a4d63280e554a8ae9385448",
   "testHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "dataloaderEnv": "dev",
   "tasks": {
