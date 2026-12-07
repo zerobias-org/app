@@ -1,0 +1,10 @@
+id: 66de6212-24a6-44ec-bd6b-67d00b3cea4c
+name: "AuditGraph Status"
+description: "Live status of every boundary, node, connection and pipeline feeding your AuditGraphs, with every break traced to its root cause"
+publisher: zerobias
+keywords:
+  - auditgraph
+  - pipelines
+  - connections
+  - hub nodes
+  - root cause
