@@ -1,0 +1,48 @@
+name: Gate
+
+# Runs zbb gate in CI for the apps that are platform app packages (zerobias-org/devops
+# zbb-gate-reusable.yml). On a pull request that changes one, it gates the packages whose
+# gate-stamp.json is stale and pushes the refreshed stamp to the PR branch. Pull requests only: the
+# shared workflow's publish/<target>/<name> branches turn a package's lockfile into a shrinkwrap,
+# which an app's install does not expect.
+on:
+  pull_request:
+    paths: ['package/**', '.github/workflows/gate.yml']
+
+permissions:
+  contents: write
+  actions: write
+  id-token: write
+  pull-requests: read
+
+jobs:
+  # The shared workflow takes every file under package/ to belong to a package and fails on one that
+  # does not. Most apps here are not packages, so this job names their folders for it to leave alone,
+  # and skips it when the pull request changes no package at all.
+  scope:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      gated: ${{ steps.scope.outputs.gated }}
+      not-packages: ${{ steps.scope.outputs.not-packages }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Find the app packages this pull request changes
+        id: scope
+        env:
+          TARGET: ${{ github.base_ref }}
+        run: node scripts/ci-gate-scope.mjs "origin/$TARGET" >> "$GITHUB_OUTPUT"
+
+  gate:
+    needs: scope
+    if: needs.scope.outputs.gated == 'true'
+    uses: zerobias-org/devops/.github/workflows/zbb-gate-reusable.yml@main
+    with:
+      publish-input: app
+      non-package-paths: ${{ needs.scope.outputs.not-packages }}
+    secrets: inherit

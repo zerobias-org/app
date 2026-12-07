@@ -1,0 +1,86 @@
+{
+  "name": "@zerobias-org/app-zerobias-physical_viewer",
+  "version": "0.1.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "gen:nav": "zb-gen-nav",
+    "gen:nav:check": "zb-gen-nav --check"
+  },
+  "zerobias": {
+    "import-artifact": "app",
+    "dataloader-version": "1.0.0",
+    "package": "zerobias.physical_viewer.app",
+    "catalog-files": [
+      "public/images/nav/**"
+    ],
+    "nav": {
+      "key": "physical_viewer",
+      "name": "Physical Viewer",
+      "description": "Browse floor plans and explore them in 2D and 3D",
+      "appOrder": 11,
+      "tileForegroundColor": "#90a4ae",
+      "icons": {
+        "black": "public/images/nav/color/app_physical_viewer.svg",
+        "gray": "public/images/nav/color/app_physical_viewer.svg",
+        "color": "public/images/nav/color/app_physical_viewer.svg",
+        "white": "public/images/nav/white/app_physical_viewer.svg"
+      }
+    }
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "packageManager": "npm@10.9.4",
+  "dependencies": {
+    "@acrodata/code-editor": "^0.6.0",
+    "@angular/animations": "^21.1.0",
+    "@angular/cdk": "^21.1.0",
+    "@angular/common": "^21.1.0",
+    "@angular/compiler": "^21.1.0",
+    "@angular/core": "^21.1.0",
+    "@angular/forms": "^21.1.0",
+    "@angular/material": "^21.1.0",
+    "@angular/platform-browser": "^21.1.0",
+    "@angular/router": "^21.1.0",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@ngx-translate/core": "^15.0.0",
+    "@zerobias-com/dana-sdk": "^2.0.15",
+    "@zerobias-com/platform-sdk": "^2.0.36",
+    "@zerobias-com/portal-sdk": "^2.0.34",
+    "@zerobias-com/zerobias-angular-client": "^2.0.76",
+    "@zerobias-com/zerobias-client": "^2.0.49",
+    "@zerobias-org/ngx-library": "^0.2.42",
+    "@zerobias-org/types-core-js": "^2.0.4",
+    "@zerobias-org/util-connector": "^2.0.4",
+    "events": "^3.3.0",
+    "ngx-infinite-scroll": "^21.0.0",
+    "rxjs": "~7.8.0",
+    "three": "^0.170.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.1.4",
+    "@angular/cli": "^21.1.4",
+    "@angular/compiler-cli": "^21.1.0",
+    "@types/three": "^0.170.0",
+    "jsdom": "^27.1.0",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
+  },
+  "description": "Physical viewer: a boundary's floor plans and the physical objects on them, in 2D and 3D, from the boundary GraphQL."
+}

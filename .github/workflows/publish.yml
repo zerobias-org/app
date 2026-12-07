@@ -1,0 +1,34 @@
+name: Publish App Package
+
+# Publishes the platform package of each changed app (its index.yml, nav/, metadata/ and tile icons) to
+# the registry, with the dist-tag of the branch's environment, and announces the release so that
+# environment's platform loads it. It publishes no bundle: dispatch.yml and deploy.yml put the built app on
+# the CDN, as before. Only an app with a build.gradle.kts is a package; the others are left alone.
+on:
+  push:
+    branches: [main, qa, dev, uat]
+    paths:
+      - 'package/**'
+      - '.github/workflows/publish.yml'
+  workflow_dispatch:
+    inputs:
+      app:
+        description: 'App to publish, as <org>/<app> (e.g. zerobias/physical-viewer). Leave blank for all changed.'
+        required: false
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+jobs:
+  publish:
+    uses: zerobias-org/devops/.github/workflows/zbb-publish-reusable.yml@main
+    with:
+      ghcr-namespace: zerobias-org
+      dispatch-input-name: app
+      dispatch-input-value: ${{ inputs.app }}
+      # This repo's environment branches are promoted by hand, one app per PR (AGENTS.md, "Deploy"), so
+      # the publish must not sync main down into them.
+      skip-sync: true
+    secrets: inherit

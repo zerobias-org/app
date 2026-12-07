@@ -50,11 +50,15 @@ jobs:
 
             app_name=$(basename "$full_app_path")
             app_path=$(dirname "$full_app_path")
+            # Where the app is served: the URL path its package.json declares (zerobias.nav.baseHref), else its folder.
+            url_name=$(jq -r '.zerobias.nav.baseHref // empty' "$full_app_path/package.json" 2>/dev/null | sed 's#^/*##; s#/*$##' || true)
+            url_name=${url_name:-$app_name}
 
-            echo "🚀 Triggering deploy for $app_name (path: $app_path)"
+            echo "🚀 Triggering deploy for $app_name (path: $app_path, served at /$url_name)"
 
             gh workflow run deploy.yml \
               --ref "${{ github.ref_name }}" \
               -f app-name="$app_name" \
-              -f app-path="$app_path"
+              -f app-path="$app_path" \
+              -f url-name="$url_name"
           done < .changed_apps
