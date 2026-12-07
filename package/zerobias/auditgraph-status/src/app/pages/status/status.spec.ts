@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { ZbSessionService } from '../../frame/zb-session.service';
-import { MapPage } from './map';
+import { StatusPage } from './status';
 
 async function settle(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
   for (let i = 0; i < 4; i++) {
@@ -13,7 +13,7 @@ async function settle(fixture: { whenStable(): Promise<unknown>; detectChanges()
   }
 }
 
-describe('MapPage', () => {
+describe('StatusPage', () => {
   let performActionOnPipeline: ReturnType<typeof vi.fn>;
 
   async function render() {
@@ -34,7 +34,7 @@ describe('MapPage', () => {
     TestBed.configureTestingModule({
       providers: [provideNoopAnimations(), { provide: ZbSessionService, useValue: { api: signal(api), org: signal({ id: 'o1' }) } }],
     });
-    const fixture = TestBed.createComponent(MapPage);
+    const fixture = TestBed.createComponent(StatusPage);
     fixture.detectChanges();
     await settle(fixture);
     return { fixture, el: fixture.nativeElement as HTMLElement };
@@ -64,7 +64,7 @@ describe('MapPage', () => {
 
   it('narrows the map to the chains that match the search', async () => {
     const { fixture, el } = await render();
-    const input = q(el, 'map-search') as HTMLInputElement;
+    const input = q(el, 'status-search') as HTMLInputElement;
     input.value = 'nothing-matches';
     input.dispatchEvent(new Event('input'));
     await settle(fixture);

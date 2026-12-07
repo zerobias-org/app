@@ -21,7 +21,7 @@ describe('NAV_ITEMS', () => {
 describe('routes', () => {
   it('opens on the map', () => {
     const root = routes.find((r) => r.path === '' && r.redirectTo);
-    expect(root).toMatchObject({ path: '', redirectTo: 'map', pathMatch: 'full' });
+    expect(root).toMatchObject({ path: '', redirectTo: 'status', pathMatch: 'full' });
   });
 
   it('sends unknown paths to the root', () => {

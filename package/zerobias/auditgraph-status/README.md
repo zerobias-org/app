@@ -6,7 +6,7 @@ for developers.
 
 ## The chart
 
-One page, `/map` (`pages/map/map.ts`), with five linked columns in the order evidence flows:
+One page, `/status` (`pages/status/status.ts`), with five linked columns in the order evidence flows:
 
 **Boundary → Node → Connection → Pipeline → AuditGraph**
 

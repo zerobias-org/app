@@ -4,11 +4,11 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   // Your pages. `node scripts/add-page.mjs` adds each one above the marker; keep the marker.
   {
-    path: 'map',
-    loadComponent: () => import('./pages/map/map').then((m) => m.MapPage),
-    title: 'Map · AuditGraph Status',
+    path: 'status',
+    loadComponent: () => import('./pages/status/status').then((m) => m.StatusPage),
+    title: 'Status · AuditGraph Status',
   },
   // zb:routes
-  { path: '', redirectTo: 'map', pathMatch: 'full' },
+  { path: '', redirectTo: 'status', pathMatch: 'full' },
   { path: '**', redirectTo: '' },
 ];

@@ -30,34 +30,34 @@ interface ColumnView { kind: Kind; label: string; icon: string; items: MapItem[]
  * root causes by how many pipelines each one takes down.
  */
 @Component({
-  selector: 'app-map',
+  selector: 'app-status',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, MatButtonModule, MatIconModule, MatTooltipModule, ZbEmptyStateContainerComponent],
   template: `
     <header class="head">
       <div class="titles">
         <h1 class="title">AuditGraph status</h1>
-        <span class="live" [class.on]="autoRefresh()" data-testid="map-updated">
+        <span class="live" [class.on]="autoRefresh()" data-testid="status-updated">
           <span class="dot"></span>
           @if (loadedAt(); as at) { {{ autoRefresh() ? 'Live' : 'Paused' }} · updated {{ at | date: 'shortTime' }} } @else { Loading… }
         </span>
       </div>
       <div class="tools">
         <label class="search"><mat-icon>search</mat-icon>
-          <input placeholder="Find a node, connection, pipeline…" [value]="query()" (input)="onQuery($event)" data-testid="map-search" />
+          <input placeholder="Find a node, connection, pipeline…" [value]="query()" (input)="onQuery($event)" data-testid="status-search" />
         </label>
         <button type="button" class="toggle" [class.on]="problemsOnly()" (click)="problemsOnly.set(!problemsOnly())"
                 [attr.aria-pressed]="problemsOnly()" data-testid="toggle-problems"><mat-icon>report</mat-icon>Problems only</button>
         <button type="button" class="toggle" [class.on]="autoRefresh()" (click)="autoRefresh.set(!autoRefresh())"
                 [attr.aria-pressed]="autoRefresh()" matTooltip="Refresh every minute"><mat-icon>autorenew</mat-icon>Live</button>
-        <button mat-stroked-button (click)="load()" [disabled]="loading()" data-testid="map-refresh"><mat-icon>refresh</mat-icon>Refresh</button>
+        <button mat-stroked-button (click)="load()" [disabled]="loading()" data-testid="status-refresh"><mat-icon>refresh</mat-icon>Refresh</button>
       </div>
     </header>
 
-    @if (error(); as e) { <section class="load-error" data-testid="map-error">{{ e }}</section> }
+    @if (error(); as e) { <section class="load-error" data-testid="status-error">{{ e }}</section> }
 
     @if (map(); as m) {
-      <section class="stats" data-testid="map-stats">
+      <section class="stats" data-testid="status-stats">
         <span class="sub">Pipelines</span>
         @for (h of healthOrder; track h) {
           <span class="stat" [class]="'stat ' + h" [attr.data-testid]="'stat-' + h"><b>{{ m.counts[h] }}</b> {{ healthLabels[h] }}</span>
@@ -89,7 +89,7 @@ interface ColumnView { kind: Kind; label: string; icon: string; items: MapItem[]
           </div>
         </div>
 
-        <aside class="panel" data-testid="map-panel">
+        <aside class="panel" data-testid="status-panel">
           @if (selected(); as s) {
             <header class="panel-head">
               <span class="badge" [class]="'badge ' + s.health"><mat-icon>{{ kindIcons[s.kind] }}</mat-icon></span>
@@ -289,7 +289,7 @@ interface ColumnView { kind: Kind; label: string; icon: string; items: MapItem[]
     .swatch.blocked { border-left: 4px dashed var(--down); }
   `,
 })
-export class MapPage {
+export class StatusPage {
   private readonly session = inject(ZbSessionService);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly canvas = viewChild<ElementRef<HTMLElement>>('canvas');

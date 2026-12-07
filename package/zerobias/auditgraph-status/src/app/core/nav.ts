@@ -11,6 +11,6 @@ import type { ZbPortalNavItem } from '../frame/zb-portal-app-shell/zb-portal-app
  */
 export const NAV_ITEMS: readonly ZbPortalNavItem[] = [
   // Your pages. `node scripts/add-page.mjs` adds each one above the marker; keep the marker.
-  { label: 'Map', path: '/map', icon: 'hub' },
+  { label: 'Status', path: '/status', icon: 'hub' },
   // zb:nav
 ];

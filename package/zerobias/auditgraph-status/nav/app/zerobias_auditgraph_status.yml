@@ -26,6 +26,6 @@ min_contract_level_self: contract_level/not_applicable
 valid_org_types_visiting:
   - organization_type/none
 direct_pages:
-  - page/zerobias_auditgraph_status_map
+  - page/zerobias_auditgraph_status_status
 show_main_app: true
 expand_resources: true
