@@ -121,7 +121,7 @@ function readJson(file) {
 
 /**
  * The URL path an app is served under, which is its name: the one its package.json declares
- * (`zerobias.nav.baseHref`), else its folder. The deploy (.github/workflows/dispatch.yml) reads it the same way.
+ * (`zerobias.nav.baseHref`), else its folder. The deploy (scripts/ci-published-apps.mjs) reads it the same way.
  */
 function urlName(pkg, folder) {
   return String(pkg?.zerobias?.nav?.baseHref ?? '').split('/').filter(Boolean).join('/') || folder;

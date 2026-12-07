@@ -315,9 +315,10 @@ below: see *zbb and Gradle* in `AGENTS.md`.
    - Validates build configuration
    - May request changes
 
-5. Merge triggers deployment:
-   - Auto-deploys to: `https://dev.zerobias.com/my-app-name`
-   - Available immediately after merge
+5. Merge publishes the app's package, then deploys the app:
+   - Deployed to: `https://dev.zerobias.com/my-app-name`
+   - Only for an app that is a package (it has a `build.gradle.kts`, as `create-app` writes): see *zbb and Gradle*
+     in `AGENTS.md`
 
 ### QA Deployment:
 
