@@ -14,11 +14,19 @@ import {
   ZbResourceStatusComponent,
   type ZbRemoteTableConfig,
 } from '@zerobias-org/ngx-library';
-import { SsOptions, type PipelineJobAttemptGroup } from '@zerobias-com/platform-sdk';
+import type { PipelineJobAttemptGroup, SsOptions } from '@zerobias-com/platform-sdk';
 
 import { ZbSessionService } from '../../frame/zb-session.service';
 import { errorText, HEALTH_LABELS, toDate, toRow, type PipelineHealth, type PipelineRow } from '../../core/pipelines';
 import { RelativeTimePipe } from '../../core/relative-time.pipe';
+
+/**
+ * Body for "run once". Built as plain JSON on purpose: importing the SsOptions class from a lazy page makes
+ * esbuild emit it after platform-sdk's model index, whose enum map reads SsOptions.ActionEnum while the
+ * chunk loads, so the whole app fails with "Cannot read properties of undefined (reading 'ActionEnum')".
+ * The wire body is the same: EnumValue serializes to its value.
+ */
+const RUN_ONCE = { action: 'runOnce' } as unknown as SsOptions;
 
 /** One run (an attempt group: the first try and its retries) as the panel shows it. */
 interface RunRow {
@@ -305,7 +313,7 @@ export class PipelinesPage extends ZbRemoteTableContainerComponent {
     this.running.set(true);
     this.runMessage.set(null);
     try {
-      await api.platformClient.getPipelineApi().performActionOnPipeline(api.toUUID(p.id), new SsOptions(SsOptions.ActionEnum.RunOnce));
+      await api.platformClient.getPipelineApi().performActionOnPipeline(api.toUUID(p.id), RUN_ONCE);
       this.runMessage.set({ text: 'Run started. It shows under Recent runs once the collector picks it up.', bad: false });
       setTimeout(() => void this.loadRuns(p.id), 3000);
     } catch (err) {

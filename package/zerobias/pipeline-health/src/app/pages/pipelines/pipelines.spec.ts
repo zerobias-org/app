@@ -76,7 +76,7 @@ describe('PipelinesPage', () => {
 
     q(el, 'btn-run-now')!.click();
     await settle(fixture);
-    expect(api['performActionOnPipeline']).toHaveBeenCalledWith('p9', expect.objectContaining({ action: expect.anything() }));
+    expect(api['performActionOnPipeline']).toHaveBeenCalledWith('p9', { action: 'runOnce' });
     expect(q(el, 'run-message')?.textContent).toContain('Run started');
   });
 });

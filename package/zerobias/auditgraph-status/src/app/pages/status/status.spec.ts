@@ -59,7 +59,7 @@ describe('StatusPage', () => {
     expect(q(el, 'panel-reason')?.textContent).toContain('Office node');
     q(el, 'btn-run-now')!.click();
     await settle(fixture);
-    expect(performActionOnPipeline).toHaveBeenCalledWith('p1', expect.objectContaining({ action: expect.anything() }));
+    expect(performActionOnPipeline).toHaveBeenCalledWith('p1', { action: 'runOnce' });
   });
 
   it('narrows the map to the chains that match the search', async () => {

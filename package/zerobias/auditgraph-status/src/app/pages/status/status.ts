@@ -7,12 +7,20 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ZbEmptyStateContainerComponent } from '@zerobias-org/ngx-library';
-import { SsOptions } from '@zerobias-com/platform-sdk';
+import type { SsOptions } from '@zerobias-com/platform-sdk';
 
 import { ZbSessionService } from '../../frame/zb-session.service';
 import {
   buildMap, downstream, KINDS, loadRaw, upstream, type CollectionMap, type Health, type Kind, type MapItem, type RootCause,
 } from '../../core/collection';
+
+/**
+ * Body for "run once". Built as plain JSON on purpose: importing the SsOptions class from a lazy page makes
+ * esbuild emit it after platform-sdk's model index, whose enum map reads SsOptions.ActionEnum while the
+ * chunk loads, so the whole app fails with "Cannot read properties of undefined (reading 'ActionEnum')".
+ * The wire body is the same: EnumValue serializes to its value.
+ */
+const RUN_ONCE = { action: 'runOnce' } as unknown as SsOptions;
 
 const REFRESH_MS = 60_000;
 const KIND_LABELS: Record<Kind, string> = { boundary: 'Boundaries', node: 'Nodes', connection: 'Connections', pipeline: 'Pipelines', auditgraph: 'AuditGraph' };
@@ -442,7 +450,7 @@ export class StatusPage {
     this.running.set(true);
     this.runMessage.set(null);
     try {
-      await api.platformClient.getPipelineApi().performActionOnPipeline(api.toUUID(item.id), new SsOptions(SsOptions.ActionEnum.RunOnce));
+      await api.platformClient.getPipelineApi().performActionOnPipeline(api.toUUID(item.id), RUN_ONCE);
       this.runMessage.set({ text: 'Run started.', bad: false });
     } catch (err) {
       console.error('Run now failed', err);
