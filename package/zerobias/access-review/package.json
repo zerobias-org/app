@@ -22,7 +22,7 @@
       "name": "Access Review",
       "description": "Review who has access to your org: members, groups and roles, with reviewed and flagged marks and a CSV export as evidence",
       "appOrder": 13,
-      "tileForegroundColor": "#7e57c2",
+      "tileForegroundColor": "#b39ddb",
       "icons": {
         "black": "public/images/nav/color/app_zerobias_access_review.svg",
         "gray": "public/images/nav/color/app_zerobias_access_review.svg",

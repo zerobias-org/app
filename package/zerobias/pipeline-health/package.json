@@ -22,7 +22,7 @@
       "name": "Pipeline Health",
       "description": "Every pipeline in your org with its last run, status and failures, and Run now",
       "appOrder": 13,
-      "tileForegroundColor": "#2e7d32",
+      "tileForegroundColor": "#81c784",
       "icons": {
         "black": "public/images/nav/color/app_zerobias_pipeline_health.svg",
         "gray": "public/images/nav/color/app_zerobias_pipeline_health.svg",

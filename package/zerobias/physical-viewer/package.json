@@ -22,7 +22,7 @@
       "name": "Physical Viewer",
       "description": "Browse floor plans and explore them in 2D and 3D",
       "appOrder": 11,
-      "tileForegroundColor": "#90a4ae",
+      "tileForegroundColor": "#ffb74d",
       "icons": {
         "black": "public/images/nav/color/app_physical_viewer.svg",
         "gray": "public/images/nav/color/app_physical_viewer.svg",
