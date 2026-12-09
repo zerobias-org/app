@@ -22,7 +22,7 @@
       "name": "AuditGraph Status",
       "description": "Live status of every boundary, node, connection and pipeline feeding your AuditGraphs, with every break traced to its root cause",
       "appOrder": 14,
-      "tileForegroundColor": "#00acc1",
+      "tileForegroundColor": "#4dd0e1",
       "icons": {
         "black": "public/images/nav/color/app_zerobias_auditgraph_status.svg",
         "gray": "public/images/nav/color/app_zerobias_auditgraph_status.svg",

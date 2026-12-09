@@ -10,7 +10,7 @@ app_menu_icon_url_string_black: public/images/nav/color/app_zerobias_access_revi
 app_tile_image_url_string_gray: public/images/nav/color/app_zerobias_access_review.svg
 app_tile_image_url_string_color: public/images/nav/color/app_zerobias_access_review.svg
 app_tile_image_url_string_white: public/images/nav/white/app_zerobias_access_review.svg
-app_tile_image_foreground_color_code: "#7e57c2"
+app_tile_image_foreground_color_code: "#b39ddb"
 app_tile_image_background_color_code: "#233747"
 app_tile_description: "Review who has access to your org: members, groups and roles, with reviewed and flagged marks and a CSV export as evidence"
 app_version: v1.7
