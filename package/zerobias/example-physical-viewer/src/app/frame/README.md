@@ -26,6 +26,7 @@ Rules:
 | `zb-client.service.ts` (`ZbClientService`), `zb-session.service.ts` (`ZbSessionService`) | The client `init()` (SSO when deployed, the dev proxy's API key locally; the client starts in the user's saved default org), and `user` / `org` / `api` signals for the frame. Switching org restarts the app at its entry URL, so nothing loaded for the old org survives. |
 | `zb-portal-app-shell/` (`<zb-portal-app-shell>`) | **Standalone:** the portal-styled toolbar (icon, "ZeroBias", the app's title, the account menu, a `[zbShellActions]` slot for extra buttons), the 4px accent bar, and a side rail of `navItems`. **In the portal's iframe:** no toolbar and no rail, because the portal supplies its own; the content fills the frame. It starts the client's `NavigationService`, which keeps the route and the portal URL in step over the `app_ready` / `app_nav` messages, so deep links live in the portal URL and the CDN only ever serves the app's entry URL. |
 | `zb-user-menu/`, `zb-org-switcher/` | The account menu: org switcher, theme toggle, Create API key (an app dialog), Sign out, and the app version (from `ZbAppConfig.version`). Built into the shell. |
+| `zb-portal-test-harness/` (`<zb-portal-test-harness>`) | Dev only: a stand-in portal. It iframes the app at its entry URL, plays the portal's side of `app_ready` / `app_nav`, logs every message both ways, and keeps the app's route in its own `?app=` so a refresh tests a deep link. It does **not** prove the real portal routes to the app; that depends on the portal knowing the app (nav / route map). |
 
 Usage:
 

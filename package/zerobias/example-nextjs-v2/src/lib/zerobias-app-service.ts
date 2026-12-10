@@ -34,6 +34,7 @@ export class ZerobiasAppService {
       socketUrlPath: env.isLocalDev ? "" : "/session",
       isLocalDev: env.isLocalDev,
       localPortalOrigin: env.localPortalOrigin,
+      portalOrigin: env.portalOrigin,
     };
 
     const orgId = new ZerobiasClientOrgId();

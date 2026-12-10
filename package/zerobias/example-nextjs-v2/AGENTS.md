@@ -3,8 +3,7 @@
 Canonical, copy-pasteable example of building a custom app on the **ZeroBias
 platform** using the **v2 client + SDKs**. This app is the reference a 3rd-party
 developer (e.g. Joe Llamas building AuditCrowd) reads to learn the correct
-patterns. Treat every pattern here as the intended "right way" — unlike the
-older `example-nextjs`, which predates v2 and carries anti-patterns.
+patterns. Treat every pattern here as the intended "right way".
 
 ## What this app is
 
@@ -71,7 +70,7 @@ Read the doc for the feature you're touching before changing it:
 
 ```bash
 export ZB_TOKEN='<platform api key>'      # for npm auth
-cp .env.example .env.development          # set NEXT_PUBLIC_API_KEY inside
+export API_KEY='<your CI api key>'        # .env.development (committed) reads it; /api -> ci.zerobias.com
 npm install
 npm run dev                               # http://localhost:3000
 ```

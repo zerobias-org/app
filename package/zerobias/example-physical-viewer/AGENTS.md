@@ -47,7 +47,9 @@ src/
    metadata { objectId versionId } }` in parallel (a boundary with no FloorPlan class errors → none). Each tile's
    drawing then resolves on its own (step 4). `ClassApi.getClassObjects('FloorPlan')` would be one org-wide call but
    500s on CI (a GROUP BY bug) as of 2026-10-16.
-2. **Open a plan** — `/boundaries/<boundaryId>/plan?id=<plan source id>`.
+2. **Open a plan** — `/floor-plans/<planId>`, the plan's AuditGraph object id. The page finds the plan's boundary and
+   source id with `PhysicalDataService.locatePlan` (from the tiles' list when it has it). The old
+   `/boundaries/<boundaryId>/plan?id=…&object=…` URL redirects there.
 3. **The plan** — boundary GraphQL `PhysicalLevel($planSourceId)`: the plan, its spaces and everything placed in them
    (`contains`, five levels deep), with placement / plan-position / door-side link documents.
 4. **The drawing** — GraphQL's `FloorPlan` has no `file` field: read the plan's object data

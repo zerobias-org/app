@@ -97,7 +97,7 @@ const TASK_PREVIEW = 10;
     }
   `,
   styles: `
-    :host { display: block; }
+    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
     .back {
       display: inline-flex; align-items: center; gap: 4px;
       color: var(--zb-secondary-text); text-decoration: none;

@@ -39,8 +39,10 @@ what's available: [docs/using-ngx-library.md](./docs/using-ngx-library.md) +
 ## Stack
 
 - Angular 21 (standalone, zoneless), TypeScript strict, Vitest.
-- `@zerobias-org/ngx-library@0.2.42` — ZeroBias Angular components + M3 theme. Consuming it:
+- `@zerobias-org/ngx-library` — ZeroBias Angular components + M3 theme. Consuming it:
   [docs/using-ngx-library.md](./docs/using-ngx-library.md).
+- `@zerobias-com/zerobias-angular-client` — the Angular client services (session, org, navigation) the
+  app frame is built on; it also ships `zb-gen-nav` (`npm run gen:nav`).
 - v2 SDKs: `zerobias-client`, `dana-sdk`, `portal-sdk`, `platform-sdk`, `types-core-js`.
 
 ## Structure
@@ -48,10 +50,16 @@ what's available: [docs/using-ngx-library.md](./docs/using-ngx-library.md) +
 ```
 src/
   app/
-    core/                 zerobias-app.service.ts (client bootstrap), session.service.ts (signals)
-    app.config.ts         providers: APP_INITIALIZER (client init), router, http, provideZbDefaults
-    app.routes.ts         lazy feature routes
-    app.ts / app.html     app shell (sidenav rail + toolbar)
+    frame/                the app frame, same as templates/angular-app (see frame/README.md):
+                          provideZbApp() (client + session bootstrap, ngx-library providers),
+                          ZbSessionService (user/org/api signals), <zb-portal-app-shell>
+                          (toolbar, account menu, rail; portal route sync), dev test harness
+    core/nav.ts           NAV_ITEMS (ZbPortalNavItem[]) — the rail and the portal nav (zb-gen-nav)
+    pages/                the demos (products, pkv, projects, boards, tasks, module)
+    shared/               code-reveal, drawer, markdown, detail-resource
+    app.config.ts         provideRouter(routes), ...provideZbApp(environment), provideMarkdown(...)
+    app.routes.ts         lazy feature routes, then the `**` redirect
+    app.ts / app.html     <zb-portal-app-shell> around <router-outlet />
   environments/           environment.ts (prod) + environment.development.ts (fileReplacements)
   styles.scss             ngx-library M3 theme
 proxy.conf.js             local-dev /api proxy + API-key injection
@@ -59,9 +67,12 @@ proxy.conf.js             local-dev /api proxy + API-key injection
 
 ## Client bootstrap & auth
 
-`ZerobiasAppService` builds `ZerobiasClientApi/App` once and `init()`s it; `app.config.ts` runs that
-in an `APP_INITIALIZER`, then `SessionService.connect()` wires the `user`/`org`/`api` signals from
-the client's RxJS streams. Deployed: platform SSO (session cookie); the client redirects on no
+`provideZbApp(environment)` (frame/zb-client.ts) provides the Angular client and, in an app
+initializer, runs `ZbClientService.init()` then `ZbSessionService.connect()`, which wires the
+`user`/`org`/`api` signals from the client's RxJS streams. Pages inject `ZbSessionService` and call
+the SDKs through `api()`. Switching org (account menu) restarts the app at its entry URL, so pages
+never have to react to an in-place org change. In the portal's iframe the shell hides its own
+chrome and `NavigationService` keeps the route in step with the portal URL. Deployed: platform SSO (session cookie); the client redirects on no
 session. Local dev (`ng serve`): `proxy.conf.js` forwards `/api` to ci and injects
 `Authorization: APIKey <API_KEY>` (never bundled), and the session WebSocket is disabled
 (`socketUrlPath` empty) to avoid reconnect spam.
@@ -71,7 +82,8 @@ session. Local dev (`ng serve`): `proxy.conf.js` forwards `/api` to ci and injec
 - **Build:** `npm run build` → static bundle **flat in `dist/`** (`outputPath.browser: ""`),
   `baseHref: /example-angular-v2/`. That's what CI syncs to `s3://app-<env>-zerobias.com/example-angular-v2/`.
   One build promoted across uat/qa/prod (host resolved at runtime).
-- **Local dev:** `export API_KEY='<zerobias api key>'` then `npm start` → http://localhost:4200/example-angular-v2/.
+- **Local dev:** `export API_KEY='<CI zerobias api key>'` then `npm start` → http://localhost:4200/example-angular-v2/
+  (`proxy.conf.js` targets https://ci.zerobias.com).
 - Node **22** (`.nvmrc`); `.npmrc` resolves `@zerobias-*` from `pkg.zerobias.org` via `ZB_TOKEN`.
 
 ## Angular docs (local, version-pinned)

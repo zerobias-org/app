@@ -13,10 +13,11 @@ import {
 } from '@zerobias-org/ngx-library';
 import { SearchProjectBody, type ProjectExtended } from '@zerobias-com/portal-sdk';
 
-import { SessionService } from '../../core/session.service';
+import { ZbSessionService } from '../../frame/zb-session.service';
 import { Drawer } from '../../shared/drawer/drawer';
 import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-options';
 import { CreateProjectForm } from './create-project-form';
+import { ProjectTypeLabelPipe } from './project-type';
 
 /**
  * Projects — the second `zb-remote-table` read demo (twin of the React app's Projects
@@ -41,6 +42,7 @@ import { CreateProjectForm } from './create-project-form';
     ZbResourceStatusComponent,
     Drawer,
     CreateProjectForm,
+    ProjectTypeLabelPipe,
   ],
   providers: [ZbRemoteTableService],
   template: `
@@ -84,7 +86,7 @@ import { CreateProjectForm } from './create-project-form';
       <ng-container matColumnDef="type">
         <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['type'] }}</th>
         <td mat-cell *matCellDef="let p">
-          <span class="zb-chip square generic">{{ p.projectType?.name ?? p.type }}</span>
+          <span class="zb-chip square generic">{{ (p.projectType | projectTypeLabel) || p.type }}</span>
         </td>
       </ng-container>
 
@@ -125,7 +127,7 @@ import { CreateProjectForm } from './create-project-form';
     </div>
   `,
   styles: `
-    :host { display: block; }
+    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
     .intro-head { display: flex; align-items: center; justify-content: space-between; gap: var(--zb-spacing-md); }
     .intro h1 { margin: 0 0 var(--zb-spacing-xs); }
     .lead { color: var(--zb-secondary-text); margin: 0 0 var(--zb-spacing-md); }
@@ -148,7 +150,7 @@ import { CreateProjectForm } from './create-project-form';
   `,
 })
 export class Projects extends ZbRemoteTableContainerComponent {
-  private readonly session = inject(SessionService);
+  private readonly session = inject(ZbSessionService);
 
   /** Create-project drawer (code-reveal write demo). */
   protected readonly createOpen = signal(false);

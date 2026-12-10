@@ -209,6 +209,8 @@ export class PhysicalDataService {
   private readonly nav = inject(NavigationService);
   /** The org the client sends as `dana-org-id`: the drawing URL carries it too. */
   private readonly orgId = inject(ZerobiasClientOrgId);
+  /** The last list of every boundary's floor plans (see locatePlan). */
+  private boundaryPlans: Promise<PhysicalBoundaryPlans[]> | null = null;
   private readonly kindCache = new Map<string, Promise<PhysicalKind | null>>();
   private readonly drawingCache = new Map<string, Promise<string | null>>();
   /** Catalog queries that failed by id this session (not published yet): they go straight to their template. */
@@ -222,7 +224,30 @@ export class PhysicalDataService {
    * (`ClassApi.getClassObjects('FloorPlan')` would be one call for the plans, but it 500s on CI — a GROUP BY bug — as of
    * 2026-10-16 — and it wouldn't list the boundaries without plans.)
    */
-  async listBoundaryFloorPlans(): Promise<PhysicalBoundaryPlans[]> {
+  listBoundaryFloorPlans(): Promise<PhysicalBoundaryPlans[]> {
+    this.boundaryPlans = this.loadBoundaryFloorPlans();
+    this.boundaryPlans.catch(() => (this.boundaryPlans = null));
+    return this.boundaryPlans;
+  }
+
+  /**
+   * The floor plan with this AuditGraph object id, with its boundary, or null when no boundary has it. A plan URL
+   * carries only the plan, so this is how its page finds the boundary. It reads the last list of plans (the tiles
+   * page's, when the plan was opened from there) and loads the list again once when the plan isn't in it.
+   */
+  async locatePlan(objectId: string): Promise<PhysicalPlanTile | null> {
+    const find = (boundaries: PhysicalBoundaryPlans[]) =>
+      boundaries.flatMap((b) => b.plans).find((plan) => plan.objectId === objectId) ?? null;
+    if (this.boundaryPlans) {
+      const cached = find(await this.boundaryPlans.catch(() => []));
+      if (cached) {
+        return cached;
+      }
+    }
+    return find(await this.listBoundaryFloorPlans());
+  }
+
+  private async loadBoundaryFloorPlans(): Promise<PhysicalBoundaryPlans[]> {
     const boundaries: { id: string; name: string }[] = [];
     for (let page = 1; ; page++) {
       const result: any = await this.api().platformClient.getBoundaryApi().listBoundaries(page, 100);

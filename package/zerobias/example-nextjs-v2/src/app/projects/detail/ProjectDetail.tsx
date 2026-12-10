@@ -13,6 +13,7 @@ import type {
 import type { UUID } from "@zerobias-org/types-core-js";
 import { useSession } from "@/context/session-context";
 import { toUserMessage } from "@/lib/errors";
+import { projectTypeLabel } from "@/lib/project-type";
 import { Spinner } from "@/components/Spinner";
 import { MarkdownViewer } from "@/components/MarkdownViewer";
 import { CreateProjectDrawer } from "@/components/CreateProjectDrawer";
@@ -168,7 +169,7 @@ export function ProjectDetail() {
       <dl className="project-detail-meta">
         <div>
           <dt>Type</dt>
-          <dd>{project.projectType?.name ?? project.type}</dd>
+          <dd>{projectTypeLabel(project.projectType) || "—"}</dd>
         </div>
         <div>
           <dt>Visibility</dt>
@@ -313,8 +314,8 @@ function TreeNode({
             {node.name}
           </Link>
         )}
-        {node.projectType?.name && (
-          <span className="project-tree-type">{node.projectType.name}</span>
+        {node.projectType && (
+          <span className="project-tree-type">{projectTypeLabel(node.projectType)}</span>
         )}
         {typeof node.memberCount === "number" && (
           <span className="project-tree-count">{node.memberCount} members</span>

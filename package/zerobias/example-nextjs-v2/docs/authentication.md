@@ -30,13 +30,18 @@ carries that cookie. Session expiry is handled the same way (standalone → a
 ## Local dev
 
 A browser on `localhost` can't share the platform's session cookie, so local dev
-authenticates with an API key instead. In `.env.development`:
+authenticates with an API key instead. `.env.development` is committed with no secrets in it; the key comes from your
+shell:
 
 ```
 NEXT_PUBLIC_IS_LOCAL_DEV=true
-NEXT_PUBLIC_API_KEY=<api key from the platform env you point at>
-NEXT_PUBLIC_DEV_API_ORIGIN=https://app.zerobias.com
+NEXT_PUBLIC_API_KEY=$API_KEY                     # export API_KEY='<your CI api key>' before npm run dev
+NEXT_PUBLIC_DEV_API_ORIGIN=https://ci.zerobias.com
+NEXT_PUBLIC_PORTAL_ORIGIN=https://ci.zerobias.com
+NEXT_PUBLIC_LOCAL_PORTAL_ORIGIN=http://localhost:3000
 ```
+
+To work against another platform, point both origins at it and export a key from that platform.
 
 `next dev` proxies `/api/*` to `NEXT_PUBLIC_DEV_API_ORIGIN` (see `next.config.ts`),
 and the app service attaches the API key via a request interceptor

@@ -82,6 +82,41 @@
   }
 }
 
+.zb-shell-rail-empty {
+  gap: var(--zb-spacing-xs);
+  padding: var(--zb-spacing-md);
+  text-align: center;
+
+  .zb-shell-rail-empty-icon {
+    color: var(--zb-secondary-text);
+  }
+
+  .zb-shell-rail-empty-title {
+    font-size: var(--zb-font-size-sm);
+    font-weight: 600;
+    color: var(--zb-text);
+  }
+
+  .zb-shell-rail-empty-text {
+    font-size: 12px;
+    color: var(--zb-secondary-text);
+  }
+
+  .zb-shell-rail-empty-steps {
+    margin: 0;
+    padding-left: var(--zb-spacing-md);
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--zb-secondary-text);
+  }
+
+  code {
+    font-size: 11px;
+    color: var(--zb-text);
+  }
+}
+
 .zb-shell-rail-link {
   display: flex;
   align-items: center;
@@ -110,9 +145,9 @@
 }
 
 .zb-shell-content {
-  // A column so a full-height page (e.g. a viewer) can flex into the space left after the padding.
+  // A column so a full-height page (e.g. a viewer) can flex into it. No padding here: it would push the content's
+  // scrollbar off the right edge. Each page pads its own content, inside whatever scrolls.
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: var(--zb-spacing-md);
 }

@@ -14,6 +14,11 @@ export const environment = {
   isLocalDev: false,
   /** Only used by the client for local-dev iframe/postMessage targeting. */
   localPortalOrigin: '',
+  /**
+   * The portal, where links out of the app (other apps, resources) open when it runs standalone. Empty: this page's
+   * origin (the app is served beside the portal). Read by the client's NavigationService.
+   */
+  portalOrigin: '',
   /** Shown in the user menu; the source of truth is package.json. */
   version,
 };

@@ -7,10 +7,10 @@
 /out
 next-env.d.ts
 
-# env — commit .env.example and .env.production (no secrets); never commit local envs
+# env — .env.development and .env.production are committed (no secrets: the dev API key comes from $API_KEY);
+# never commit local overrides
 .env
 .env.local
-.env.development
 .env*.local
 
 # Claude Code local tooling / planning — internal, not shipped to consumers of this example

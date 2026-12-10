@@ -62,7 +62,8 @@ the page, its route and its nav item, and updates `nav/`. Then build the page. B
 4. Run `npm run gen:nav` and commit `nav/`. CI runs `npm run gen:nav:check`.
 
 A detail page with an id: static export can't prerender `[id]` folders, so use a fixed path and a query parameter
-(`/reports/detail?id=…`, read with `useSearchParams()`), added with `--no-nav`.
+(`/reports/detail?id=…`, read with `useSearchParams()`), added with `--no-nav`. In the portal the query goes into its
+URL with the route, so a refresh or a shared link comes back to the same record.
 
 The portal nav needs at least one nav item of your own, so `gen:nav` fails until you add your first page.
 

@@ -4,6 +4,8 @@ import { MatIconModule } from '@angular/material/icon';
 import type { ProjectTreeNode } from '@zerobias-com/portal-sdk';
 import type { UUID } from '@zerobias-org/types-core-js';
 
+import { projectTypeLabel } from './project-type';
+
 /** The node a new sub-project would hang under — emitted up to ProjectDetail's create drawer. */
 export interface CreateParent {
   readonly id: UUID;
@@ -106,7 +108,7 @@ export class ProjectTreeNodeComponent {
   protected readonly name = computed(() => this.node().name);
   protected readonly isCurrent = computed(() => this.node().id.toString() === this.currentId());
   protected readonly children = computed(() => this.node().children ?? []);
-  protected readonly typeName = computed(() => this.node().projectType?.name ?? null);
+  protected readonly typeName = computed(() => projectTypeLabel(this.node().projectType) || null);
   protected readonly memberCount = computed(() => this.node().memberCount ?? null);
   protected readonly linkParams = computed(() => ({ id: this.node().id.toString() }));
   protected readonly addLabel = computed(() => `Create sub-project of ${this.name()}`);

@@ -1,5 +1,5 @@
 {
-  "name": "example-angular-v2",
+  "name": "@zerobias-org/app-zerobias-example_angular_v2",
   "version": "0.3.0",
   "scripts": {
     "ng": "ng",
@@ -7,7 +7,9 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "extract:shapes": "node scripts/extract-response-shapes.mjs"
+    "extract:shapes": "node scripts/extract-response-shapes.mjs",
+    "gen:nav": "zb-gen-nav",
+    "gen:nav:check": "zb-gen-nav --check"
   },
   "prettier": {
     "printWidth": 100,
@@ -49,13 +51,14 @@
     "@milkdown/kit": "^7.18.0",
     "@milkdown/theme-nord": "^7.18.0",
     "@ngx-translate/core": "^15.0.0",
-    "@zerobias-com/dana-sdk": "^2.0.4",
-    "@zerobias-com/platform-sdk": "^2.0.10",
-    "@zerobias-com/portal-sdk": "^2.0.2",
-    "@zerobias-com/zerobias-client": "^2.0.14",
-    "@zerobias-org/ngx-library": "^0.2.42",
-    "@zerobias-org/types-core-js": "^2.0.3",
-    "@zerobias-org/util-connector": "^2.0.2",
+    "@zerobias-com/dana-sdk": "^2.0.29",
+    "@zerobias-com/platform-sdk": "^2.0.63",
+    "@zerobias-com/portal-sdk": "^2.0.59",
+    "@zerobias-com/zerobias-angular-client": "^2.0.82",
+    "@zerobias-com/zerobias-client": "^2.0.80",
+    "@zerobias-org/ngx-library": "^0.2.75",
+    "@zerobias-org/types-core-js": "^2.0.7",
+    "@zerobias-org/util-connector": "^2.0.5",
     "clipboard": "^2.0.11",
     "dompurify": "^3.3.1",
     "events": "^3.3.0",
@@ -72,5 +75,30 @@
     "jsdom": "^27.1.0",
     "typescript": "~5.9.2",
     "vitest": "^4.0.8"
+  },
+  "zerobias": {
+    "import-artifact": "app",
+    "dataloader-version": "1.0.0",
+    "package": "zerobias.example_angular_v2.app",
+    "catalog-files": [
+      "public/images/nav/**"
+    ],
+    "nav": {
+      "key": "example_angular_v2",
+      "name": "Example Angular v2",
+      "description": "The Angular reference app on ngx-library: products, key-value, projects, boards, tasks and modules on the v2 client, each with the calls it makes",
+      "appOrder": 22,
+      "tileForegroundColor": "#9fa8da",
+      "icons": {
+        "black": "public/images/nav/color/app_example_angular_v2.svg",
+        "gray": "public/images/nav/color/app_example_angular_v2.svg",
+        "color": "public/images/nav/color/app_example_angular_v2.svg",
+        "white": "public/images/nav/white/app_example_angular_v2.svg"
+      },
+      "baseHref": "/example-angular-v2/"
+    }
+  },
+  "overrides": {
+    "@zerobias-org/types-core-js": "$@zerobias-org/types-core-js"
   }
 }

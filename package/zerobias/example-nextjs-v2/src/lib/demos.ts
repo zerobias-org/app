@@ -1,10 +1,10 @@
 /**
  * The demo registry — the single source of truth for what this app demonstrates.
  *
- * ONE entry per demo drives BOTH the side navigation (`DemoNav`) and the home page's
- * cards. Adding a Phase-3 demo means adding an object here and creating its route —
- * nothing else. Before this existed, a demo's title/description/call were duplicated
- * between the nav and the home cards, and they drifted.
+ * ONE entry per demo drives the home page's cards. The shell's rail and the portal nav read
+ * NAV_ITEMS (src/lib/nav.ts), a plain literal the nav generator can read; it repeats each demo's
+ * href/label/icon, and src/lib/routes.test.ts fails if the two drift. Adding a demo means an
+ * object here, its nav item, its route in src/lib/routes.ts, and its page folder.
  *
  * `icon` is a Material Symbols ligature name (the font is already loaded in layout.tsx
  * via `material-symbols/outlined.css`), which is the same icon vocabulary ngx-library's
@@ -77,6 +77,3 @@ export const DEMOS: Demo[] = [
     call: "new GithubHubImpl().connect(HubConnectionProfile)",
   },
 ];
-
-/** The overview route. Kept out of DEMOS so it renders first in the nav but isn't a demo card. */
-export const HOME = { href: "/", label: "Home", icon: "home" } as const;

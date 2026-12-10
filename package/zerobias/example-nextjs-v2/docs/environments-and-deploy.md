@@ -24,8 +24,10 @@ config swapping. One artifact is promoted across all three.
 - **Build** (`false`, from `.env.production`): `output: "export"` →
   `dist/`, `basePath: /example-nextjs-v2`.
 
-`.env.production` (committed, no secrets) holds `NEXT_PUBLIC_IS_LOCAL_DEV=false`
-and `NEXT_PUBLIC_BASE_PATH`. Local secrets live in `.env.development` (git-ignored).
+`.env.production` (committed, no secrets) holds `NEXT_PUBLIC_IS_LOCAL_DEV=false`,
+`NEXT_PUBLIC_BASE_PATH` and an empty `NEXT_PUBLIC_PORTAL_ORIGIN` (the portal is the page's own origin).
+`.env.development` is committed too, with no secrets: it proxies `/api` to `https://ci.zerobias.com` and reads
+the API key from `$API_KEY` in your shell. Put local overrides in `.env.development.local` (git-ignored).
 
 ## Registries & tokens
 

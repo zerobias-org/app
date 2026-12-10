@@ -3,7 +3,6 @@ import {
   Component,
   OnInit,
   computed,
-  inject,
   input,
   signal,
 } from '@angular/core';
@@ -15,11 +14,10 @@ import {
   UpdateProject,
 } from '@zerobias-com/platform-sdk';
 import type { ProjectExtended } from '@zerobias-com/portal-sdk';
-import type { UUID } from '@zerobias-org/types-core-js';
 
-import { SessionService } from '../../core/session.service';
 import { CallReveal, objectLiteral } from '../../shared/call-reveal/call-reveal';
 import { exampleUpdatedProject } from './fixtures';
+import { projectTypeLabel } from './project-type';
 
 export interface EditForm {
   name: string;
@@ -27,7 +25,6 @@ export interface EditForm {
   visibility: string;
   policy: string;
   description: string;
-  projectTypeId: string;
 }
 
 /** The subset of the original project the delta is compared against (ProjectExtended satisfies it). */
@@ -37,7 +34,6 @@ export interface EditProjectBaseline {
   visibility: { toString(): string };
   membershipPolicy: { toString(): string };
   description?: string | null;
-  projectTypeId?: { toString(): string } | null;
 }
 
 /**
@@ -45,6 +41,9 @@ export interface EditProjectBaseline {
  * a REAL `UpdateProject` DELTA from live input — only fields that DIFFER from the original are set;
  * a trimmed-empty description becomes `null` (clear the field) rather than `undefined` (leave). It
  * reveals the call + payload + an obfuscated response and NEVER calls `update`.
+ *
+ * The project type (`ProjectType` enum) is set at create only — `UpdateProject` has no field for
+ * it — so it's shown read-only here.
  */
 @Component({
   selector: 'app-edit-project-form',
@@ -85,8 +84,8 @@ export interface EditProjectBaseline {
         </div>
 
         <div class="field">
-          <label for="ep-type">Project type id <span class="opt">optional</span></label>
-          <input id="ep-type" [formField]="epForm.projectTypeId" autocomplete="off" />
+          <label for="ep-type">Project type <span class="opt">set at create</span></label>
+          <input id="ep-type" [value]="typeLabel()" readonly />
         </div>
       </div>
 
@@ -118,8 +117,6 @@ export interface EditProjectBaseline {
   `,
 })
 export class EditProjectForm implements OnInit {
-  private readonly session = inject(SessionService);
-
   /** The project being edited — seeds the form and is the baseline for the delta. */
   readonly project = input.required<ProjectExtended>();
 
@@ -127,6 +124,8 @@ export class EditProjectForm implements OnInit {
   protected readonly visibilities = ProjectVisibility.values.map(toOption);
   protected readonly policies = MembershipPolicy.values.map(toOption);
   protected readonly exampleResponse = exampleUpdatedProject;
+  /** Read-only: `UpdateProject` cannot change a project's type. */
+  protected readonly typeLabel = computed(() => projectTypeLabel(this.project().projectType));
 
   /**
    * The call WITH its delta inline — one panel. Because the payload is built delta-only, the
@@ -150,15 +149,7 @@ export class EditProjectForm implements OnInit {
   }
 
   /** The REAL `UpdateProject` delta, via the pure `buildUpdateProject` (below). */
-  protected readonly request = computed(() => buildUpdateProject(this.model(), this.project(), this.toUUID));
-
-  /** UUID parser bound to the live client; throws when no session yet (caught in the builder). */
-  private readonly toUUID = (s: string): UUID => {
-    const api = this.session.api();
-    if (!api) throw new Error('client not ready');
-    return api.toUUID(s);
-  };
-
+  protected readonly request = computed(() => buildUpdateProject(this.model(), this.project()));
 }
 
 /** Map an SDK EnumValue to a select {value, label} once, up front — no per-render template call. */
@@ -173,7 +164,6 @@ const EMPTY_FORM: EditForm = {
   visibility: '',
   policy: '',
   description: '',
-  projectTypeId: '',
 };
 
 function seedFrom(p: ProjectExtended): EditForm {
@@ -183,21 +173,15 @@ function seedFrom(p: ProjectExtended): EditForm {
     visibility: String(p.visibility),
     policy: String(p.membershipPolicy),
     description: p.description ?? '',
-    projectTypeId: p.projectTypeId?.toString() ?? '',
   };
 }
 
 /**
  * Build the REAL `UpdateProject` DELTA the demo reveals — a pure function, so the "only send what
  * changed" lesson is unit-testable. Fields equal to the baseline are left `undefined` (dropped from
- * the payload); an emptied description becomes `null` (clear the field). `projectTypeId` only changes
- * when the new text is a valid UUID (a throw leaves it unchanged). Nothing is sent.
+ * the payload); an emptied description becomes `null` (clear the field). Nothing is sent.
  */
-export function buildUpdateProject(
-  model: EditForm,
-  baseline: EditProjectBaseline,
-  toUUID: (s: string) => UUID,
-): UpdateProject {
+export function buildUpdateProject(model: EditForm, baseline: EditProjectBaseline): UpdateProject {
   // A typed `UpdateProject` delta: only changed fields are assigned, so an untouched field stays
   // absent. `null` is NOT absence — it is an explicit "clear this field" (the field types are
   // `T | null`, so the compiler allows it and it survives to the wire unchanged).
@@ -213,15 +197,6 @@ export function buildUpdateProject(
   }
   if (model.description.trim() !== (baseline.description ?? '')) {
     delta.description = model.description.trim() || null;
-  }
-  const nextType = model.projectTypeId.trim();
-  const prevType = baseline.projectTypeId?.toString() ?? '';
-  if (nextType !== prevType) {
-    try {
-      delta.projectTypeId = toUUID(nextType);
-    } catch {
-      // not a UUID yet — leave unchanged
-    }
   }
   return delta;
 }

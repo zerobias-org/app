@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { Home } from './pages/home/home';
 
+/** The demo pages. Add a route here and a matching item in core/nav.ts for each page you build. */
 export const routes: Routes = [
   { path: '', component: Home, title: 'Home · ZeroBias v2 (Angular)' },
   {
@@ -49,5 +50,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/tasks/task-detail').then((m) => m.TaskDetail),
     title: 'Task · ZeroBias v2 (Angular)',
   },
-  // Feature demos land here as lazy routes (loadComponent) through Phases B–C.
+  // New pages go above the marker; keep the marker.
+  // zb:routes
+  { path: '**', redirectTo: '' },
 ];

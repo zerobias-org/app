@@ -3,7 +3,7 @@ import { form, FormField, required } from '@angular/forms/signals';
 import { BoardStatus, BoardType, NewBoard } from '@zerobias-com/platform-sdk';
 import type { UUID } from '@zerobias-org/types-core-js';
 
-import { SessionService } from '../../core/session.service';
+import { ZbSessionService } from '../../frame/zb-session.service';
 import { CallReveal, objectLiteral } from '../../shared/call-reveal/call-reveal';
 import { exampleBoard } from './fixtures';
 
@@ -99,7 +99,7 @@ interface CreateForm {
   `,
 })
 export class CreateBoardForm {
-  private readonly session = inject(SessionService);
+  private readonly session = inject(ZbSessionService);
 
   /** When set (board created from a project), the built NewBoard carries this projectId. */
   readonly projectId = input<UUID | undefined>(undefined);

@@ -1,30 +1,17 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatToolbarModule } from '@angular/material/toolbar';
-import { MatIconModule } from '@angular/material/icon';
+import { RouterOutlet } from '@angular/router';
 
 import { NAV_ITEMS } from './core/nav';
-import { UserMenu } from './shell/user-menu/user-menu';
+import { ZbPortalAppShellComponent } from './frame/zb-portal-app-shell/zb-portal-app-shell';
 
 /**
- * App shell — a fixed side rail of demo links + a content area, with a top toolbar carrying the
- * brand and the account menu. Standalone + OnPush. The account menu (`app-user-menu`) owns the org
- * switcher, the theme toggle, Create API Key, and Sign out — mirroring the React app's `Header`,
- * which is likewise just brand + `UserMenu`.
+ * App root — the prebuilt ZeroBias app frame (toolbar, account menu, rail; bare content in the portal's iframe; route
+ * sync with the portal) around the demo pages. Everything app-specific is the routes and the nav items.
  */
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    MatSidenavModule,
-    MatToolbarModule,
-    MatIconModule,
-    UserMenu,
-  ],
+  imports: [RouterOutlet, ZbPortalAppShellComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

@@ -14,6 +14,7 @@ import { MarkdownViewer } from '../../shared/markdown-viewer/markdown-viewer';
 import { CreateProjectForm } from './create-project-form';
 import { EditProjectForm } from './edit-project-form';
 import { ProjectTreeNodeComponent, type CreateParent } from './project-tree-node';
+import { ProjectTypeLabelPipe } from './project-type';
 
 const TASK_PREVIEW = 10;
 
@@ -43,6 +44,7 @@ const TASK_PREVIEW = 10;
     CreateProjectForm,
     EditProjectForm,
     ProjectTreeNodeComponent,
+    ProjectTypeLabelPipe,
   ],
   template: `
     <a class="back" routerLink="/projects"><mat-icon>arrow_back</mat-icon> Projects</a>
@@ -66,7 +68,7 @@ const TASK_PREVIEW = 10;
       }
 
       <dl class="meta">
-        <div><dt>Type</dt><dd>{{ p.projectType.name }}</dd></div>
+        <div><dt>Type</dt><dd>{{ p.projectType | projectTypeLabel }}</dd></div>
         <div><dt>Visibility</dt><dd><span class="zb-chip square visibility" [ngClass]="p.visibility.toString().toLowerCase()">{{ p.visibility }}</span></dd></div>
         <div><dt>Owner</dt><dd>{{ p.owner.name }}</dd></div>
         <div><dt>Boards</dt><dd>{{ p.boardCount }}</dd></div>
@@ -169,7 +171,7 @@ const TASK_PREVIEW = 10;
     }
   `,
   styles: `
-    :host { display: block; }
+    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
     .back {
       display: inline-flex; align-items: center; gap: 4px;
       color: var(--zb-secondary-text); text-decoration: none;

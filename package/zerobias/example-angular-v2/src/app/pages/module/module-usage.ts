@@ -16,7 +16,7 @@ import type { Organization, Repository } from '@auditlogic/hub-sdk-github-github
 import { getZerobiasClientUrl } from '@zerobias-com/zerobias-client';
 
 import { CallReveal } from '../../shared/call-reveal/call-reveal';
-import { SessionService } from '../../core/session.service';
+import { ZbSessionService } from '../../frame/zb-session.service';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -231,7 +231,7 @@ function isUsable(status: unknown): boolean {
     </div>
   `,
   styles: `
-    :host { display: block; }
+    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
     /* Two columns: the chain UI on the left, the executed calls on the right. minmax(0,1fr)
        so the code panels can shrink instead of forcing the page to scroll sideways. */
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--zb-spacing-lg); align-items: start; }
@@ -269,7 +269,7 @@ function isUsable(status: unknown): boolean {
 export class ModuleUsage {
   protected readonly GITHUB_PACKAGE_CODE = GITHUB_PACKAGE_CODE;
   protected readonly SAMPLE = SAMPLE;
-  private readonly session = inject(SessionService);
+  private readonly session = inject(ZbSessionService);
 
   protected readonly product = signal<ProductExtended | null>(null);
   protected readonly connections = signal<readonly Picked[]>([]);
@@ -320,11 +320,10 @@ export class ModuleUsage {
   private readonly targetId = computed(() => this.scopeId() || this.connectionId());
 
   constructor() {
-    // Reload the chain whenever the session is ready or the org changes — the org owns the
-    // connections, so a switch invalidates every cached client.
+    // Load the chain once the session is ready. Switching org restarts the whole app (the frame's
+    // ZbSessionService.selectOrg), so nothing here has to react to an in-place org change.
     effect(() => {
       const api = this.session.api();
-      this.session.org()?.id;
       if (!this.session.ready() || !api) return;
       queueMicrotask(() => void this.loadConnections());
     });

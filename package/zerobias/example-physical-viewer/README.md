@@ -6,7 +6,7 @@ capture, effect themes, the portal test harness, the hidden app theme).
 See a boundary's floor plans and the physical objects on them — rooms, zones, doors and windows, assets, objects and
 security devices — in 2D and 3D, straight from the boundary's AuditGraph.
 
-- **Boundaries** → pick one → **Floor plans** → open one → the **viewer**.
+- **Floor plans**, by boundary → open one (`/floor-plans/<planId>`) → the **viewer**.
 - The viewer: 2D / 3D, the plan's drawing underneath, an outline of everything on the plan, a details panel (full
   object data + raw JSON), layers, a colour legend, four colour themes (kind, room, height, alerts), a selection
   highlight.
@@ -30,4 +30,14 @@ The physical test data lives on **CI** (boundary "Physical Space").
 ```bash
 npm run build   # static bundle in dist/ (baseHref /example-physical-viewer/) — what CI deploys
 npm test        # Vitest
+```
+
+## As a platform app
+
+This folder is also a platform app package: `index.yml` (the app in the catalog), `nav/` (its tile and pages),
+`metadata/` (what the app picker shows about it) and the tile icons in `public/images/nav/`. After changing the nav
+items (`src/app/core/nav.ts`), the routes or `zerobias.nav` in `package.json`, regenerate the nav:
+
+```bash
+npm run gen:nav
 ```

@@ -1,5 +1,5 @@
 {
-  "name": "example-physical-viewer",
+  "name": "@zerobias-org/app-zerobias-example_physical_viewer",
   "version": "0.1.0",
   "scripts": {
     "ng": "ng",
@@ -7,14 +7,29 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "gen:nav": "node scripts/gen-nav.mjs",
-    "gen:nav:check": "node scripts/gen-nav.mjs --check"
+    "gen:nav": "zb-gen-nav",
+    "gen:nav:check": "zb-gen-nav --check"
   },
   "zerobias": {
+    "import-artifact": "app",
+    "dataloader-version": "1.0.0",
+    "package": "zerobias.example_physical_viewer.app",
+    "catalog-files": [
+      "public/images/nav/**"
+    ],
     "nav": {
+      "key": "example_physical_viewer",
       "name": "Example Physical Viewer",
       "description": "Browse floor plans and explore them in 2D and 3D",
-      "appOrder": 12
+      "appOrder": 12,
+      "tileForegroundColor": "#80cbc4",
+      "icons": {
+        "black": "public/images/nav/color/app_example_physical_viewer.svg",
+        "gray": "public/images/nav/color/app_example_physical_viewer.svg",
+        "color": "public/images/nav/color/app_example_physical_viewer.svg",
+        "white": "public/images/nav/white/app_example_physical_viewer.svg"
+      },
+      "baseHref": "/example-physical-viewer/"
     }
   },
   "prettier": {
@@ -45,14 +60,14 @@
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/theme-one-dark": "^6.1.3",
     "@ngx-translate/core": "^15.0.0",
-    "@zerobias-com/dana-sdk": "^2.0.15",
-    "@zerobias-com/platform-sdk": "^2.0.36",
-    "@zerobias-com/portal-sdk": "^2.0.34",
-    "@zerobias-com/zerobias-angular-client": "^2.0.49",
-    "@zerobias-com/zerobias-client": "^2.0.49",
-    "@zerobias-org/ngx-library": "^0.2.42",
-    "@zerobias-org/types-core-js": "^2.0.4",
-    "@zerobias-org/util-connector": "^2.0.4",
+    "@zerobias-com/dana-sdk": "^2.0.29",
+    "@zerobias-com/platform-sdk": "^2.0.63",
+    "@zerobias-com/portal-sdk": "^2.0.59",
+    "@zerobias-com/zerobias-angular-client": "^2.0.82",
+    "@zerobias-com/zerobias-client": "^2.0.80",
+    "@zerobias-org/ngx-library": "^0.2.75",
+    "@zerobias-org/types-core-js": "^2.0.7",
+    "@zerobias-org/util-connector": "^2.0.5",
     "events": "^3.3.0",
     "ngx-infinite-scroll": "^21.0.0",
     "rxjs": "~7.8.0",
@@ -68,5 +83,8 @@
     "typescript": "~5.9.2",
     "vitest": "^4.0.8"
   },
-  "description": "Example physical viewer (a starting point to fork): a boundary's floor plans and the physical objects on them, in 2D and 3D, from the boundary GraphQL."
+  "description": "Example physical viewer (a starting point to fork): a boundary's floor plans and the physical objects on them, in 2D and 3D, from the boundary GraphQL.",
+  "overrides": {
+    "@zerobias-org/types-core-js": "$@zerobias-org/types-core-js"
+  }
 }

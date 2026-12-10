@@ -13,6 +13,7 @@ import {
   type SortState,
 } from "@/components/RemoteTable";
 import { CreateProjectDrawer } from "@/components/CreateProjectDrawer";
+import { projectTypeLabel } from "@/lib/project-type";
 
 const PAGE_SIZE = 10;
 
@@ -37,7 +38,7 @@ const COLUMNS: Column<ProjectExtended>[] = [
   {
     key: "projectType",
     header: "Type",
-    cell: (p) => p.projectType?.name ?? p.type,
+    cell: (p) => projectTypeLabel(p.projectType), // an enum (ProjectType), shown as a label
   },
   {
     key: "status",

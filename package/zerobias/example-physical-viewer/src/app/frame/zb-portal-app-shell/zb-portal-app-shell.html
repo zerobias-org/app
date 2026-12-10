@@ -2,7 +2,7 @@
 @if (!inPortal) {
   <mat-toolbar class="zb-shell-toolbar">
     <span class="zb-shell-brand">
-      <img class="zb-shell-brand-icon" [src]="appIcon()" alt="ZeroBias" width="36" height="36" />
+      <img class="zb-shell-brand-icon" [src]="iconSrc()" alt="ZeroBias" width="36" height="36" />
       <span class="zb-shell-brand-name">ZeroBias</span>
       @if (appTitle()) {
         <span class="zb-shell-brand-sub">{{ appTitle() }}</span>
@@ -16,7 +16,7 @@
 }
 
 <mat-sidenav-container class="zb-shell" [class.in-portal]="inPortal">
-  <mat-sidenav mode="side" [opened]="!inPortal && navItems().length > 0" class="zb-shell-rail" aria-label="Navigation">
+  <mat-sidenav mode="side" [opened]="!inPortal" class="zb-shell-rail" aria-label="Navigation">
     <nav>
       @for (item of navItems(); track item.path) {
         <a
@@ -28,6 +28,18 @@
           <mat-icon>{{ item.icon }}</mat-icon>
           <span>{{ item.label }}</span>
         </a>
+      } @empty {
+        <!-- No pages yet: the steps to add one. Gone once core/nav.ts has an item. -->
+        <zb-empty-state-container class="zb-shell-rail-empty" data-testid="shell-rail-empty">
+          <mat-icon class="zb-shell-rail-empty-icon">add_circle_outline</mat-icon>
+          <span class="zb-shell-rail-empty-title">No pages yet</span>
+          <span class="zb-shell-rail-empty-text">Each page here needs:</span>
+          <ol class="zb-shell-rail-empty-steps">
+            <li>a component in <code>pages/</code></li>
+            <li>a route in <code>app.routes.ts</code></li>
+            <li>a nav item in <code>core/nav.ts</code></li>
+          </ol>
+        </zb-empty-state-container>
       }
     </nav>
   </mat-sidenav>

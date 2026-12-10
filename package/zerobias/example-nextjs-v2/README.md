@@ -24,8 +24,9 @@ statically exported for S3/CloudFront.
 # 1. Auth npm to the ZeroBias registry (get a ZB_TOKEN from the platform).
 export ZB_TOKEN='<platform api key>'
 
-# 2. Local env — set NEXT_PUBLIC_API_KEY to a key from the platform env you target.
-cp .env.example .env.development
+# 2. A CI API key (the CI platform's user menu -> Create New API Key). `.env.development` (committed, no
+#    secrets) reads it from your shell and proxies /api to https://ci.zerobias.com.
+export API_KEY='<your CI ZeroBias API key>'
 
 # 3. Install + run.
 npm install
@@ -74,3 +75,19 @@ npm run typecheck  # tsc --noEmit
 
 - **Phase 2:** GitHub module chain, shared-session key, Data Explorer.
 - **Phase 2/3:** FileService example.
+
+## As a platform app
+
+This folder is also a platform app package: `index.yml` (the app in the catalog), `nav/` (its tile and pages),
+`metadata/` (what the app picker shows about it) and the tile icons in `public/images/nav/`. The portal nav's pages
+come from `NAV_ITEMS` in `src/lib/nav.ts` (the rail's links; they repeat the demo registry in `src/lib/demos.ts`) and
+`ROUTES` in `src/lib/routes.ts` (the route folders); `routes.test.ts` fails if they drift.
+
+In the portal's iframe the app shows just its pages (the portal has the header and nav) and keeps its route in step
+with the portal's URL, the query included, so a detail page (`/projects/detail?id=…`) survives a refresh or a shared
+link (`src/lib/portal-nav.ts`, from the template). On its own it shows the header and the demo rail
+(`src/components/AppShell.tsx`). Switching org reloads the app at its home page. After changing them or `zerobias.nav` in `package.json`, regenerate the nav:
+
+```bash
+npm run gen:nav
+```

@@ -1,0 +1,19 @@
+/**
+ * The app's routes, for the portal nav generator (`npm run gen:nav`). Next.js routes by folder (src/app/<path>/page.tsx),
+ * so this list repeats them; src/lib/routes.test.ts fails if the two drift apart.
+ *
+ * The detail pages take their record from the query string (`/projects/detail?id=…`): a static export can't have path
+ * params. The portal's URL carries the query too (see usePortalNav in src/lib/portal-nav.ts).
+ */
+export const ROUTES = [
+  { path: "" },
+  { path: "products" },
+  { path: "pkv" },
+  { path: "projects" },
+  { path: "projects/detail" },
+  { path: "boards" },
+  { path: "boards/detail" },
+  { path: "tasks" },
+  { path: "tasks/detail" },
+  { path: "module" },
+] as const;

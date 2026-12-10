@@ -12,7 +12,7 @@ import {
 } from '@zerobias-org/ngx-library';
 import { SearchBoardBody, type BoardExtended } from '@zerobias-com/portal-sdk';
 
-import { SessionService } from '../../core/session.service';
+import { ZbSessionService } from '../../frame/zb-session.service';
 import { Drawer } from '../../shared/drawer/drawer';
 import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-options';
 import { CreateBoardForm } from './create-board-form';
@@ -114,7 +114,7 @@ import { CreateBoardForm } from './create-board-form';
     </div>
   `,
   styles: `
-    :host { display: block; }
+    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
     .intro-head { display: flex; align-items: center; justify-content: space-between; gap: var(--zb-spacing-md); }
     .intro h1 { margin: 0 0 var(--zb-spacing-xs); }
     .btn-stroked {
@@ -132,7 +132,7 @@ import { CreateBoardForm } from './create-board-form';
   `,
 })
 export class Boards extends ZbRemoteTableContainerComponent {
-  private readonly session = inject(SessionService);
+  private readonly session = inject(ZbSessionService);
 
   /** Create-board drawer (code-reveal write demo). */
   protected readonly createOpen = signal(false);

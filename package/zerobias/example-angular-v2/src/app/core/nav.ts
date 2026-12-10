@@ -1,16 +1,13 @@
-/**
- * The demo nav registry — one entry per demo, driving the sidebar rail (and later the home cards),
- * mirroring the React app's `src/lib/demos.ts`. Grows as each demo lands (Phase B: products, pkv,
- * projects, boards, tasks; Phase C: the code-reveal write demos).
- */
-export interface NavItem {
-  readonly label: string;
-  readonly path: string;
-  /** Material Icons ligature name. */
-  readonly icon: string;
-}
+import type { ZbPortalNavItem } from '../frame/zb-portal-app-shell/zb-portal-app-shell';
 
-export const NAV_ITEMS: readonly NavItem[] = [
+/**
+ * The demo nav — one entry per demo, driving the frame's side rail (shown standalone; in the portal,
+ * its own nav takes over), mirroring the React app's `src/lib/demos.ts`.
+ *
+ * Each item is also a page in the portal nav: `npm run gen:nav` (zb-gen-nav) reads this list, so
+ * every `path` must be a route in app.routes.ts.
+ */
+export const NAV_ITEMS: readonly ZbPortalNavItem[] = [
   { label: 'Home', path: '/', icon: 'home' },
   { label: 'Products', path: '/products', icon: 'inventory_2' },
   { label: 'Key-Value', path: '/pkv', icon: 'key' },
@@ -18,4 +15,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Boards', path: '/boards', icon: 'space_dashboard' },
   { label: 'Tasks', path: '/tasks', icon: 'checklist' },
   { label: 'Module', path: '/module', icon: 'hub' },
+  // New pages go above the marker; keep the marker.
+  // zb:nav
 ];

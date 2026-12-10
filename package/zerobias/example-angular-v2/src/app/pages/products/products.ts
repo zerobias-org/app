@@ -12,7 +12,7 @@ import {
 } from '@zerobias-org/ngx-library';
 import { SearchProductBody } from '@zerobias-com/portal-sdk';
 
-import { SessionService } from '../../core/session.service';
+import { ZbSessionService } from '../../frame/zb-session.service';
 import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-options';
 
 /**
@@ -111,7 +111,7 @@ import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-
        container only scrolls if it gets a BOUNDED height — i.e. this host must be bounded and
        the table must flex, not grow with content. Without this the whole page scrolls instead,
        the scroll event never reaches the table, and infinite scroll never loads page 2. */
-    :host { display: block; }
+    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
     /* The table lives in its own fixed-height box (NOT tied to the shell height), so only its
        inner scroll container overflows — no second page scrollbar. Don't set display/height on
        zb-remote-table: it already styles itself display:flex; height:100% (ViewEncapsulation.None),
@@ -125,7 +125,7 @@ import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-
   `,
 })
 export class Products extends ZbRemoteTableContainerComponent {
-  private readonly session = inject(SessionService);
+  private readonly session = inject(ZbSessionService);
 
   // COMPONENT mode: the base drives list() on init + on every table interaction (no URL sync).
   override mode = ZB_TABLE_MODE.COMPONENT;

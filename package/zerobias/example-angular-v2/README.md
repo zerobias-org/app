@@ -1,59 +1,45 @@
-# ExampleAngularV2
+# example-angular-v2
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.1.4.
+The Angular reference app for building on the **ZeroBias platform** with the **v2 client + SDKs**
+(`@zerobias-com/zerobias-client`), built on the ZeroBias component library **`@zerobias-org/ngx-library`**. Angular 21
+(standalone, zoneless, signals). It covers the same demos as [`../example-nextjs-v2`](../example-nextjs-v2/): products,
+key-value, projects, boards, tasks and modules, each showing the calls it makes.
 
-## Development server
+> **Agents / contributors:** read **[AGENTS.md](./AGENTS.md)** first. What changed per version:
+> **[CHANGELOG.md](./CHANGELOG.md)**. Using ngx-library: **[docs/using-ngx-library.md](./docs/using-ngx-library.md)**.
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Run it locally
 
 ```bash
-ng generate component component-name
+export ZB_TOKEN='<platform api key>'               # private registry, for npm install
+npm install
+export API_KEY='<CI api key>'                      # the dev proxy signs /api calls to ci.zerobias.com with it
+npm start                                           # http://localhost:4200/example-angular-v2/
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+The key is read by `proxy.conf.js` when the server starts; it is never bundled or committed.
+
+## Build & test
 
 ```bash
-ng generate --help
+npm run build   # static bundle in dist/ (baseHref /example-angular-v2/), what CI deploys
+npm test        # Vitest
 ```
 
-## Building
+## The app frame
 
-To build the project run:
+`src/app/frame/` is the same frame the Angular app template ships (`templates/angular-app`): `provideZbApp()` bootstraps
+the client and session (`@zerobias-com/zerobias-angular-client`), and `<zb-portal-app-shell>` draws the toolbar, account
+menu and rail when the app runs standalone, hides them inside the portal's iframe, and keeps the route in step with the
+portal URL. Demo pages read the session through `ZbSessionService`. See [`src/app/frame/README.md`](./src/app/frame/README.md).
+
+## As a platform app
+
+This folder is also a platform app package: `index.yml` (the app in the catalog), `nav/` (its tile and pages),
+`metadata/` (what the app picker shows about it) and the tile icons in `public/images/nav/`. After changing the nav
+items (`src/app/core/nav.ts`), the routes or `zerobias.nav` in `package.json`, regenerate the nav:
 
 ```bash
-ng build
+npm run gen:nav          # zb-gen-nav, from @zerobias-com/zerobias-angular-client
+npm run gen:nav:check    # fails if nav/ is stale
 ```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

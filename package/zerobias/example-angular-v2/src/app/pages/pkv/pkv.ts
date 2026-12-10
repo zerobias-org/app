@@ -10,7 +10,7 @@ import { form, FormField, required } from '@angular/forms/signals';
 import { Pkv as PkvPair } from '@zerobias-com/dana-sdk';
 import { ZbSimplePanelComponent } from '@zerobias-org/ngx-library';
 
-import { SessionService } from '../../core/session.service';
+import { ZbSessionService } from '../../frame/zb-session.service';
 
 interface PkvForm {
   key: string;
@@ -85,7 +85,7 @@ const DEFAULT_VALUE = '{ "example": true }';
     </zb-simple-panel>
   `,
   styles: `
-    :host { display: block; }
+    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
     .intro h1 { margin: 0 0 var(--zb-spacing-xs); }
     .lead { color: var(--zb-secondary-text); margin: 0 0 var(--zb-spacing-md); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }
@@ -128,7 +128,7 @@ const DEFAULT_VALUE = '{ "example": true }';
   `,
 })
 export class Pkv implements OnInit {
-  private readonly session = inject(SessionService);
+  private readonly session = inject(ZbSessionService);
 
   protected readonly pairs = signal<PkvPair[]>([]);
   protected readonly loading = signal(true);
