@@ -26,7 +26,7 @@ import { PhysicalViewer } from '../physical/physical-viewer';
     }
   `,
   styles: `
-    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: var(--zb-spacing-md); }
     .back {
       display: inline-flex; align-items: center; gap: var(--zb-spacing-xs);
       color: var(--zb-primary); text-decoration: none; margin-bottom: var(--zb-spacing-sm);

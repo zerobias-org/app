@@ -128,7 +128,7 @@ import { CreateTaskForm } from './create-task-form';
     </div>
   `,
   styles: `
-    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
     .intro-head { display: flex; align-items: center; justify-content: space-between; gap: var(--zb-spacing-md); }
     .intro h1 { margin: 0 0 var(--zb-spacing-xs); }
     .btn-stroked {
@@ -141,7 +141,7 @@ import { CreateTaskForm } from './create-task-form';
     .lead { color: var(--zb-secondary-text); margin: 0 0 var(--zb-spacing-md); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }
     /* Fixed-height box so only the table's inner container scrolls (see products.ts for the why). */
-    .table-container { height: 600px; }
+    .table-container { flex: 1 1 auto; min-height: 400px; }
     .code-col { width: 120px; }
     .num { text-align: right; }
   `,

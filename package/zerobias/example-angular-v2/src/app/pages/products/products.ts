@@ -111,13 +111,13 @@ import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-
        container only scrolls if it gets a BOUNDED height — i.e. this host must be bounded and
        the table must flex, not grow with content. Without this the whole page scrolls instead,
        the scroll event never reaches the table, and infinite scroll never loads page 2. */
-    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
-    /* The table lives in its own fixed-height box (NOT tied to the shell height), so only its
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
+    /* The table fills the page's remaining height (the shell's content area is a flex column), so only its
        inner scroll container overflows — no second page scrollbar. Don't set display/height on
        zb-remote-table: it already styles itself display:flex; height:100% (ViewEncapsulation.None),
-       and its 100% resolves against this 600px box. Overriding display:block collapses its internal
+       and its 100% resolves against this box. Overriding display:block collapses its internal
        flex column and kills the scroll. */
-    .table-container { height: 600px; }
+    .table-container { flex: 1 1 auto; min-height: 400px; }
     .intro h1 { margin: 0 0 var(--zb-spacing-xs); }
     .lead { color: var(--zb-secondary-text); margin: 0 0 var(--zb-spacing-md); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }

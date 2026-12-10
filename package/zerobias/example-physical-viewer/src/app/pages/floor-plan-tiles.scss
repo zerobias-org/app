@@ -1,5 +1,7 @@
 :host {
   display: block;
+  // The shell's content area has no padding (it would push the scrollbar in), so the page pads itself.
+  padding: var(--zb-spacing-md);
 }
 
 .tiles-header {
