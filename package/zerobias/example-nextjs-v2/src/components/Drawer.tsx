@@ -14,8 +14,9 @@ import { createPortal } from "react-dom";
 /**
  * Drawer — an overlay panel scoped to the content region beside the sidebar rail, the React
  * counterpart of Angular Material's `mat-drawer` in `mode="over"` but WITHOUT a backdrop scrim. It
- * slides in from the right of `.app-shell` (the whole area minus the 220px nav — NOT the centered
- * `main.content` column), covering 90% of that region so the code reveal has room to spread on wide
+ * slides in from the right of `.app-shell` (the whole area minus the 220px rail — NOT the centered
+ * `.page` column; in the portal's iframe, where there is no rail, the whole frame), covering 90%
+ * of that region so the code reveal has room to spread on wide
  * screens; the rest of the content stays visible and interactive. Used as the container for the
  * code-reveal create/edit forms (see docs/write-demos.md).
  *

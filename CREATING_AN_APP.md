@@ -34,11 +34,11 @@ Select a framework based on your needs:
 ### Option A: Next.js (React)
 **Best for**: Modern React apps, static export, TypeScript
 **Reference**: `package/zerobias/data-explorer/` (production quality)
-**Example**: `package/zerobias/example-nextjs/` (shows patterns)
+**Example**: `package/zerobias/example-nextjs-v2/` (the v2 reference)
 
 ### Option B: Angular
 **Best for**: Enterprise apps, RxJS, dependency injection
-**Example**: `package/zerobias/example-angular/`
+**Example**: `package/zerobias/example-angular-v2/` (on `@zerobias-org/ngx-library`)
 
 ### Option C: Other Frameworks
 Vue, Svelte, vanilla JS are supported as long as they:
@@ -69,12 +69,12 @@ Vue, Svelte, vanilla JS are supported as long as they:
 
 ### For Next.js Apps:
 
-1. Copy from data-explorer (recommended) or example-nextjs:
+1. Copy from data-explorer or example-nextjs-v2:
    ```bash
    # From repo root
    cp -r package/zerobias/data-explorer/* package/zerobias/my-app-name/
-   # Or for basic example
-   cp -r package/zerobias/example-nextjs/* package/zerobias/my-app-name/
+   # Or the v2 reference
+   cp -r package/zerobias/example-nextjs-v2/* package/zerobias/my-app-name/
    ```
 
 2. Update `package.json`:
@@ -105,9 +105,9 @@ Vue, Svelte, vanilla JS are supported as long as they:
 
 ### For Angular Apps:
 
-1. Copy from example-angular:
+1. Copy from example-angular-v2:
    ```bash
-   cp -r package/zerobias/example-angular/* package/zerobias/my-app-name/
+   cp -r package/zerobias/example-angular-v2/* package/zerobias/my-app-name/
    ```
 
 2. Update basePath in build configuration

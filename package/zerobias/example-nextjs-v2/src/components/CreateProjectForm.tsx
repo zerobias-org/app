@@ -9,9 +9,9 @@ import {
 } from "@zerobias-com/platform-sdk";
 import type { EnumValue } from "@zerobias-org/types-core-js";
 import type { UUID } from "@zerobias-org/types-core-js";
-import { useSession } from "@/context/session-context";
 import { CallReveal, objectLiteral } from "@/components/CallReveal";
 import { exampleProject } from "@/lib/fixtures";
+import { PROJECT_TYPES, pickProjectType, projectTypeLabel } from "@/lib/project-type";
 
 /**
  * CreateProjectForm — a code-reveal create demo (see docs/write-demos.md). It builds a REAL
@@ -28,28 +28,19 @@ const VISIBILITIES = ProjectVisibility.values;
 const POLICIES = MembershipPolicy.values;
 
 export function CreateProjectForm({ parentId }: { parentId?: UUID }) {
-  const { api } = useSession();
   const [name, setName] = useState("");
   const [status, setStatus] = useState<EnumValue>(ProjectStatus.Draft);
   const [visibility, setVisibility] = useState<EnumValue>(ProjectVisibility.Private);
   const [policy, setPolicy] = useState<EnumValue>(MembershipPolicy.Private);
   const [description, setDescription] = useState("");
-  const [projectTypeId, setProjectTypeId] = useState("");
+  // Optional: the server defaults to Standard. "" = leave it out of the request.
+  const [projectType, setProjectType] = useState<EnumValue | undefined>(undefined);
 
   // The REAL request object, rebuilt from live input. A plain object typed as `NewProject` — the
   // compiler enforces the model's required fields (a missing one is a build error, which
   // `NewProject.newInstance(obj: any)` would NOT catch). Values are the real SDK types (enum
   // members, UUID), so nothing is coerced or serialized here. Nothing is sent.
   const request = useMemo<NewProject>(() => {
-    let typeUuid: UUID | undefined;
-    const trimmed = projectTypeId.trim();
-    if (trimmed && api) {
-      try {
-        typeUuid = api.toUUID(trimmed);
-      } catch {
-        typeUuid = undefined; // not a UUID yet — omit rather than break the payload
-      }
-    }
     return {
       name: name.trim() || "Untitled project",
       status,
@@ -57,9 +48,9 @@ export function CreateProjectForm({ parentId }: { parentId?: UUID }) {
       membershipPolicy: policy,
       ...(description.trim() ? { description: description.trim() } : {}),
       ...(parentId ? { parentId } : {}), // set => this is a sub-project
-      ...(typeUuid ? { projectTypeId: typeUuid } : {}),
+      ...(projectType ? { projectType } : {}), // an enum member (ProjectType), like status
     };
-  }, [name, status, visibility, policy, description, projectTypeId, parentId, api]);
+  }, [name, status, visibility, policy, description, projectType, parentId]);
 
   // The call WITH its payload inline — one panel, not a signature plus a separate JSON blob. The
   // literal is rendered from the real `NewProject` above, so what is shown is exactly what was built.
@@ -153,15 +144,20 @@ export function CreateProjectForm({ parentId }: { parentId?: UUID }) {
 
       <div className="field">
         <label htmlFor="cp-type">
-          Project type id <span className="field-opt">optional</span>
+          Project type <span className="field-opt">optional</span>
         </label>
-        <input
+        <select
           id="cp-type"
-          value={projectTypeId}
-          onChange={(e) => setProjectTypeId(e.target.value)}
-          placeholder="a project-type UUID from your org"
-          autoComplete="off"
-        />
+          value={projectType ? String(projectType) : ""}
+          onChange={(e) => setProjectType(e.target.value ? pickProjectType(e.target.value) : undefined)}
+        >
+          <option value="">Default (Standard)</option>
+          {PROJECT_TYPES.map((t) => (
+            <option key={String(t)} value={String(t)}>
+              {projectTypeLabel(t)}
+            </option>
+          ))}
+        </select>
       </div>
 
       </div>

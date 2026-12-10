@@ -65,9 +65,10 @@ cp -r package/zerobias/example-nextjs-v2 package/<your-org-slug>/<your-app>
 # see its README.md / AGENTS.md.
 ```
 
-> The older `example-nextjs` and `example-angular` are **v1** (legacy
-> `@auditmation` client). Keep them for reference, but don't use them as the
-> model for new apps — clone `example-nextjs-v2`.
+The examples in `package/zerobias/` are [`example-nextjs-v2`](./package/zerobias/example-nextjs-v2/),
+[`example-angular-v2`](./package/zerobias/example-angular-v2/) (the Angular counterpart, on
+`@zerobias-org/ngx-library`) and [`example-physical-viewer`](./package/zerobias/example-physical-viewer/) (a forkable
+app: floor plans in 2D and 3D from a boundary's AuditGraph).
 
 ## The platform package: zbb and Gradle
 

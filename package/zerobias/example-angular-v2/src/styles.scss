@@ -7,6 +7,8 @@
 @use 'chips';
 @use 'checkbox';
 @use 'buttons';
+// `theme-variables` also brings in the library's WCAG AA theme, the default (<body class="zb-legacy-theme"> opts
+// out).
 
 // Apply M3 themes
 html {

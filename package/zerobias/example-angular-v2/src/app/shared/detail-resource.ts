@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import type { ZerobiasClientApi } from '@zerobias-com/zerobias-client';
 
-import { SessionService } from '../core/session.service';
+import { ZbSessionService } from '../frame/zb-session.service';
 
 /** The three reactive views every drill-down page renders. `value()` is already error-safe. */
 export interface DetailResource<T> {
@@ -37,7 +37,7 @@ export function detailResource<T>(
   loader: (ctx: { api: ZerobiasClientApi; id: string }) => Promise<T>,
   messages: DetailMessages,
 ): DetailResource<T> {
-  const session = inject(SessionService);
+  const session = inject(ZbSessionService);
   const route = inject(ActivatedRoute);
 
   const idParam = toSignal(

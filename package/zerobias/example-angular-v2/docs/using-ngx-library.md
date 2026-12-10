@@ -62,8 +62,9 @@ CSS custom properties (use these, never hardcode): `--zb-primary` (#03aff0), `--
 
 ## Shell
 
-No pre-built shell/nav ships — compose `mat-sidenav-container` + `mat-toolbar` yourself (a fixed
-side rail of demo links + a content area), styled with the `--zb-*` tokens. `ZbSimplePanelComponent`
+ngx-library ships no shell/nav. This app uses the app frame's `<zb-portal-app-shell>` (`src/app/frame/`,
+the same as `templates/angular-app`): `mat-sidenav-container` + `mat-toolbar` styled with the `--zb-*`
+tokens, hidden inside the portal's iframe. `ZbSimplePanelComponent`
 is the card container; `ZbAvatarLabelComponent` for org/user chips.
 
 ## Remote table (the read-demo workhorse)

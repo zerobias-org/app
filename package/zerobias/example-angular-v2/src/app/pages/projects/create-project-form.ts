@@ -1,16 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { form, FormField, required } from '@angular/forms/signals';
 import {
   MembershipPolicy,
   NewProject,
   ProjectStatus,
+  ProjectType,
   ProjectVisibility,
 } from '@zerobias-com/platform-sdk';
 import type { UUID } from '@zerobias-org/types-core-js';
 
-import { SessionService } from '../../core/session.service';
 import { CallReveal, objectLiteral } from '../../shared/call-reveal/call-reveal';
 import { exampleProject } from './fixtures';
+import { PROJECT_TYPE_OPTIONS } from './project-type';
 
 interface CreateForm {
   name: string;
@@ -18,7 +19,8 @@ interface CreateForm {
   visibility: string;
   policy: string;
   description: string;
-  projectTypeId: string;
+  /** A `ProjectType` value (e.g. `standard`), or '' to leave it to the server. */
+  projectType: string;
 }
 
 /**
@@ -76,8 +78,11 @@ interface CreateForm {
         </div>
 
         <div class="field">
-          <label for="cp-type">Project type id <span class="opt">optional</span></label>
-          <input id="cp-type" [formField]="cpForm.projectTypeId" placeholder="a project-type UUID from your org" autocomplete="off" />
+          <label for="cp-type">Project type <span class="opt">optional</span></label>
+          <select id="cp-type" [formField]="cpForm.projectType">
+            <option value="">Server default</option>
+            @for (o of projectTypes; track o.value) { <option [value]="o.value">{{ o.label }}</option> }
+          </select>
         </div>
       </div>
 
@@ -113,14 +118,13 @@ interface CreateForm {
   `,
 })
 export class CreateProjectForm {
-  private readonly session = inject(SessionService);
-
   /** When set (sub-project from a project detail), the built NewProject carries this parentId. */
   readonly parentId = input<UUID | undefined>(undefined);
 
   protected readonly statuses = ProjectStatus.values.map(toOption);
   protected readonly visibilities = ProjectVisibility.values.map(toOption);
   protected readonly policies = MembershipPolicy.values.map(toOption);
+  protected readonly projectTypes = PROJECT_TYPE_OPTIONS;
   protected readonly exampleResponse = exampleProject;
 
   private readonly model = signal<CreateForm>({
@@ -129,7 +133,7 @@ export class CreateProjectForm {
     visibility: String(ProjectVisibility.Private),
     policy: String(MembershipPolicy.Private),
     description: '',
-    projectTypeId: '',
+    projectType: '',
   });
   protected readonly cpForm = form(this.model, (path) => {
     required(path.status);
@@ -142,15 +146,8 @@ export class CreateProjectForm {
    * is what typechecks the call shape against the installed platform-sdk. Nothing is sent.
    */
   protected readonly request = computed(() =>
-    buildNewProject({ ...this.model(), parentId: this.parentId() }, this.toUUID),
+    buildNewProject({ ...this.model(), parentId: this.parentId() }),
   );
-
-  /** UUID parser bound to the live client; throws when no session yet (caught in the builder). */
-  private readonly toUUID = (s: string): UUID => {
-    const api = this.session.api();
-    if (!api) throw new Error('client not ready');
-    return api.toUUID(s);
-  };
 
   /**
    * The call WITH its payload inline — one panel, not a signature plus a separate JSON blob. The
@@ -178,19 +175,10 @@ export interface CreateProjectInput extends CreateForm {
 
 /**
  * Build the REAL `NewProject` the demo reveals — a pure function so the SDK-shape logic is unit-
- * testable without a component. `toUUID` parses the optional projectTypeId; a throw (no client yet,
- * or a not-yet-valid id) simply omits it rather than breaking the payload. Nothing is sent.
+ * testable without a component. The optional `projectType` is an SDK enum (`ProjectType`), picked
+ * from its values; none leaves the type to the server. Nothing is sent.
  */
-export function buildNewProject(input: CreateProjectInput, toUUID: (s: string) => UUID): NewProject {
-  let typeUuid: UUID | undefined;
-  const trimmed = input.projectTypeId.trim();
-  if (trimmed) {
-    try {
-      typeUuid = toUUID(trimmed);
-    } catch {
-      typeUuid = undefined;
-    }
-  }
+export function buildNewProject(input: CreateProjectInput): NewProject {
   // A plain object typed as `NewProject` — the compiler enforces the required fields (a missing
   // one is a build error, which `NewProject.newInstance(obj: any)` would NOT catch). Values are the
   // real SDK types (enum members, UUID), so nothing is coerced or serialized here.
@@ -201,7 +189,7 @@ export function buildNewProject(input: CreateProjectInput, toUUID: (s: string) =
     membershipPolicy: MembershipPolicy.from(input.policy),
     ...(input.description.trim() ? { description: input.description.trim() } : {}),
     ...(input.parentId ? { parentId: input.parentId } : {}), // set => sub-project
-    ...(typeUuid ? { projectTypeId: typeUuid } : {}),
+    ...(input.projectType ? { projectType: ProjectType.from(input.projectType) } : {}),
   };
   return project;
 }

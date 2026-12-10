@@ -10,6 +10,7 @@ import { ZbSessionService } from '../zb-session.service';
 import { ZbOrgSwitcherComponent } from '../zb-org-switcher/zb-org-switcher';
 import { ZbCreateApiKeyDialogComponent } from './zb-create-api-key-dialog';
 
+
 /** Initials for the avatar chip — first + last word of the name, upper-cased. */
 function initials(name?: string): string {
   if (!name) return '?';

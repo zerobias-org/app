@@ -1,6 +1,5 @@
 import { MembershipPolicy, ProjectStatus, ProjectVisibility } from '@zerobias-com/platform-sdk';
 
-import { fakeToUuid, SAMPLE_UUID , uuid } from '../../testing/fake-uuid';
 import {
   buildUpdateProject,
   type EditForm,
@@ -18,7 +17,6 @@ describe('buildUpdateProject', () => {
     visibility: String(ProjectVisibility.Private),
     membershipPolicy: String(MembershipPolicy.Private),
     description: 'Original description.',
-    projectTypeId: null,
   };
 
   /** A form model seeded from the baseline (i.e. "nothing edited yet"). */
@@ -28,11 +26,10 @@ describe('buildUpdateProject', () => {
     visibility: String(ProjectVisibility.Private),
     policy: String(MembershipPolicy.Private),
     description: 'Original description.',
-    projectTypeId: '',
   };
 
   it('produces an empty delta when nothing changed', () => {
-    const delta = buildUpdateProject(unchanged, baseline, fakeToUuid);
+    const delta = buildUpdateProject(unchanged, baseline);
     expect(definedKeys(delta)).toEqual([]);
   });
 
@@ -40,36 +37,28 @@ describe('buildUpdateProject', () => {
     const delta = buildUpdateProject(
       { ...unchanged, status: String(ProjectStatus.Archived) },
       baseline,
-      fakeToUuid,
     );
     expect(definedKeys(delta)).toEqual(['status']);
     expect(String(delta.status)).toBe(String(ProjectStatus.Archived));
   });
 
   it('trims a changed name and ignores a whitespace-only edit', () => {
-    expect(buildUpdateProject({ ...unchanged, name: '  New  ' }, baseline, fakeToUuid).name).toBe('New');
-    expect(buildUpdateProject({ ...unchanged, name: '   ' }, baseline, fakeToUuid).name).toBeUndefined();
+    expect(buildUpdateProject({ ...unchanged, name: '  New  ' }, baseline).name).toBe('New');
+    expect(buildUpdateProject({ ...unchanged, name: '   ' }, baseline).name).toBeUndefined();
   });
 
   it('clears an emptied description with null (not undefined)', () => {
-    const delta = buildUpdateProject({ ...unchanged, description: '' }, baseline, fakeToUuid);
+    const delta = buildUpdateProject({ ...unchanged, description: '' }, baseline);
     expect(delta.description).toBeNull();
   });
 
   it('leaves an unchanged description out of the delta', () => {
-    expect(buildUpdateProject(unchanged, baseline, fakeToUuid).description).toBeUndefined();
+    expect(buildUpdateProject(unchanged, baseline).description).toBeUndefined();
   });
 
-  it('sets a changed, valid projectTypeId and ignores a not-yet-valid one', () => {
-    expect(
-      uuid(
-        buildUpdateProject({ ...unchanged, projectTypeId: String(SAMPLE_UUID) }, baseline, fakeToUuid)
-          .projectTypeId,
-      ),
-    ).toBe(uuid(SAMPLE_UUID));
-    expect(
-      buildUpdateProject({ ...unchanged, projectTypeId: 'typing…' }, baseline, fakeToUuid).projectTypeId,
-    ).toBeUndefined();
+  it('never carries a project type (UpdateProject has no field for it)', () => {
+    const delta = buildUpdateProject({ ...unchanged, name: 'Renamed' }, baseline);
+    expect(definedKeys(delta)).toEqual(['name']);
   });
 });
 

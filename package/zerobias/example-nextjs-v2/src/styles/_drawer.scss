@@ -1,19 +1,28 @@
-// Drawer — an overlay panel scoped to the region BESIDE the sidebar rail (the whole `.app-shell`
-// minus the 220px nav), mirroring Angular Material's mat-drawer (mode="over") but with NO backdrop
-// scrim. It's an absolutely-positioned layer that clips its own panel; the rest of the content
-// stays visible and interactive. It deliberately spans the full adjacent area — NOT the centered,
-// max-width:1200 `main.content` column — so on a wide screen the panel opens wide and the code
-// reveal spreads out instead of being cramped inside the centered column.
+// Drawer — an overlay panel over the content region beside the rail, mirroring Angular Material's mat-drawer
+// (mode="over") but with NO backdrop scrim. It's an absolutely-positioned layer that clips its own panel; the rest of
+// the content stays visible and interactive. It deliberately spans the full region — NOT the centered, max-width:1200
+// `.page` column — so on a wide screen the panel opens wide and the code reveal spreads out.
+//
+// Drawer.tsx portals it into `.app-shell` (header below, rail on the left) when the app runs on its own, and into
+// <body> in the portal's iframe, where there is no rail: there it spans the whole frame.
 
 .drawer-root {
   position: absolute;
   top: 0;
-  right: 0; // flush to the viewport's right edge (the true right of the content region)
+  right: 0; // flush to the right edge of the content region
   bottom: 0;
-  left: var(--demo-nav-width, 220px); // start at the rail's right edge, never over the nav
+  left: 0; // no rail in the portal's iframe
   overflow: hidden; // clips the closed (slid-out) panel — only the panel, not sibling content
   pointer-events: none; // the layer never blocks the content behind it
   z-index: 20;
+}
+
+// On its own: start at the rail's right edge (its 220px, _shell.scss), never over the nav.
+.app-shell {
+  position: relative; // positioning context for the Drawer
+}
+.app-shell > .drawer-root {
+  left: 220px;
 }
 
 .drawer-panel {
@@ -21,7 +30,7 @@
   top: 0;
   bottom: 0;
   right: 0; // anchored to the region's right edge
-  width: 90%; // of the full area beside the rail — grows with the viewport
+  width: 90%; // of the content region — grows with the viewport
   display: flex;
   flex-direction: column;
   pointer-events: auto; // the panel itself is interactive

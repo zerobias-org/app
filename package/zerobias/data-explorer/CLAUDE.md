@@ -302,7 +302,6 @@ setDataProducerClient(client);
 - `getZerobiasClientUrl()` uses `window.location` for same-origin URLs (avoids CORS preflight)
 - `apiKey` in profile enables Authorization header in HubConnector
 - `orgId` in profile adds Dana-Org-Id header for multi-tenancy
-- Matches working pattern from example-nextjs app
 
 ### Object Navigation
 
@@ -513,8 +512,6 @@ Build scripts (`npm run build:dev`, etc.) copy the appropriate config to `next.c
    - Check browser Network tab for `/metadata` request
    - Verify `Authorization: APIKey ...` header is present
    - Verify `Dana-Org-Id` header is present
-
-**Reference:** See `example-nextjs` ModuleDemo.tsx (lines 228-236, 266-271) for working Hub client pattern.
 
 ### "No connections found"
 
@@ -932,5 +929,5 @@ const dataType = getDataType(prop);
 ## Related Documentation
 
 - **Repository overview**: `/CLAUDE.md` (repo root)
-- **Example patterns**: `../example-nextjs/CLAUDE.md`
+- **Example patterns**: `../example-nextjs-v2/AGENTS.md`
 - **Backend issues**: `./BACKEND_ISSUE.md` (if present)

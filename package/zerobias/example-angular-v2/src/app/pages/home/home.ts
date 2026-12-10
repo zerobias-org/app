@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ZbSimplePanelComponent } from '@zerobias-org/ngx-library';
-import { SessionService } from '../../core/session.service';
+import { ZbSessionService } from '../../frame/zb-session.service';
 
 /**
- * Home — the landing page. Its job in Phase A is to prove the whole bootstrap works end to end:
- * the ZeroBias v2 client initialized, the session resolved, and `SessionService`'s signals carry a
- * real `user` and `org`. Feature demos (products, pkv, projects/boards/tasks) land in the rail as
- * they're built.
+ * Home — the landing page. It proves the whole bootstrap works end to end: the app frame's
+ * `provideZbApp()` initialized the ZeroBias client, the session resolved, and the frame's
+ * `ZbSessionService` signals carry a real `user` and `org`. The demos (products, key-value,
+ * projects, boards, tasks, module) are in the rail.
  *
  * The session card is ngx-library's `zb-simple-panel` (not a hand-rolled card) — components and
  * styles come from ngx-library first (see CLAUDE.md).
@@ -46,9 +46,11 @@ import { SessionService } from '../../core/session.service';
           </div>
         </dl>
         <p class="hint">
-          The client bootstrapped in an <code>APP_INITIALIZER</code> and established this session
-          (platform SSO when deployed; an API key via the dev proxy locally). Every SDK call routes
-          through <code>SessionService.api()</code>.
+          The app frame (<code>provideZbApp()</code> in <code>frame/</code>) bootstrapped the client
+          in an app initializer and established this session (platform SSO when deployed; an API key
+          via the dev proxy locally). Every SDK call routes through
+          <code>ZbSessionService.api()</code>. Switching org (account menu) restarts the app in the
+          new org.
         </p>
       } @else {
         <p class="hint">Resolving your session&hellip;</p>
@@ -56,7 +58,7 @@ import { SessionService } from '../../core/session.service';
     </zb-simple-panel>
   `,
   styles: `
-    :host { display: block; max-width: 900px; }
+    :host { display: block; box-sizing: border-box; max-width: 900px; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
     .intro h1 { margin: 0 0 var(--zb-spacing-sm); }
     .lead { color: var(--zb-secondary-text); font-size: var(--zb-font-size-lg); line-height: 1.5; }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }
@@ -68,5 +70,5 @@ import { SessionService } from '../../core/session.service';
   `,
 })
 export class Home {
-  protected readonly session = inject(SessionService);
+  protected readonly session = inject(ZbSessionService);
 }

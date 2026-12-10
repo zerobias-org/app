@@ -3,7 +3,7 @@ import { form, FormField } from '@angular/forms/signals';
 import { NewTask, NewTaskLink } from '@zerobias-com/platform-sdk';
 import type { UUID } from '@zerobias-org/types-core-js';
 
-import { SessionService } from '../../core/session.service';
+import { ZbSessionService } from '../../frame/zb-session.service';
 import { CallReveal, objectLiteral } from '../../shared/call-reveal/call-reveal';
 import { exampleTask } from './fixtures';
 
@@ -134,7 +134,7 @@ const PLACEHOLDER_ACTIVITY = '00000000-0000-0000-0000-000000000000';
   `,
 })
 export class CreateTaskForm {
-  private readonly session = inject(SessionService);
+  private readonly session = inject(ZbSessionService);
 
   /** When set (task created from a board), the built NewTask carries this boardId. */
   readonly boardId = input<UUID | undefined>(undefined);

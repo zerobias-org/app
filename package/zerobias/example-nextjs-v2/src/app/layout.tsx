@@ -4,8 +4,8 @@ import "material-symbols/outlined.css";
 import "@/styles/main.scss";
 import { SessionProvider } from "@/context/session-context";
 import { AuthGate } from "@/components/AuthGate";
-import { Header } from "@/components/Header";
-import { DemoNav } from "@/components/DemoNav";
+import { AppShell } from "@/components/AppShell";
+import { APP_TITLE } from "@/lib/app";
 
 const roboto = Roboto({
   subsets: ["latin"],
@@ -23,7 +23,7 @@ const mitr = Mitr({
 });
 
 export const metadata: Metadata = {
-  title: "ZeroBias v2 Example",
+  title: `${APP_TITLE} · ZeroBias`,
   description:
     "Canonical example of building a custom app on the ZeroBias platform with the v2 client + SDKs.",
   // The ZeroBias mark, same source the platform portal uses (projects/portal/src/index.html in
@@ -59,7 +59,8 @@ const FOWT_SCRIPT = `(function(){
  *                       so every route/component below can call `useSession()`.
  *   AuthGate         -> blocks all app UI until an authenticated user resolves (or the
  *                       client has already redirected to platform SSO).
- *   Header + <main>  -> only ever render for an authenticated user.
+ *   AppShell         -> the frame: header + demo rail on its own; just the pages, in step with
+ *                       the portal's URL, in its iframe. Only ever renders for an authenticated user.
  *
  * Intentionally NOT a `"use client"` component: the root layout stays a Server Component
  * so `metadata` is emitted at build time. The client boundary starts inside SessionProvider.
@@ -86,14 +87,7 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <SessionProvider>
           <AuthGate>
-            <Header />
-            {/* Shell = the ngx-library showcase layout: a fixed 220px side rail of
-                demos, with the demo itself rendered beside it. Demo links live in
-                the rail, NOT the header (the header keeps brand + org + user). */}
-            <div className="app-shell">
-              <DemoNav />
-              <main className="content">{children}</main>
-            </div>
+            <AppShell>{children}</AppShell>
           </AuthGate>
         </SessionProvider>
       </body>

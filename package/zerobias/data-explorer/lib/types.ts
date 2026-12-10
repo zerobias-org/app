@@ -57,7 +57,7 @@ export interface ScopeInfo {
   description?: string;
 }
 
-// Re-export types from example-nextjs for compatibility with copied components
+// Types the components copied into this app expect
 export type SelectOptionType = {
   value: string,
   label: string

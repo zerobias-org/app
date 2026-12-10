@@ -12,7 +12,7 @@ import { UpdateTask } from '@zerobias-com/platform-sdk';
 import type { TaskExtended } from '@zerobias-com/portal-sdk';
 import type { UUID } from '@zerobias-org/types-core-js';
 
-import { SessionService } from '../../core/session.service';
+import { ZbSessionService } from '../../frame/zb-session.service';
 import { CallReveal, objectLiteral } from '../../shared/call-reveal/call-reveal';
 import { exampleUpdatedTask } from './fixtures';
 
@@ -136,7 +136,7 @@ export interface EditTaskBaseline {
   `,
 })
 export class EditTaskForm implements OnInit {
-  private readonly session = inject(SessionService);
+  private readonly session = inject(ZbSessionService);
 
   /** The task being edited — seeds the form and is the baseline for the delta. */
   readonly task = input.required<TaskExtended>();

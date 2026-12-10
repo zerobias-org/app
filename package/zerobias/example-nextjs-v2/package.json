@@ -1,5 +1,5 @@
 {
-  "name": "example-nextjs-v2",
+  "name": "@zerobias-org/app-zerobias-example_nextjs_v2",
   "version": "0.4.0",
   "private": true,
   "description": "ZeroBias v2 client + SDK example app (Next.js). Canonical patterns for building a custom app on the ZeroBias platform.",
@@ -12,7 +12,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "ingest:tokens": "node scripts/ingest-tokens.mjs",
-    "extract:shapes": "node scripts/extract-response-shapes.mjs"
+    "extract:shapes": "node scripts/extract-response-shapes.mjs",
+    "gen:nav": "node scripts/gen-nav.mjs",
+    "gen:nav:check": "node scripts/gen-nav.mjs --check"
   },
   "dependencies": {
     "@auditlogic/hub-sdk-github-github": "^7.1.6",
@@ -23,11 +25,11 @@
     "@codemirror/state": "^6.7.1",
     "@codemirror/theme-one-dark": "^6.1.3",
     "@codemirror/view": "^6.43.6",
-    "@zerobias-com/dana-sdk": "^2.0.4",
-    "@zerobias-com/portal-sdk": "^2.0.2",
-    "@zerobias-com/zerobias-client": "^2.0.14",
-    "@zerobias-org/types-core-js": "^2.0.3",
-    "@zerobias-org/util-connector": "^2.0.2",
+    "@zerobias-com/dana-sdk": "^2.0.29",
+    "@zerobias-com/portal-sdk": "^2.0.59",
+    "@zerobias-com/zerobias-client": "^2.0.80",
+    "@zerobias-org/types-core-js": "^2.0.7",
+    "@zerobias-org/util-connector": "^2.0.5",
     "axios": "^1.16.0",
     "material-symbols": "^0.31.9",
     "next": "^16.2.10",
@@ -45,7 +47,7 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@zerobias-org/ngx-library": "^0.2.42",
+    "@zerobias-org/ngx-library": "^0.2.75",
     "eslint": "^9",
     "eslint-config-next": "^16.2.10",
     "sass": "^1.101.0",
@@ -55,5 +57,32 @@
   "engines": {
     "node": ">=22.0.0",
     "npm": ">=10.0.0"
+  },
+  "zerobias": {
+    "import-artifact": "app",
+    "dataloader-version": "1.0.0",
+    "package": "zerobias.example_nextjs_v2.app",
+    "catalog-files": [
+      "public/images/nav/**"
+    ],
+    "nav": {
+      "key": "example_nextjs_v2",
+      "name": "Example Next.js v2",
+      "description": "The Next.js reference app: products, key-value, projects, boards, tasks and modules on the v2 client, each with the calls it makes",
+      "appOrder": 21,
+      "tileForegroundColor": "#f48fb1",
+      "icons": {
+        "black": "public/images/nav/color/app_example_nextjs_v2.svg",
+        "gray": "public/images/nav/color/app_example_nextjs_v2.svg",
+        "color": "public/images/nav/color/app_example_nextjs_v2.svg",
+        "white": "public/images/nav/white/app_example_nextjs_v2.svg"
+      },
+      "baseHref": "/example-nextjs-v2/",
+      "navItems": "src/lib/nav.ts#NAV_ITEMS",
+      "routes": "src/lib/routes.ts#ROUTES"
+    }
+  },
+  "overrides": {
+    "@zerobias-org/types-core-js": "$@zerobias-org/types-core-js"
   }
 }

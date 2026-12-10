@@ -18,14 +18,14 @@ const { version } = createRequire(import.meta.url)("./package.json") as {
  *
  * Local dev is the only special case:
  *   `next dev` runs a server, so we proxy `/api/*` to a real platform and run
- *   in non-export mode. Set NEXT_PUBLIC_IS_LOCAL_DEV=true in `.env.development`.
+ *   in non-export mode. `.env.development` (committed) sets NEXT_PUBLIC_IS_LOCAL_DEV=true.
  */
 const isLocalDev = process.env.NEXT_PUBLIC_IS_LOCAL_DEV === "true";
 
 // Where `/api/*` is proxied to during local dev (pick the platform env whose
 // data + session you want locally). Override in `.env.development`.
 const devApiOrigin =
-  process.env.NEXT_PUBLIC_DEV_API_ORIGIN ?? "https://app.zerobias.com";
+  process.env.NEXT_PUBLIC_DEV_API_ORIGIN ?? "https://ci.zerobias.com";
 
 // Served from `s3://app-<env>-zerobias.com/<pkg-name>/`, so the production
 // deliverable lives under this base path. Keep equal to the package/folder name.

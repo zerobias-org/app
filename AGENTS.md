@@ -56,9 +56,10 @@ package/<org-slug>/<app-name>/
   + per-service SDKs, platform-SSO auth, one-build-for-all-envs.
 - **`package/zerobias/data-explorer`** — production app using the DataProducer
   interface.
-- **`package/zerobias/example-nextjs`, `package/zerobias/example-angular`** —
-  **v1 legacy** (old `@auditmation` client). Kept for reference; **do not model
-  new apps on them**.
+- **`package/zerobias/example-angular-v2`** — the **Angular reference app**: the
+  same feature surface as `example-nextjs-v2`, built on `@zerobias-org/ngx-library`.
+- **`package/zerobias/example-physical-viewer`** — a forkable example app: a
+  boundary's floor plans in 2D and 3D, read from its AuditGraph.
 
 (Which apps are present varies by branch/environment. The list above is the
 canonical set; the reference for new work is always `example-nextjs-v2`.)
@@ -115,9 +116,6 @@ Then in the new folder:
 1. `package.json` → set `name` to `<app-name>`.
 2. Set the app's `basePath` / `NEXT_PUBLIC_BASE_PATH` to `/<app-name>`.
 3. Follow that app's `README.md` + `AGENTS.md`.
-
-**Do not start from `example-nextjs` or `example-angular`** — those are v1
-(`@auditmation` client) and carry patterns we've since corrected.
 
 ## The platform package (`index.yml` and `zerobias` in `package.json`)
 
