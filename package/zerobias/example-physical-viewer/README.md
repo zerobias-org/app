@@ -14,6 +14,17 @@ security devices — in 2D and 3D, straight from the boundary's AuditGraph.
 Built on the ZeroBias **v2 client** + `@zerobias-org/ngx-library` (Angular 21), from `../example-angular-v2`.
 Agent / contributor guide: **[AGENTS.md](./AGENTS.md)**.
 
+## Routes
+
+| Route | Page |
+| --- | --- |
+| `/` | redirects to `/floor-plans`, the first nav page, as every app's root does |
+| `/floor-plans` | the floor plans, by boundary |
+| `/floor-plans/<planId>` | a plan in the viewer; `<planId>` is the plan's AuditGraph object id, and the page finds its boundary |
+| `/boundaries/<boundaryId>/plan?object=<planId>` | the old plan URL, redirected to `/floor-plans/<planId>` |
+
+Inside the portal the frame keeps the portal's URL in step with these routes, so a plan's link survives a refresh.
+
 ## Run it locally
 
 ```bash
