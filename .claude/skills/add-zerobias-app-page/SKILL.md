@@ -40,7 +40,10 @@ From the repo root:
 node scripts/add-page.mjs <app> <page> --json [--label "Audit log"] [--path audit-log] [--icon history] [--no-nav]
 ```
 
-- `--json` prints `{ app, framework, page, className, path, label, icon, nav, genNav, files, warnings }`.
+- `--json` prints `{ app, framework, page, className, path, label, icon, nav, opensHere, genNav, files, warnings }`.
+- `opensHere: true` means this is the app's first nav page, so the app now opens on it: the root (`''`) redirects to
+  it (Angular, above `// zb:routes`; React, `START` in `src/app/page.tsx`). Later pages leave the root alone; to open
+  the app on another page, change that redirect. Never give a nav item the path `/`.
 - Exit code 1 means nothing was written (the page or path exists, a bad name, or a marker is missing). If a marker
   (`// zb:routes` / `// zb:nav`) was deleted, put it back inside the array where entries go, or add the entries by hand
   in the same shape as the existing ones.

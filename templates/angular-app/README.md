@@ -72,8 +72,10 @@ the `SKILL.md` files):
   is loaded there, the orgs that added it are tied to that code (the repo's `AGENTS.md`, *The platform package*).
 - `index.yml` is the app as the platform's catalog lists it: write its `description` and `publisher`, and keep its
   `name` the same as `zerobias.nav.name`. Leave its `id` alone: the app's reviews are tied to it.
-- Replace the default icons in `public/images/nav/` (keep the file names: `zerobias.nav.icons` names them).
-- Fill in `metadata/ABOUTME.md` and add screenshots to `metadata/screenshots/` (`01-home.png`, …).
+- Replace the default icons: `node scripts/make-icon.mjs <app> --glyph <file> --accent '#rrggbb'` from the repo root
+  draws both in the platform's style (see the `make-zerobias-app-icon` skill and `scripts/icon-glyphs/`).
+- Fill in `metadata/ABOUTME.md`, and with the app running, take its screenshots:
+  `node scripts/app-screenshots.mjs <app> --origin <dev server>` (the `take-zerobias-app-screenshots` skill).
 - Stage the app (`git add`), run `zbb gate` in its folder and commit the `gate-stamp.json` it writes: publishing
   refuses a stale stamp. Which loader the gate checks the app with, and when it needs `DATALOADER_ENV=dev`, is in
   the repo's `AGENTS.md`, *zbb and Gradle*. `build.gradle.kts` is what makes the app a package zbb knows; leave it.

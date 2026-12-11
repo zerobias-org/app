@@ -93,9 +93,21 @@ find an app by the **first three path segments** of a changed file,
   `<org>-<app>`: its URL path and its nav key, which are shared by every org's apps, so the org in front keeps them
   unique. The script checks the name is free and runs `npm install` (`ZB_TOKEN`).
 - `node scripts/add-page.mjs <app> <page-name> --json [--label] [--path] [--icon] [--no-nav]` adds a page's
-  component, route (above `// zb:routes`) and nav item (above `// zb:nav`), and updates `nav/`.
-- Step-by-step agent instructions: `.claude/skills/create-zerobias-app/SKILL.md` and
-  `.claude/skills/add-zerobias-app-page/SKILL.md` (plain Markdown; any agent can follow them).
+  component, route (above `// zb:routes`) and nav item (above `// zb:nav`), and updates `nav/`. The first nav page
+  it adds also becomes where the app opens (see *Where an app opens* below).
+- `node scripts/make-icon.mjs <app> --glyph <file> --accent '#rrggbb' [--example] --json` draws the app's tile icons
+  (colour tile and white nav icon) in the platform's style from a glyph, and refuses an accent another app has.
+  Example glyphs: `scripts/icon-glyphs/`.
+- `node scripts/app-screenshots.mjs <app> --origin <dev server> --json` takes the app's `metadata/screenshots/`
+  from its running dev server (every nav page, or a `--plan`), with the signed-in user's name and email replaced.
+- Step-by-step agent instructions: `.claude/skills/create-zerobias-app/SKILL.md`,
+  `.claude/skills/add-zerobias-app-page/SKILL.md`, `.claude/skills/make-zerobias-app-icon/SKILL.md` and
+  `.claude/skills/take-zerobias-app-screenshots/SKILL.md` (plain Markdown; any agent can follow them).
+- **Where an app opens.** Every nav item is a real page, and the app's root (`''`) redirects to the first one:
+  pipeline-health opens on `/overview`, the physical viewers on `/floor-plans`. Don't put a nav item at `/`: in the
+  portal nav that page's URL would be the bare app path. `add-page` sets the redirect when it adds the first nav
+  page (Angular: `{ path: '', redirectTo: '<page>', pathMatch: 'full' }` above `// zb:routes`; React: `START` in
+  `src/app/page.tsx`); keep the `**` route sending unknown paths to the root.
 - **Every app has `metadata/`**: `ABOUTME.md` (the app in words, for its listing), `screenshots/` (images and
   videos) and `README.md` (the conventions). The templates start it; keep `ABOUTME.md` current. It isn't deployed.
 - **Every app has an `index.yml` and a `zerobias` section in its `package.json`**, which make it a platform app

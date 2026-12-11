@@ -68,10 +68,11 @@ asked; if they want to run it: `export API_KEY='<their CI API key>'`, then Angul
 ## 4. Tell them
 
 - The folder, the app's name and URL path.
-- Next steps: add pages with the `add-zerobias-app-page` skill (`node scripts/add-page.mjs <name> <page>`), replace the
-  icons in `public/images/nav/{color,white}/app_<key>.svg`, set an accent of their own in `package.json`
-  `zerobias.nav`, fill in `metadata/ABOUTME.md` and add screenshots to `metadata/screenshots/`, and remove the starter
-  pages when done with them (the app's Read me page and README say how).
+- Next steps: add pages with the `add-zerobias-app-page` skill (`node scripts/add-page.mjs <name> <page>`; the first
+  nav page becomes where the app opens), make its icons and accent with the `make-zerobias-app-icon` skill
+  (`node scripts/make-icon.mjs`), fill in `metadata/ABOUTME.md`, take its screenshots with the
+  `take-zerobias-app-screenshots` skill once it has pages with data, and remove the starter pages when done with them
+  (the app's Read me page and README say how).
 - If they described the app, pass it as `--description`: it becomes the "What it does" of `metadata/ABOUTME.md`.
 
 ## Rules
