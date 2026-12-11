@@ -317,10 +317,15 @@ test('add-page --resource-query writes the route data a panel page declares its 
   const twice = run('add-page.mjs', ['acme-floor-tracker', 'other', '--dest', dest,
     '--resource-query', 'a=task', '--resource-query', 'a=file']);
   assert.match(twice.err, /repeats a query key/);
-  const react = tmp();
-  createReact(react);
-  assert.match(run('add-page.mjs', ['acme-floor-tracker', 'tasks', '--dest', react, '--resource-query', 'selectedTask=task']).err,
-    /--resource-query needs the Angular boilerplate/);
+});
+
+test('add-page --resource-query on a React app writes it on the ROUTES entry', () => {
+  const dest = tmp();
+  createReact(dest);
+  const app = path.join(dest, 'package/acme/floor-tracker');
+  assert.equal(run('add-page.mjs', ['acme-floor-tracker', 'tasks', '--dest', dest, '--resource-query', 'selectedTask=task']).code, 0);
+  assert.match(fs.readFileSync(path.join(app, 'src/lib/routes.ts'), 'utf8'),
+    /\{ path: "tasks", resourceQuery: \{ selectedTask: "task" \} \},/);
 });
 
 test('add-page refuses route params on a React app', () => {

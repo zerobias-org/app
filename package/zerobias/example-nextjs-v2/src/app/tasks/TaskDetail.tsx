@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { TaskExtended } from "@zerobias-com/portal-sdk";
 import type { TaskComment } from "@zerobias-com/platform-sdk";
@@ -13,7 +12,12 @@ import { CommentComposer } from "@/components/CommentComposer";
 import { EditTaskDrawer } from "@/components/EditTaskDrawer";
 
 /**
- * Task detail — the demo that shows BOTH task clients working together, because the platform
+ * Task detail, shown in the Tasks page's drawer from `/tasks?selectedTask=<id>` (the panel pattern: the resource's id is
+ * a query param of the list page, as the portal's own task drawer does). The tasks route declares it,
+ * `resourceQuery: { selectedTask: "task" }` in src/lib/routes.ts, so `npm run gen:nav` lists
+ * `<app>/tasks?selectedTask={{taskId}}` in the app's resource_map and the portal can open a task here.
+ *
+ * It is also the demo that shows BOTH task clients working together, because the platform
  * splits the surface and a consumer has to know which client owns what:
  *
  *   portalClient.getTaskApi().get(id)          -> the task itself (read/search side)
@@ -27,13 +31,11 @@ import { EditTaskDrawer } from "@/components/EditTaskDrawer";
  * status. That is how status changes happen (a transition, not a status string); we surface
  * them read-only here, and the create/update demo will act on them.
  */
-export function TaskDetail() {
+export function TaskDetail({ id }: { id: string }) {
   const { api } = useSession();
-  // Task detail is a query-param route (`/tasks/detail?id=…`), not a `[id]` path segment: the
-  // app is a static export served straight from S3 with no server and no deep-link fallback, so
-  // a runtime-only task id can't be a prerendered path. A single static page reading `?id`
-  // works for both in-app navigation and hard refresh.
-  const id = useSearchParams().get("id");
+  // The id comes from the Tasks page's `?selectedTask=`, a query param rather than a `[id]` path segment: the app is a
+  // static export served straight from S3 with no server and no deep-link fallback, so a runtime-only task id can't be
+  // a prerendered path.
 
   // Data is tagged with the id it belongs to, so `loading` can be DERIVED (data is stale
   // whenever `loadedId !== id`). That keeps all setState inside async callbacks — no
@@ -92,7 +94,6 @@ export function TaskDetail() {
         <p className="state error" role="alert">
           Error: {error}
         </p>
-        <Link href="/tasks">← Back to tasks</Link>
       </div>
     );
   }
@@ -102,10 +103,6 @@ export function TaskDetail() {
 
   return (
     <div className="task-detail">
-      <Link href="/tasks" className="task-detail-back">
-        ← Tasks
-      </Link>
-
       <div className="task-detail-head">
         <div>
           <span className="task-detail-code">{task.code}</span>
@@ -179,7 +176,7 @@ export function TaskDetail() {
           <ul className="task-detail-subtasks">
             {subtasks.map((s) => (
               <li key={s.id.toString()}>
-                <Link href={`/tasks/detail?id=${s.id}`}>
+                <Link href={`/tasks?selectedTask=${s.id}`}>
                   <span className="task-detail-code">{s.code}</span>
                   {s.name}
                 </Link>

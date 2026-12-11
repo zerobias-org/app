@@ -51,19 +51,22 @@ for the portal to merge with its own. So the param names are the contract:
 - Worked example: `package/zerobias/example-angular-v2` (Standards → a standard → its elements → an element), its
   `src/app/app.routes.ts` and `nav/app/example_angular_v2.yml`.
 
-### Panels and dialogs: a resource opened from a query param (Angular)
+### Panels and dialogs: a resource opened from a query param (Angular and React)
 
 When a list page shows one item in a drawer, panel or dialog, the id is a query param, not a route param: a task list
 opening `/tasks?selectedTask=<id>`, as the portal's own task drawer does. Routes can't say that, so the page declares
 it on its route, and zb-gen-nav writes `<app>/tasks?selectedTask={{taskId}}` into the resource_map:
 
 ```ts
+// Angular, src/app/app.routes.ts
 { path: 'tasks', loadComponent: …, data: { resourceQuery: { selectedTask: 'task' } } },
+// React, src/lib/routes.ts (a static export, so this is the only kind of resource page it has)
+{ path: "tasks", resourceQuery: { selectedTask: "task" } },
 ```
 
 - `{ <query key>: '<resource type>' }`: the key is the app's own (use `selected<Type>`); the type is the platform's,
   in snake_case (`task`, `catalog_app`). Path params on the same route follow the `:<type>Id` rule.
-- add-page writes it: `--resource-query selectedTask=task` (repeatable).
+- add-page writes it for either framework: `--resource-query selectedTask=task` (repeatable).
 - The page must make the URL the state:
   1. **On load**, read the param and open the panel for that id (and say so if it can't load it).
   2. **However it closes** (its button, Escape, a backdrop), take the param out of the URL; otherwise selecting the
@@ -72,7 +75,9 @@ it on its route, and zb-gen-nav writes `<app>/tasks?selectedTask={{taskId}}` int
      queryParamsHandling: 'merge' })`), so Back, a shared link and the portal all open the same item.
 - Several templates for one type keep route order, and the portal takes the first it can fill: put the route you
   prefer first (a dedicated `tasks/:taskId` page before a panel, or the other way round).
-- Worked example: example-angular-v2's Tasks page (`?selectedTask=` opens the task drawer).
+- Worked examples: the Tasks page of example-angular-v2 and of example-nextjs-v2 (`?selectedTask=` opens the task
+  drawer). React: read the param with `useSearchParams()` in a component under a `<Suspense>` boundary (a static
+  export needs it), and navigate with `router.push("/tasks?selectedTask=…", { scroll: false })`.
 
 ## 2. Run it
 
@@ -82,7 +87,7 @@ From the repo root:
 node scripts/add-page.mjs <app> <page> --json [--label "Audit log"] [--path audit-log] [--icon history] [--no-nav]
 ```
 
-A list page that opens a task in a drawer from `?selectedTask=` (Angular):
+A list page that opens a task in a drawer from `?selectedTask=` (Angular or React):
 
 ```bash
 node scripts/add-page.mjs <app> tasks --json --icon checklist --resource-query selectedTask=task

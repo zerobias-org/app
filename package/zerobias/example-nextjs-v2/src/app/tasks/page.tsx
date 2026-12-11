@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import type { TaskExtended } from "@zerobias-com/portal-sdk";
 import { useSession } from "@/context/session-context";
 import { toUserMessage } from "@/lib/errors";
@@ -13,6 +13,8 @@ import {
   type SortState,
 } from "@/components/RemoteTable";
 import { CreateTaskDrawer } from "@/components/CreateTaskDrawer";
+import { Drawer } from "@/components/Drawer";
+import { TaskDetail } from "./TaskDetail";
 
 const PAGE_SIZE = 10;
 
@@ -153,11 +155,16 @@ export default function TasksPage() {
 
       <CreateTaskDrawer open={createOpen} onClose={() => setCreateOpen(false)} />
 
+      {/* useSearchParams must sit under a Suspense boundary in a static export. */}
+      <Suspense fallback={null}>
+        <SelectedTaskDrawer />
+      </Suspense>
+
       <RemoteTable
         columns={COLUMNS}
         rows={tasks}
         rowKey={(t) => t.id.toString()}
-        onRowClick={(t) => router.push(`/tasks/detail?id=${t.id}`)}
+        onRowClick={(t) => router.push(`/tasks?selectedTask=${t.id}`, { scroll: false })}
         loading={loading}
         error={error}
         emptyMessage="No tasks found."
@@ -175,5 +182,19 @@ export default function TasksPage() {
         onPageChange={changePage}
       />
     </div>
+  );
+}
+
+/**
+ * The task open in the drawer: `?selectedTask=<id>`. The URL is the state, so a deep link (the portal opening a task
+ * here), Back and a shared link all open the same task; however the drawer closes (its button, Escape), the param goes.
+ */
+function SelectedTaskDrawer() {
+  const router = useRouter();
+  const selectedTask = useSearchParams().get("selectedTask");
+  return (
+    <Drawer open={!!selectedTask} onClose={() => router.push("/tasks", { scroll: false })} title="Task">
+      {selectedTask && <TaskDetail id={selectedTask} />}
+    </Drawer>
   );
 }

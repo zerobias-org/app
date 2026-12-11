@@ -17,10 +17,11 @@
  *   --icon history            a Material Symbols name for the rail (default: article)
  *   --no-nav                  add the page and its route only (e.g. a detail page reached from another page)
  *   --resource-query selectedTask=task
- *                             Angular only, repeatable: the page opens a resource of that type in a panel or a dialog
- *                             from that query param (?selectedTask=<id>). Written as the route's
- *                             `data: { resourceQuery: { selectedTask: 'task' } }`, which zb-gen-nav lists in the app's
- *                             resource_map (<app>/<path>?selectedTask={{taskId}})
+ *                             Repeatable: the page opens a resource of that type in a panel or a dialog from that query
+ *                             param (?selectedTask=<id>). Written on the route (Angular: its
+ *                             `data: { resourceQuery: { selectedTask: 'task' } }`; React: the ROUTES entry's
+ *                             `resourceQuery`), which the nav generator lists in the app's resource_map
+ *                             (<app>/<path>?selectedTask={{taskId}})
  *   --no-gen-nav              don't run zb-gen-nav afterwards
  *   --json                    print the result as JSON (for scripts and AI agents)
  *
@@ -186,9 +187,6 @@ const appName = urlName(pkg, path.basename(appDir));
 const appTitle = pkg.zerobias?.nav?.name ?? appName;
 
 const react = fs.existsSync(path.join(appDir, 'next.config.ts'));
-if (react && resourceQuery.length) {
-  fail('--resource-query needs the Angular boilerplate (it is written into the route\'s data, which zb-gen-nav reads)');
-}
 if (react && routeParams.length) {
   fail('route params need the Angular boilerplate: the React app is a static export with no [id] pages, so pass ids '
     + 'as query params there');
@@ -309,7 +307,10 @@ if (args.nav) {
 }
 
 if (react) {
-  insertAbove(routesFile, ROUTES_MARKER, `  { path: ${dquote(routePath)} },`, 'route');
+  const query = resourceQuery.length
+    ? `, resourceQuery: { ${resourceQuery.map(([key, type]) => `${key}: ${dquote(type)}`).join(', ')} }`
+    : '';
+  insertAbove(routesFile, ROUTES_MARKER, `  { path: ${dquote(routePath)}${query} },`, 'route');
 } else {
   insertAbove(routesFile, ROUTES_MARKER,
     `  {\n    path: ${quote(routePath)},\n    loadComponent: () => import('./pages/${page}/${page}').then((m) => m.${className}),\n`

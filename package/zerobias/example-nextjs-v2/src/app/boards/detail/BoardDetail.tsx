@@ -24,7 +24,7 @@ const TASK_PREVIEW = 10;
  */
 export function BoardDetail() {
   const { api } = useSession();
-  // Query-param route for the static-export reason documented in tasks/detail/TaskDetail.tsx.
+  // Query-param route for the static-export reason documented in tasks/TaskDetail.tsx.
   const id = useSearchParams().get("id");
 
   const [data, setData] = useState<{
@@ -159,7 +159,7 @@ export function BoardDetail() {
           <ul className="project-detail-tasks">
             {tasks.map((t) => (
               <li key={t.id.toString()}>
-                <Link href={`/tasks/detail?id=${t.id}`}>
+                <Link href={`/tasks?selectedTask=${t.id}`}>
                   <span className="project-detail-code">{t.code}</span>
                   {t.name}
                 </Link>
