@@ -1,9 +1,13 @@
 import { Routes } from '@angular/router';
 import { Home } from './pages/home/home';
 
-/** The demo pages. Add a route here and a matching item in core/nav.ts for each page you build. */
+/**
+ * The demo pages: a page per nav item, the app root redirecting to the first (Home). Add a route here and a matching
+ * item in core/nav.ts for each page you build.
+ */
 export const routes: Routes = [
-  { path: '', component: Home, title: 'Home · ZeroBias v2 (Angular)' },
+  { path: '', redirectTo: 'home', pathMatch: 'full' },
+  { path: 'home', component: Home, title: 'Home · ZeroBias v2 (Angular)' },
   {
     path: 'products',
     loadComponent: () => import('./pages/products/products').then((m) => m.Products),
