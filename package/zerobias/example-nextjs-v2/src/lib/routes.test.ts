@@ -40,6 +40,6 @@ describe("routes", () => {
 describe("nav", () => {
   it("is Home, then one item per demo in the registry's order", () => {
     const demos = DEMOS.map(({ href, label, icon }) => ({ label, path: href, icon }));
-    expect(NAV_ITEMS).toEqual([{ label: "Home", path: "/", icon: "home" }, ...demos]);
+    expect(NAV_ITEMS).toEqual([{ label: "Home", path: "/home", icon: "home" }, ...demos]);
   });
 });
