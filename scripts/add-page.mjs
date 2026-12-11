@@ -20,6 +20,9 @@
  * src/app/app.routes.ts and the nav item above `// zb:nav` in src/app/core/nav.ts.
  * React (Next.js): writes src/app/<path>/page.tsx, the route above `// zb:routes` in src/lib/routes.ts and the nav item
  * above `// zb:nav` in src/lib/nav.ts.
+ * The first nav page also becomes where the app opens: the root redirects to it (Angular: a `''` redirect above
+ * `// zb:routes`; React: START in src/app/page.tsx), as every app's root opens its first page. Later pages leave the
+ * root alone.
  * Then it regenerates the portal nav (when the app's dependencies are installed).
  */
 import { spawnSync } from 'node:child_process';
@@ -240,6 +243,27 @@ describe('${className}', () => {
   files.push(`${fileBase}.ts`, `${fileBase}.spec.ts`);
 }
 
+// The first nav page is where the app opens: the root redirects to it (unless the app already opens on a page of its
+// own). The starter pages' redirect to the read-me sits below the marker, so this one, above it, wins.
+let opensHere = false;
+if (args.nav) {
+  if (react) {
+    const rootPage = path.join(appDir, 'src/app/page.tsx');
+    const START_LINE = /^const START: string \| null = (BOILERPLATE_HOME|null);$/m;
+    if (fs.existsSync(rootPage) && START_LINE.test(fs.readFileSync(rootPage, 'utf8'))) {
+      fs.writeFileSync(rootPage, fs.readFileSync(rootPage, 'utf8').replace(START_LINE, `const START: string | null = ${dquote(`/${routePath}`)};`));
+      files.push(rootPage);
+      opensHere = true;
+    }
+  } else {
+    const ownSection = routes.slice(0, routes.indexOf(ROUTES_MARKER));
+    if (!/path:\s*''\s*,\s*redirectTo/.test(ownSection)) {
+      insertAbove(routesFile, ROUTES_MARKER, `  { path: '', redirectTo: ${quote(routePath)}, pathMatch: 'full' },`, 'root redirect');
+      opensHere = true;
+    }
+  }
+}
+
 if (react) {
   insertAbove(routesFile, ROUTES_MARKER, `  { path: ${dquote(routePath)} },`, 'route');
 } else {
@@ -272,12 +296,13 @@ if (args.nav && args.genNav) {
 const rel = (f) => path.relative(process.cwd(), f);
 const result = {
   app: appName, framework: react ? 'react' : 'angular', page, className, path: `/${routePath}`, label, icon,
-  nav: args.nav, genNav, files: [...files, routesFile, ...(args.nav ? [navFile] : [])].map(rel), warnings,
+  nav: args.nav, opensHere, genNav, files: [...files, routesFile, ...(args.nav ? [navFile] : [])].map(rel), warnings,
 };
 if (args.json) {
   console.log(JSON.stringify(result, null, 2));
 } else {
   console.log(`add-page: added ${className} at /${routePath} to ${appName}${args.nav ? ` (nav: "${label}", ${icon})` : ''}`);
+  if (opensHere) console.log(`  the app now opens on /${routePath} (its first page)`);
   for (const f of result.files) console.log(`  ${f}`);
   if (args.nav) console.log(`  portal nav: ${genNav}`);
   for (const w of warnings) console.warn(`add-page: warning: ${w}`);

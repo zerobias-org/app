@@ -228,6 +228,41 @@ test('add-page adds the component, route and nav item above the markers', () => 
   assert.ok(nav.indexOf("{ label: 'Audit Log', path: '/audit-log', icon: 'history' }") < nav.indexOf('// zb:nav'));
 });
 
+test('add-page makes the first nav page where the app opens; later pages and --no-nav pages leave the root alone', () => {
+  const dest = tmp();
+  create(dest);
+  const app = path.join(dest, 'package/acme/floor-tracker');
+  const routesFile = path.join(app, 'src/app/app.routes.ts');
+  const redirects = () => fs.readFileSync(routesFile, 'utf8').match(/\{ path: '', redirectTo: '[^']+', pathMatch: 'full' \}/g) ?? [];
+
+  assert.equal(run('add-page.mjs', ['acme-floor-tracker', 'detail', '--dest', dest, '--no-nav']).code, 0);
+  assert.deepEqual(redirects(), [], 'a page outside the nav is not where the app opens');
+
+  const first = JSON.parse(run('add-page.mjs', ['acme-floor-tracker', 'reports', '--dest', dest, '--json']).out);
+  assert.equal(first.opensHere, true);
+  const routes = fs.readFileSync(routesFile, 'utf8');
+  assert.deepEqual(redirects(), ["{ path: '', redirectTo: 'reports', pathMatch: 'full' }"]);
+  // Above the marker, so it wins over the starter pages' redirect to the read-me.
+  assert.ok(routes.indexOf("redirectTo: 'reports'") < routes.indexOf('// zb:routes'));
+
+  const second = JSON.parse(run('add-page.mjs', ['acme-floor-tracker', 'audit-log', '--dest', dest, '--json']).out);
+  assert.equal(second.opensHere, false);
+  assert.equal(redirects().length, 1, 'the app keeps opening on its first page');
+});
+
+test('add-page on a React app points START at the first nav page only', () => {
+  const dest = tmp();
+  assert.equal(create(dest, '--framework', 'react').code, 0);
+  const rootPage = path.join(dest, 'package/acme/floor-tracker/src/app/page.tsx');
+  const start = () => fs.readFileSync(rootPage, 'utf8').match(/^const START: string \| null = (.*);$/m)[1];
+  assert.equal(start(), 'BOILERPLATE_HOME');
+
+  assert.equal(JSON.parse(run('add-page.mjs', ['acme-floor-tracker', 'reports', '--dest', dest, '--json']).out).opensHere, true);
+  assert.equal(start(), '"/reports"');
+  assert.equal(JSON.parse(run('add-page.mjs', ['acme-floor-tracker', 'audit-log', '--dest', dest, '--json']).out).opensHere, false);
+  assert.equal(start(), '"/reports"');
+});
+
 test('add-page --no-nav adds the route only; --path nests; quotes in labels are escaped', () => {
   const dest = tmp();
   create(dest);

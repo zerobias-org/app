@@ -20,10 +20,15 @@ describe('NAV_ITEMS', () => {
 });
 
 describe('routes', () => {
-  it('opens on the read me while the starter pages are in', () => {
-    // Your pages come first (add-page puts them above the starter pages), so find the redirect rather than index it.
+  it('opens on a page: your first one (add-page points the root at it), else the read me while the starter pages are in', () => {
+    // add-page puts its redirect above the starter pages' one, so the first match is the one that applies.
     const root = routes.find((r) => r.path === '' && r.redirectTo);
-    expect(root).toMatchObject({ path: '', redirectTo: 'readme', pathMatch: 'full' });
+    if (root) {
+      expect(root).toMatchObject({ path: '', pathMatch: 'full' });
+      expect(['readme', ...NAV_ITEMS.map((item) => item.path.slice(1))]).toContain(root.redirectTo);
+    } else {
+      expect(routes.find((r) => r.path === '' && r.component === Home)).toBeTruthy();
+    }
   });
 
   it('keeps the empty home page at the root for when they are removed', () => {
