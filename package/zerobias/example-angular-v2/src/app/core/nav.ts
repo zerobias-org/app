@@ -8,7 +8,7 @@ import type { ZbPortalNavItem } from '../frame/zb-portal-app-shell/zb-portal-app
  * every `path` must be a route in app.routes.ts.
  */
 export const NAV_ITEMS: readonly ZbPortalNavItem[] = [
-  { label: 'Home', path: '/', icon: 'home' },
+  { label: 'Home', path: '/home', icon: 'home' },
   { label: 'Products', path: '/products', icon: 'inventory_2' },
   { label: 'Key-Value', path: '/pkv', icon: 'key' },
   { label: 'Projects', path: '/projects', icon: 'account_tree' },

@@ -7,8 +7,8 @@ import { Home } from './pages/home/home';
 const routePaths = new Set(routes.map((r: Route) => `/${r.path ?? ''}`));
 
 describe('NAV_ITEMS', () => {
-  it('starts with Home at the root path', () => {
-    expect(NAV_ITEMS[0]).toMatchObject({ path: '/', label: 'Home' });
+  it('starts with Home', () => {
+    expect(NAV_ITEMS[0]).toMatchObject({ path: '/home', label: 'Home' });
   });
 
   it('has unique paths', () => {
@@ -24,8 +24,9 @@ describe('NAV_ITEMS', () => {
 });
 
 describe('routes', () => {
-  it('opens on the home page', () => {
-    expect(routes.find((r) => r.path === '' && r.component === Home)).toBeTruthy();
+  it('opens on the home page: the root redirects to it', () => {
+    expect(routes.find((r) => r.path === '' && r.redirectTo)).toMatchObject({ path: '', redirectTo: 'home', pathMatch: 'full' });
+    expect(routes.find((r) => r.path === 'home' && r.component === Home)).toBeTruthy();
   });
 
   it('sends unknown paths to the root', () => {
