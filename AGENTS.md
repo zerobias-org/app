@@ -108,6 +108,17 @@ find an app by the **first three path segments** of a changed file,
   portal nav that page's URL would be the bare app path. `add-page` sets the redirect when it adds the first nav
   page (Angular: `{ path: '', redirectTo: '<page>', pathMatch: 'full' }` above `// zb:routes`; React: `START` in
   `src/app/page.tsx`); keep the `**` route sending unknown paths to the root.
+- **Resource pages: name route params for the resource type.** The portal opens a resource (a deep link, "open"
+  on a task's link…) at a page that shows it. An app's route whose last param is `:<resourceType>Id` in camelCase is
+  that type's page (`standards/:standardId` → `standard`, `apps/:catalogAppId` → `catalog_app`), and the portal fills
+  every param in it from the resource and its parents by those names (`standards/:standardId/elements/:elementId`).
+  `zb-gen-nav` writes them into `nav/app/<key>.yml` as `resource_map`; a param named anything else (`:id`) is left out.
+  `add-page --no-nav --path 'standards/:standardId'` adds one (Angular only; React's static export has no route
+  params). A list page that opens one in a drawer or dialog from a query param declares it on its route (Angular:
+  `data: { resourceQuery: { selectedTask: 'task' } }`; React: `resourceQuery` on its `src/lib/routes.ts` entry;
+  `add-page --resource-query selectedTask=task` for both), opens the panel from the param on load, and keeps the param
+  in step with the selection (removed on any close). Examples: `example-angular-v2`'s Standards pages, and the Tasks
+  drawer in both examples. Details: the add-zerobias-app-page skill.
 - **Every app has `metadata/`**: `ABOUTME.md` (the app in words, for its listing), `screenshots/` (images and
   videos) and `README.md` (the conventions). The templates start it; keep `ABOUTME.md` current. It isn't deployed.
 - **Every app has an `index.yml` and a `zerobias` section in its `package.json`**, which make it a platform app

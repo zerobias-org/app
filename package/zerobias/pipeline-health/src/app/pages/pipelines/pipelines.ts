@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { distinctUntilChanged, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
@@ -257,8 +259,14 @@ export class PipelinesPage extends ZbRemoteTableContainerComponent {
     const query = activatedRoute.snapshot.queryParamMap;
     const status = query.get('executionStatus') as HealthFilter | null;
     if (status && FILTERS.includes(status)) this.health.set(status);
-    const pipelineId = query.get('pipeline');
-    if (pipelineId) void this.open(pipelineId);
+    // The open pipeline is the URL's `?pipeline=<id>`: a link (the Overview's, or the portal opening a pipeline here,
+    // see the route's resourceQuery), Back and a shared URL all open the same one, and a close takes it out.
+    activatedRoute.queryParamMap
+      .pipe(map((q) => q.get('pipeline')), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((pipelineId) => {
+        if (!pipelineId) this.clearSelection();
+        else if (this.selected()?.id !== pipelineId) void this.open(pipelineId);
+      });
   }
 
   override list(): void {
@@ -299,9 +307,15 @@ export class PipelinesPage extends ZbRemoteTableContainerComponent {
     if (this.selected()?.id === row.id) return;
     this.selected.set(row);
     void this.loadRuns(row.id);
+    void this.router.navigate([], { queryParams: { pipeline: row.id }, queryParamsHandling: 'merge' });
   }
 
   onClose(): void {
+    this.clearSelection();
+    void this.router.navigate([], { queryParams: { pipeline: null }, queryParamsHandling: 'merge' });
+  }
+
+  private clearSelection(): void {
     this.selected.set(null);
     this.runs.set([]);
     this.runMessage.set(null);

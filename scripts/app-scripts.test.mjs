@@ -276,6 +276,66 @@ test('add-page --no-nav adds the route only; --path nests; quotes in labels are 
   assert.match(fs.readFileSync(path.join(app, 'src/app/app.routes.ts'), 'utf8'), /path: 'detail'/);
 });
 
+test('add-page adds a resource page: a :<resourceType>Id route with no nav item, nested under its parent', () => {
+  const dest = tmp();
+  create(dest);
+  const app = path.join(dest, 'package/acme/floor-tracker');
+  const standard = JSON.parse(run('add-page.mjs', ['acme-floor-tracker', 'standard', '--dest', dest, '--no-nav',
+    '--path', 'standards/:standardId', '--json']).out);
+  assert.equal(standard.resourceType, 'standard');
+  assert.equal(standard.path, '/standards/:standardId');
+  const element = JSON.parse(run('add-page.mjs', ['acme-floor-tracker', 'element', '--dest', dest, '--no-nav',
+    '--path', 'standards/:standardId/elements/:elementId', '--json']).out);
+  assert.equal(element.resourceType, 'element');
+  const catalogApp = JSON.parse(run('add-page.mjs', ['acme-floor-tracker', 'catalog-app', '--dest', dest, '--no-nav',
+    '--path', 'apps/:catalogAppId', '--json']).out);
+  assert.equal(catalogApp.resourceType, 'catalog_app');
+
+  const routes = fs.readFileSync(path.join(app, 'src/app/app.routes.ts'), 'utf8');
+  assert.match(routes, /path: 'standards\/:standardId'/);
+  assert.match(routes, /path: 'standards\/:standardId\/elements\/:elementId'/);
+  assert.ok(!fs.readFileSync(path.join(app, 'src/app/core/nav.ts'), 'utf8').includes(':standardId'));
+  // A plain page has none.
+  assert.equal(JSON.parse(run('add-page.mjs', ['acme-floor-tracker', 'reports', '--dest', dest, '--json']).out).resourceType, null);
+});
+
+test('add-page --resource-query writes the route data a panel page declares its resource with', () => {
+  const dest = tmp();
+  create(dest);
+  const app = path.join(dest, 'package/acme/floor-tracker');
+  const r = JSON.parse(run('add-page.mjs', ['acme-floor-tracker', 'tasks', '--dest', dest, '--json',
+    '--resource-query', 'selectedTask=task', '--resource-query', 'selectedNote=file']).out);
+  assert.deepEqual(r.resourceQuery, { selectedTask: 'task', selectedNote: 'file' });
+  assert.match(fs.readFileSync(path.join(app, 'src/app/app.routes.ts'), 'utf8'),
+    /path: 'tasks',[\s\S]*data: \{ resourceQuery: \{ selectedTask: 'task', selectedNote: 'file' \} \},/);
+  for (const [pair, message] of [['selected-task=task', /must be <query key>=<resource type>/],
+    ['selectedTask=Task', /must be <query key>=<resource type>/], ['selectedTask', /must be <query key>=<resource type>/]]) {
+    const bad = run('add-page.mjs', ['acme-floor-tracker', 'other', '--dest', dest, '--resource-query', pair]);
+    assert.equal(bad.code, 1, pair);
+    assert.match(bad.err, message, pair);
+  }
+  const twice = run('add-page.mjs', ['acme-floor-tracker', 'other', '--dest', dest,
+    '--resource-query', 'a=task', '--resource-query', 'a=file']);
+  assert.match(twice.err, /repeats a query key/);
+});
+
+test('add-page --resource-query on a React app writes it on the ROUTES entry', () => {
+  const dest = tmp();
+  createReact(dest);
+  const app = path.join(dest, 'package/acme/floor-tracker');
+  assert.equal(run('add-page.mjs', ['acme-floor-tracker', 'tasks', '--dest', dest, '--resource-query', 'selectedTask=task']).code, 0);
+  assert.match(fs.readFileSync(path.join(app, 'src/lib/routes.ts'), 'utf8'),
+    /\{ path: "tasks", resourceQuery: \{ selectedTask: "task" \} \},/);
+});
+
+test('add-page refuses route params on a React app', () => {
+  const dest = tmp();
+  createReact(dest);
+  const r = run('add-page.mjs', ['acme-floor-tracker', 'standard', '--dest', dest, '--no-nav', '--path', 'standards/:standardId']);
+  assert.equal(r.code, 1);
+  assert.match(r.err, /route params need the Angular boilerplate/);
+});
+
 test('add-page refuses duplicates, bad names and a missing marker', () => {
   const dest = tmp();
   create(dest);
@@ -285,7 +345,9 @@ test('add-page refuses duplicates, bad names and a missing marker', () => {
     [['acme-floor-tracker', 'reports'], /already exists/],
     [['acme-floor-tracker', 'other', '--path', 'reports'], /already has the path "reports"/],
     [['acme-floor-tracker', 'Reports'], /page name/],
-    [['acme-floor-tracker', 'x', '--path', 'items/:id'], /no route params/],
+    [['acme-floor-tracker', 'x', '--path', 'items/:id', '--no-nav'], /must be :<resourceType>Id/],
+    [['acme-floor-tracker', 'x', '--path', 'teams/:team_id', '--no-nav'], /must be :<resourceType>Id/],
+    [['acme-floor-tracker', 'x', '--path', 'items/:itemId'], /resource page, not a nav item: add --no-nav/],
     [['nope', 'x'], /no app "nope"/],
   ];
   for (const [args, message] of cases) {

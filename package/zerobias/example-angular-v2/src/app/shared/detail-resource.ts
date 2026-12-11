@@ -36,13 +36,15 @@ export interface DetailMessages {
 export function detailResource<T>(
   loader: (ctx: { api: ZerobiasClientApi; id: string }) => Promise<T>,
   messages: DetailMessages,
+  /** The query param that carries the id: `id` for a detail page, e.g. `selectedTask` for a panel over a list. */
+  queryParam = 'id',
 ): DetailResource<T> {
   const session = inject(ZbSessionService);
   const route = inject(ActivatedRoute);
 
   const idParam = toSignal(
-    route.queryParamMap.pipe(map((q) => q.get('id'))),
-    { initialValue: route.snapshot.queryParamMap.get('id') },
+    route.queryParamMap.pipe(map((q) => q.get(queryParam))),
+    { initialValue: route.snapshot.queryParamMap.get(queryParam) },
   );
 
   const res = resource({

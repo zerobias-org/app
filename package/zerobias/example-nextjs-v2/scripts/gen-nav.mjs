@@ -15,7 +15,9 @@
  *
  *   - the nav items — a `readonly { label, path, icon }[]` const (the list the app's side rail uses), so the
  *     standalone rail and the portal nav come from ONE list;
- *   - the routes — every nav path must resolve to a real route (no `:params`, no redirects);
+ *   - the routes — every nav path must resolve to a real route (no `:params`, no redirects); a route entry with
+ *     `resourceQuery: { <query key>: '<resource type>' }` is a page that opens that resource from that query param,
+ *     written into the app file's `resource_map` (see RESOURCE MAP below);
  *   - package.json `zerobias.nav` — the app-level fields (name, description, tile order, tile colour, …), see
  *     DEFAULTS below; `appOrder` and `tileForegroundColor` are required;
  *   - angular.json `baseHref` — the URL prefix of every page (`/<app-name>/...`).
@@ -210,18 +212,30 @@ function collectRoutes() {
   const { node, where } = readExportedArray(cfg.routes);
   const exact = [];
   const lazyPrefixes = [];
+  /** Resource targets in route order: `{ route }` for a `:<type>Id` page, `{ route, key, type }` for a query one. */
+  const resources = [];
   const walk = (routes, prefix) => {
     for (const r of routes) {
       if (!r || typeof r !== 'object' || typeof r.path !== 'string') continue;
       if (r.path === '**') continue;
       const full = [...segmentsOf(prefix), ...segmentsOf(r.path)].join('/');
       if (!r.redirectTo) exact.push(full);
+      if (!r.redirectTo && segmentsOf(full).at(-1)?.startsWith(':')) resources.push({ route: full });
+      // React routes carry it on the entry; Angular routes in their data.
+      const query = r.resourceQuery ?? r.data?.resourceQuery;
+      if (!r.redirectTo && query !== undefined) {
+        if (query && typeof query === 'object' && !Array.isArray(query)) {
+          for (const [key, type] of Object.entries(query)) resources.push({ route: full, key, type });
+        } else {
+          warn(`route "/${full}": resourceQuery must be an object literal, { <query key>: '<resource type>' }`);
+        }
+      }
       if (Array.isArray(r.children)) walk(r.children, full);
       if (r.loadChildren) lazyPrefixes.push(full);
     }
   };
   walk(literal(node, where), '');
-  return { exact, lazyPrefixes };
+  return { exact, lazyPrefixes, resources };
 }
 
 function routeExists(navPath, { exact, lazyPrefixes }) {
@@ -277,6 +291,58 @@ for (const p of pages) {
 const topLevel = pages.filter((p) => !p.parent);
 const orderAmong = (siblings, p) => siblings.indexOf(p) + 1;
 
+// ── resource map ─────────────────────────────────────────────────────────────────────────────────────────────────────
+// The same rules as zb-gen-nav in @zerobias-com/zerobias-angular-client (2.0.85). A React app is a static export, so
+// its resource pages are query ones: a route entry `{ path: "tasks", resourceQuery: { selectedTask: "task" } }` →
+// `<app>/tasks?selectedTask={{taskId}}`. The portal takes the first template it can fill, so order is preference.
+
+const RESOURCE_PARAM = /^[a-z][A-Za-z0-9]*Id$/;
+const QUERY_KEY = /^[A-Za-z][A-Za-z0-9_]*$/;
+const RESOURCE_TYPE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
+const camelToSnake = (s) => s.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`);
+const snakeToCamel = (s) => s.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
+
+/** `{ <resourceType>: [<template>, …] }` from the resource targets, in route order; undefined when there are none. */
+function resourceMapOf(resources) {
+  if (cfg.resourceMap === false) return undefined;
+  const exclude = cfg.resourceMapExclude ?? [];
+  const appPath = segmentsOf(base).join('/');
+  const map = {};
+  for (const { route, key, type: queryType } of resources) {
+    if (exclude.some((part) => route.includes(part))) continue;
+    const where = key === undefined ? `route "/${route}"` : `route "/${route}" (?${key}=)`;
+    const segs = segmentsOf(route);
+    const named = segs.filter((s) => s.startsWith(':')).map((s) => s.slice(1));
+    const unfillable = named.filter((p) => !RESOURCE_PARAM.test(p));
+    if (unfillable.length) {
+      warn(`${where} is not in the resource map: the portal fills only \`:<resourceType>Id\` params `
+        + `(${unfillable.map((p) => `:${p}`).join(', ')})`);
+      continue;
+    }
+    const path = segs.map((s) => (s.startsWith(':') ? `{{${s.slice(1)}}}` : s)).join('/');
+    let type;
+    let template;
+    if (key === undefined) {
+      type = camelToSnake(named.at(-1).slice(0, -2));
+      template = `${appPath}/${path}`;
+    } else {
+      if (!QUERY_KEY.test(key) || typeof queryType !== 'string' || !RESOURCE_TYPE.test(queryType)) {
+        warn(`${where} is not in the resource map: resourceQuery takes { <query key>: '<resource type>' }, `
+          + `e.g. { selectedTask: 'task' }, the type in snake_case (got ${JSON.stringify({ [key]: queryType })})`);
+        continue;
+      }
+      type = queryType;
+      template = `${appPath}${path ? `/${path}` : ''}?${key}={{${snakeToCamel(type)}Id}}`;
+    }
+    map[type] ??= [];
+    if (!map[type].includes(template)) map[type].push(template);
+  }
+  const types = Object.keys(map).sort();
+  return types.length ? Object.fromEntries(types.map((t) => [t, map[t]])) : undefined;
+}
+
+const resourceMap = resourceMapOf(routes.resources);
+
 // ── emit ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const RESERVED = /^(true|false|null|yes|no|on|off|~|[-+]?\d[\d._]*(e[-+]?\d+)?)$/i;
@@ -293,6 +359,13 @@ function yaml(obj) {
     if (Array.isArray(v)) {
       lines.push(`${k}:`);
       for (const item of v) lines.push(`  - ${scalar(item)}`);
+    } else if (v && typeof v === 'object' && !('raw' in v)) {
+      // A map of lists (resource_map).
+      lines.push(`${k}:`);
+      for (const [k2, items] of Object.entries(v)) {
+        lines.push(`  ${k2}:`);
+        for (const item of items) lines.push(`    - ${scalar(item)}`);
+      }
     } else {
       lines.push(`${k}: ${scalar(v)}`);
     }
@@ -337,6 +410,7 @@ files.set(
     direct_pages: topLevel.map((p) => `page/${p.labelKey}`),
     show_main_app: true,
     expand_resources: true,
+    resource_map: resourceMap,
   }),
 );
 
