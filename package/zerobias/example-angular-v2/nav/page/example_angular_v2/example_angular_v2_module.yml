@@ -2,7 +2,7 @@
 id: 22e55302-9670-5941-b54f-a0972e7826d2
 ui_version: 1.7
 released: true
-page_order: 7
+page_order: 8
 icon: expand
 label_key: example_angular_v2_module
 name: Module

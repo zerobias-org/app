@@ -3,7 +3,8 @@ import { TranslateModule } from '@ngx-translate/core';
 import { TestBed } from '@angular/core/testing';
 import { MediaMatcher } from '@angular/cdk/layout';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { ZbSessionService } from '../../frame/zb-session.service';
 import { PipelinesPage } from './pipelines';
@@ -34,7 +35,7 @@ describe('PipelinesPage', () => {
         importProvidersFrom(TranslateModule.forRoot()),
         // The remote table listens to a media query; jsdom's has no addEventListener.
         { provide: MediaMatcher, useValue: { matchMedia: () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() }) } },
-        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query), queryParams: query }, queryParams: { subscribe: () => ({ unsubscribe() {} }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query), queryParams: query }, queryParams: { subscribe: () => ({ unsubscribe() {} }) }, queryParamMap: of(convertToParamMap(query)) } },
         { provide: ZbSessionService, useValue: {
           api: signal({ toUUID: (id: string) => id, platformClient: { getPipelineApi: () => api } }), org: signal({ id: 'o1' }),
         } },
@@ -78,5 +79,18 @@ describe('PipelinesPage', () => {
     await settle(fixture);
     expect(api['performActionOnPipeline']).toHaveBeenCalledWith('p9', { action: 'runOnce' });
     expect(q(el, 'run-message')?.textContent).toContain('Run started');
+  });
+
+  it('keeps ?pipeline= in step with the panel: a close takes it out, a row puts it in', async () => {
+    const { fixture, el } = await render({ pipeline: 'p9' });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    q(el, 'panel-close')!.click();
+    await settle(fixture);
+    expect(q(el, 'pipeline-panel')).toBeNull();
+    expect(navigate).toHaveBeenLastCalledWith([], { queryParams: { pipeline: null }, queryParamsHandling: 'merge' });
+
+    fixture.componentInstance.onPipelineClick({ id: 'p1' } as never);
+    expect(navigate).toHaveBeenLastCalledWith([], { queryParams: { pipeline: 'p1' }, queryParamsHandling: 'merge' });
   });
 });

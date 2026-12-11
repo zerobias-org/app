@@ -12,7 +12,7 @@ app_tile_image_url_string_color: public/images/nav/color/app_zerobias_pipeline_h
 app_tile_image_url_string_white: public/images/nav/white/app_zerobias_pipeline_health.svg
 app_tile_image_foreground_color_code: "#81c784"
 app_tile_image_background_color_code: "#233747"
-app_tile_description: Every pipeline in your org with its last run, status and failures, and Run now
+app_tile_description: See which pipelines are failing, warning or stale, read their last error and recent runs, and run one now
 app_version: v1.7
 app_type: Farscape App
 page_type: module
@@ -30,3 +30,6 @@ direct_pages:
   - page/zerobias_pipeline_health_pipelines
 show_main_app: true
 expand_resources: true
+resource_map:
+  pipeline:
+    - "zerobias-pipeline-health/pipelines?pipeline={{pipelineId}}"

@@ -33,3 +33,24 @@ describe('routes', () => {
     expect(routes.at(-1)).toMatchObject({ path: '**', redirectTo: '' });
   });
 });
+
+describe('resource routes', () => {
+  /** Every full route path, children joined to their parents. */
+  const fullPaths = (list: Route[], prefix = ''): string[] =>
+    list.flatMap((r) => {
+      const full = [prefix, r.path ?? ''].filter(Boolean).join('/');
+      return [full, ...fullPaths(r.children ?? [], full)];
+    });
+
+  it('names each param for its resource type, so the portal can open a standard or an element here', () => {
+    // zb-gen-nav writes these into nav/app's resource_map: `standard` and `element` (camelCase param minus "Id").
+    const paths = fullPaths(routes);
+    expect(paths).toContain('standards/:standardId');
+    expect(paths).toContain('standards/:standardId/elements/:elementId');
+  });
+
+  it('declares the task drawer\'s query param, so the portal can open a task in it', () => {
+    // zb-gen-nav writes it into the resource_map as <app>/tasks?selectedTask={{taskId}}.
+    expect(routes.find((r) => r.path === 'tasks')?.data).toMatchObject({ resourceQuery: { selectedTask: 'task' } });
+  });
+});

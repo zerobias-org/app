@@ -10,9 +10,17 @@
  *
  *   --label "Audit log"       the nav label and page heading (default: the page name, title-cased)
  *   --path audit-log          the route path, without a leading slash (default: the page name). May have segments
- *                             (reports/archived); a path under another page's path nests under it in the portal nav
+ *                             (reports/archived); a path under another page's path nests under it in the portal nav.
+ *                             Angular only: a resource page's path ends in `:<resourceType>Id`, every param named so
+ *                             (standards/:standardId/elements/:elementId), with --no-nav; zb-gen-nav then lists it in
+ *                             the app's resource_map, so the portal can open that resource type on it
  *   --icon history            a Material Symbols name for the rail (default: article)
  *   --no-nav                  add the page and its route only (e.g. a detail page reached from another page)
+ *   --resource-query selectedTask=task
+ *                             Angular only, repeatable: the page opens a resource of that type in a panel or a dialog
+ *                             from that query param (?selectedTask=<id>). Written as the route's
+ *                             `data: { resourceQuery: { selectedTask: 'task' } }`, which zb-gen-nav lists in the app's
+ *                             resource_map (<app>/<path>?selectedTask={{taskId}})
  *   --no-gen-nav              don't run zb-gen-nav afterwards
  *   --json                    print the result as JSON (for scripts and AI agents)
  *
@@ -48,7 +56,7 @@ const quote = (s) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 const dquote = (s) => JSON.stringify(s);
 
 function parseArgs(argv) {
-  const out = { nav: true, genNav: true };
+  const out = { nav: true, genNav: true, resourceQuery: [] };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -61,6 +69,7 @@ function parseArgs(argv) {
     else if (a === '--icon') out.icon = value();
     else if (a === '--dest') out.dest = value(); // where package/ lives (tests)
     else if (a === '--no-nav') out.nav = false;
+    else if (a === '--resource-query') out.resourceQuery.push(value());
     else if (a === '--no-gen-nav') out.genNav = false;
     else if (a === '--json') out.json = true;
     else if (a === '--help' || a === '-h') out.help = true;
@@ -134,9 +143,37 @@ if (!/^[a-z][a-z0-9-]*$/.test(page) || page.endsWith('-') || page.includes('--')
 }
 const routePath = (args.path ?? page).replace(/^\/+|\/+$/g, '');
 if (!routePath) fail('the path can\'t be empty (the root is the home page)');
-if (!/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)*$/.test(routePath)) {
-  fail(`path "${routePath}" must be lowercase segments of letters, digits and hyphens (no route params in a nav page)`);
+/** A route param the portal can fill: `:<resourceType>Id` in camelCase (`:standardId` → standard). */
+const RESOURCE_PARAM = /^:[a-z][A-Za-z0-9]*Id$/;
+const routeParams = routePath.split('/').filter((s) => s.startsWith(':'));
+for (const segment of routePath.split('/')) {
+  if (segment.startsWith(':')) {
+    if (!RESOURCE_PARAM.test(segment)) {
+      fail(`route param "${segment}" must be :<resourceType>Id in camelCase (e.g. :standardId, :catalogAppId): the `
+        + 'portal fills each param from the resource it opens, by that name');
+    }
+  } else if (!/^[a-z0-9][a-z0-9-]*$/.test(segment)) {
+    fail(`path "${routePath}" must be lowercase segments of letters, digits and hyphens, or :<resourceType>Id params`);
+  }
 }
+if (routeParams.length && args.nav) {
+  fail(`"/${routePath}" has a route param, so it is a resource page, not a nav item: add --no-nav and link to it from `
+    + 'a list page');
+}
+/** `--resource-query key=type` pairs: the query params the page opens a resource from. */
+const resourceQuery = args.resourceQuery.map((pair) => {
+  const m = /^([A-Za-z][A-Za-z0-9_]*)=([a-z][a-z0-9]*(?:_[a-z0-9]+)*)$/.exec(pair);
+  if (!m) {
+    fail(`--resource-query "${pair}" must be <query key>=<resource type>, e.g. selectedTask=task or app=catalog_app `
+      + '(the type in snake_case, as the platform names it)');
+  }
+  return [m[1], m[2]];
+});
+if (new Set(resourceQuery.map(([key]) => key)).size !== resourceQuery.length) fail('--resource-query repeats a query key');
+/** The resource type the page shows, from its last param (`:catalogAppId` → catalog_app); null for a plain page. */
+const resourceType = routeParams.length
+  ? routeParams.at(-1).slice(1, -2).replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`)
+  : null;
 const label = args.label ?? titleCase(page);
 const icon = args.icon ?? 'article';
 if (!/^[a-z0-9_]+$/.test(icon)) fail(`icon "${icon}" must be a Material Symbols name, e.g. description or history`);
@@ -149,6 +186,13 @@ const appName = urlName(pkg, path.basename(appDir));
 const appTitle = pkg.zerobias?.nav?.name ?? appName;
 
 const react = fs.existsSync(path.join(appDir, 'next.config.ts'));
+if (react && resourceQuery.length) {
+  fail('--resource-query needs the Angular boilerplate (it is written into the route\'s data, which zb-gen-nav reads)');
+}
+if (react && routeParams.length) {
+  fail('route params need the Angular boilerplate: the React app is a static export with no [id] pages, so pass ids '
+    + 'as query params there');
+}
 const routesFile = path.join(appDir, react ? 'src/lib/routes.ts' : 'src/app/app.routes.ts');
 const navFile = path.join(appDir, react ? 'src/lib/nav.ts' : 'src/app/core/nav.ts');
 if (!fs.existsSync(routesFile)) fail(`${path.relative(root, routesFile)} not found`);
@@ -269,7 +313,11 @@ if (react) {
 } else {
   insertAbove(routesFile, ROUTES_MARKER,
     `  {\n    path: ${quote(routePath)},\n    loadComponent: () => import('./pages/${page}/${page}').then((m) => m.${className}),\n`
-    + `    title: ${quote(`${label} · ${appTitle}`)},\n  },`, 'route');
+    + `    title: ${quote(`${label} · ${appTitle}`)},\n`
+    + (resourceQuery.length
+      ? `    data: { resourceQuery: { ${resourceQuery.map(([key, type]) => `${key}: ${quote(type)}`).join(', ')} } },\n`
+      : '')
+    + '  },', 'route');
 }
 if (args.nav) {
   const q = react ? dquote : quote;
@@ -277,7 +325,8 @@ if (args.nav) {
 }
 
 let genNav = 'skipped';
-if (args.nav && args.genNav) {
+// The nav files change with a nav item, and with a resource page (the app's resource_map).
+if ((args.nav || resourceType || resourceQuery.length) && args.genNav) {
   // Angular: zb-gen-nav from the angular client. React: the app's own copy, scripts/gen-nav.mjs (needs typescript).
   const bin = react ? path.join(appDir, 'scripts/gen-nav.mjs') : path.join(appDir, 'node_modules/.bin/zb-gen-nav');
   const installed = fs.existsSync(bin) && (!react || fs.existsSync(path.join(appDir, 'node_modules/typescript')));
@@ -295,15 +344,20 @@ if (args.nav && args.genNav) {
 
 const rel = (f) => path.relative(process.cwd(), f);
 const result = {
-  app: appName, framework: react ? 'react' : 'angular', page, className, path: `/${routePath}`, label, icon,
+  app: appName, framework: react ? 'react' : 'angular', page, className, path: `/${routePath}`, label, icon, resourceType,
+  resourceQuery: Object.fromEntries(resourceQuery),
   nav: args.nav, opensHere, genNav, files: [...files, routesFile, ...(args.nav ? [navFile] : [])].map(rel), warnings,
 };
 if (args.json) {
   console.log(JSON.stringify(result, null, 2));
 } else {
   console.log(`add-page: added ${className} at /${routePath} to ${appName}${args.nav ? ` (nav: "${label}", ${icon})` : ''}`);
+  if (resourceType) console.log(`  the page for a ${resourceType}: zb-gen-nav lists it in the app's resource_map`);
   if (opensHere) console.log(`  the app now opens on /${routePath} (its first page)`);
   for (const f of result.files) console.log(`  ${f}`);
-  if (args.nav) console.log(`  portal nav: ${genNav}`);
+  for (const [key, type] of resourceQuery) {
+    console.log(`  opens a ${type} from ?${key}=: zb-gen-nav lists it in the app's resource_map`);
+  }
+  if (args.nav || resourceType || resourceQuery.length) console.log(`  portal nav: ${genNav}`);
   for (const w of warnings) console.warn(`add-page: warning: ${w}`);
 }
