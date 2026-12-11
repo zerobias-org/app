@@ -8,7 +8,7 @@ label_key: example_nextjs_v2_home
 name: Home
 description: Example Next.js v2 Home
 status: visible
-url: /example-nextjs-v2
+url: /example-nextjs-v2/home
 type: frame
 valid_org_types_self:
   - organization_type/any

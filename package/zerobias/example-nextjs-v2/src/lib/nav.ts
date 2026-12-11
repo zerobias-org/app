@@ -15,7 +15,7 @@ export type NavItem = {
  * which drives the home page's cards); src/lib/routes.test.ts fails if the two drift apart.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { label: "Home", path: "/", icon: "home" },
+  { label: "Home", path: "/home", icon: "home" },
   { label: "Products", path: "/products", icon: "inventory_2" },
   { label: "Key-Value", path: "/pkv", icon: "key" },
   { label: "Projects", path: "/projects", icon: "account_tree" },

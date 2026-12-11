@@ -7,6 +7,7 @@
  */
 export const ROUTES = [
   { path: "" },
+  { path: "home" },
   { path: "products" },
   { path: "pkv" },
   { path: "projects" },
