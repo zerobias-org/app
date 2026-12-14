@@ -102,77 +102,8 @@ changelog/version automation yet.
   index attributes, so those messages are reported as "not parsed" and are never
   counted valid or invalid. That is a schema gap in the module, not in this app.
 
-## [0.1.0]
+## [0.1.0](https://github.com/zerobias-org/app/tree/zerobias-hl7-analyzer-v0.1.0) (2026-12-14)
 
-Initial release. Two read-only tools over a ZeroBias Hub HL7 v2 MLLP receiver
-(`@zerobias-org/module-hl7-v2` v1.2.3), reached through the platform's
-**DataProducer** interface — `DynamicDataProducerHubImpl` plus the objects /
-collections / functions / schemas APIs. No direct HTTP to the Hub anywhere.
+### Features
 
-Angular 21 scaffold (standalone, zoneless, signals, `@if`/`@for`, lazy routes,
-Vitest) built on `@zerobias-org/ngx-library` (`zb-simple-panel`,
-`zb-remote-table` + `zb-remote-table-header` + `ZbRemoteTableService`,
-`zb-resource-status`) and the ZeroBias v2 client. The bootstrap, session and
-theming half is inherited from `example-angular-v2`.
-
-### Added
-
-- **Feed picker** (`core/hl7-target.service.ts`, `shared/target-picker/`) —
-  resolves org -> module -> connection -> scope and hands pages a connected,
-  cached producer client per target. Modules are looked up by **`key`**
-  (`@zerobias-org/module-hl7-v2`), not by product. Selection is remembered per
-  org in `localStorage` (`hl7-analyzer.target.<orgId>`); a monotonic run-id
-  guard discards superseded async selections.
-- **Messages search** (`pages/messages/`) — `ZbRemoteTableContainerComponent` in
-  `ZB_TABLE_MODE.ROUTE`, so filters, sort and page live in the URL. Filter menus
-  are populated from the module's own `by-port` / `by-type` / `by-version` /
-  `by-sender` facets rather than hardcoded lists. Filters compile to RFC4515
-  through `core/hl7-filter.ts`, restricted to the module's twelve envelope
-  columns (`ENVELOPE_COLUMNS`) — real columns, but only five of them are covered
-  by an index.
-- **Message detail** (`pages/messages/message-detail.ts`) — the stored JSON and
-  the raw ER7 side by side with per-finding highlighting in both, plus a
-  findings list that names the HL7 field (`OBX-3`), its data type and
-  description, and cites the schema the field number came from. Field ordinals
-  are derived from the live segment type schema (`property index + 1`), never
-  from a built-in table.
-- **Batch validation** (`core/batch-validate.ts`) — validates the current search
-  up to a cap (50 / 200 / 1000, default 200) at concurrency 6 and rolls findings
-  up **by defect**, collapsing array indices, so one misconfigured sender reads
-  as one row with its message and occurrence counts.
-- **Channel comparison** (`pages/channels/`, `core/fingerprint.ts`,
-  `core/channel-compare.ts`) — fingerprints message content to find the same
-  message on two receiving ports, in either **business key** mode (default:
-  patient account number + event type code + recorded date/time, editable) or
-  **full content** mode (all content minus the MSH transport fields). Reports
-  distinct / shared / only-A / only-B, Jaccard overlap, and field-level
-  conflicts rolled up by path. Ported from the module repo's `hl7_coupling`
-  scripts.
-- **`shared/json-view` and `shared/er7-view`** — hand-rolled `<pre>` viewers that
-  paint exact JSON paths (`core/json-lines.ts`) and exact character ranges in the
-  wire text (`core/er7.ts`), which a CodeMirror editor cannot place.
-- Docs: [`AGENTS.md`](./AGENTS.md), [`docs/architecture.md`](./docs/architecture.md),
-  [`docs/validation.md`](./docs/validation.md),
-  [`docs/channel-analysis.md`](./docs/channel-analysis.md),
-  [`docs/using-ngx-library.md`](./docs/using-ngx-library.md), and this file.
-
-### Correctness decisions worth knowing
-
-These are invariants, not polish — see [AGENTS.md](./AGENTS.md#invariants).
-
-- **Unparsed messages are never counted valid or invalid.** The receiver
-  materializes a message only when it has a schema for the structure; otherwise
-  it stores wire text plus index attributes and `ops/validate` falls back to
-  `schema:shared:hl7v2.message-envelope`, returning eight errors about the
-  receipt envelope's own fields. Both tools detect the condition and report
-  "Not parsed" instead.
-- **ER7 highlighting is all-or-nothing.** `alignSegments` returns `null` if the
-  JSON segment sequence and the parsed wire text disagree at all, and the detail
-  page then drops every ER7 mark and says so. A mark on the wrong field is worse
-  than no mark.
-- **MSH is off by one** when splitting ER7 fields (MSH-1 *is* the separator), and
-  the parser handles it explicitly.
-- **Every capped run says what it sampled**, and a truncated channel comparison
-  marks itself provisional.
-- **Unkeyed messages are held out** of a comparison rather than collapsed into a
-  single false coupling, with their own count and explanation.
+* **hl7-analyzer:** HL7 v2 analyzer to main (prod) ([#131](https://github.com/zerobias-org/app/pull/131)) ([d587986](https://github.com/zerobias-org/app/commit/d5879860aaa05a8542f12e2d73cbe806f866a452))
