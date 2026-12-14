@@ -307,7 +307,9 @@ Behaviour of the real receiver that the code works around — see
 
 The deployed app talks to whatever environment serves it (origin-relative `/api`), **not** to UAT —
 `proxy.conf.js` is `ng serve` only. So the app is only useful in an env where the signed-in org has
-a connection deployed from `@zerobias-org/module-hl7-v2`. Development ran against **UAT**. Deploying
+a connection deployed from `@zerobias-org/module-hl7-v2`. Development ran against **UAT**, which is
+gone for now; the app now runs on **prod** (`main`), where it is a platform app package: a push
+publishes its package (so it shows in Catalog's available apps) and then deploys the bundle. Deploying
 to qa or prod produces a working shell with an **empty feed picker** if no receiver is deployed
 there — which is a legitimate smoke test of auth/session/shell, but proves nothing about Messages or
 Channels. Confirm where the receiver lives before choosing the target branch.
