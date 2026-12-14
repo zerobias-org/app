@@ -1,0 +1,88 @@
+{
+  "name": "@zerobias-org/app-zerobias-hl7_analyzer",
+  "version": "0.1.0",
+  "description": "Validate HL7 v2 messages and compare receiving channels on a ZeroBias Hub HL7 v2 MLLP receiver",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "gen:nav": "zb-gen-nav",
+    "gen:nav:check": "zb-gen-nav --check"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "packageManager": "npm@10.9.4",
+  "dependencies": {
+    "@acrodata/code-editor": "^0.6.0",
+    "@angular/animations": "^21.1.0",
+    "@angular/cdk": "^21.1.0",
+    "@angular/common": "^21.1.0",
+    "@angular/compiler": "^21.1.0",
+    "@angular/core": "^21.1.0",
+    "@angular/forms": "^21.1.0",
+    "@angular/material": "^21.1.0",
+    "@angular/platform-browser": "^21.1.0",
+    "@angular/router": "^21.1.0",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@ngx-translate/core": "^15.0.0",
+    "@zerobias-com/dana-sdk": "^2.0.29",
+    "@zerobias-com/platform-sdk": "^2.0.63",
+    "@zerobias-com/portal-sdk": "^2.0.59",
+    "@zerobias-com/zerobias-angular-client": "^2.0.82",
+    "@zerobias-com/zerobias-client": "^2.0.80",
+    "@zerobias-org/hub-sdk-interface-dataproducer": "^2.2.6",
+    "@zerobias-org/ngx-library": "^0.2.75",
+    "@zerobias-org/types-core-js": "^2.0.7",
+    "@zerobias-org/util-connector": "^2.0.5",
+    "events": "^3.3.0",
+    "ngx-infinite-scroll": "^21.0.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.1.4",
+    "@angular/cli": "^21.1.4",
+    "@angular/compiler-cli": "^21.1.0",
+    "jsdom": "^27.1.0",
+    "typescript": "~5.9.2",
+    "vitest": "^4.0.8"
+  },
+  "overrides": {
+    "@zerobias-org/types-core-js": "$@zerobias-org/types-core-js"
+  },
+  "zerobias": {
+    "import-artifact": "app",
+    "dataloader-version": "1.0.0",
+    "package": "zerobias.hl7_analyzer.app",
+    "catalog-files": [
+      "public/images/nav/**"
+    ],
+    "nav": {
+      "key": "hl7_analyzer",
+      "name": "HL7 Analyzer",
+      "appOrder": 15,
+      "tileForegroundColor": "#ff8a65",
+      "icons": {
+        "black": "public/images/nav/color/app_hl7_analyzer.svg",
+        "gray": "public/images/nav/color/app_hl7_analyzer.svg",
+        "color": "public/images/nav/color/app_hl7_analyzer.svg",
+        "white": "public/images/nav/white/app_hl7_analyzer.svg"
+      },
+      "baseHref": "/hl7-analyzer/"
+    }
+  }
+}
