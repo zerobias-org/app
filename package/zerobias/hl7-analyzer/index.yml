@@ -1,0 +1,9 @@
+id: 1779d146-5195-4334-8a31-673678f112d3
+name: "HL7 Analyzer"
+description: "Validate HL7 v2 messages from a Hub MLLP receiver against their schemas, and compare two receiving channels: what both carry, what only one does, and where copies disagree"
+publisher: zerobias
+keywords:
+  - hl7
+  - healthcare
+  - interfaces
+  - validation
