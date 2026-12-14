@@ -6,3 +6,9 @@
 .planning/
 .claude/
 
+# Gradle and zbb
+build/
+.gradle/
+.zbb-gradle/
+.zbb-monorepo/
+gradle-local.properties

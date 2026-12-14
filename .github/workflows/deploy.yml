@@ -11,6 +11,11 @@ on:
         description: 'Base path to the app group (e.g., package/zerobias)'
         required: true
         type: string
+      url-name:
+        description: 'URL path the app is served under, when it is not its folder (e.g., acme-floor-tracker for package/acme/floor-tracker)'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   id-token: write
@@ -24,6 +29,7 @@ jobs:
       AWS_REGION: us-east-1
       APP_NAME: ${{ github.event.inputs.app-name }}
       APP_PATH: ${{ github.event.inputs.app-path }}
+      URL_NAME: ${{ github.event.inputs.url-name || github.event.inputs.app-name }}
       ZB_TOKEN: ${{ secrets.ZB_TOKEN }}
 
     steps:
@@ -61,6 +67,11 @@ jobs:
             exit 1
           fi
 
+          if [[ ! "$URL_NAME" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+            echo "::error::url-name must be one path segment of alphanumerics, hyphens and underscores (it comes from the app's zerobias.nav.baseHref)."
+            exit 1
+          fi
+
       - name: Import secrets from Vault
         uses: hashicorp/vault-action@v2.4.3
         with:
@@ -78,6 +89,7 @@ jobs:
         run: |
           echo "App: $APP_NAME"
           echo "Path: $APP_PATH"
+          echo "Served at: /$URL_NAME"
           echo "Env: $ENV_NAME"
           echo "Account: $AWS_ACCOUNT_ID"
           echo "Bucket: $S3_BUCKET"
@@ -91,6 +103,7 @@ jobs:
         with:
           app-name: ${{ env.APP_NAME }}
           app-base-path: ${{ env.APP_PATH }}
+          bucket-override-app-name: ${{ env.URL_NAME }}
           s3-bucket: ${{ env.S3_BUCKET }}
           aws-region: ${{ env.AWS_REGION }}
           role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/gh-zb-org-app-${{ env.ENV_NAME }}-custom-ui
@@ -107,7 +120,7 @@ jobs:
                   "type": "header",
                   "text": {
                     "type": "plain_text",
-                    "text": ":rocket: ${{ env.APP_NAME }} deployed to ${{ env.ENV_NAME }}",
+                    "text": ":rocket: ${{ env.URL_NAME }} deployed to ${{ env.ENV_NAME }}",
                     "emoji": true
                   }
                 },
