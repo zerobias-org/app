@@ -47,14 +47,34 @@ export const routes: Routes = [
   {
     path: 'tasks',
     loadComponent: () => import('./pages/tasks/tasks').then((m) => m.Tasks),
+    // The task drawer opens from ?selectedTask=<id>: zb-gen-nav lists <app>/tasks?selectedTask={{taskId}} in the
+    // resource_map, so the portal can open a task here.
+    data: { resourceQuery: { selectedTask: 'task' } },
     title: 'Tasks · ZeroBias v2 (Angular)',
-  },
-  {
-    path: 'tasks/detail',
-    loadComponent: () => import('./pages/tasks/task-detail').then((m) => m.TaskDetail),
-    title: 'Task · ZeroBias v2 (Angular)',
   },
   // New pages go above the marker; keep the marker.
   // zb:routes
+  // A resource route tree. Each param is named `<resourceType>Id` (camelCase), so zb-gen-nav writes these pages into
+  // the app's resource_map and the portal opens a standard or an element here, filling each param from the resource.
+  {
+    path: 'standards',
+    loadComponent: () => import('./pages/standards/standards').then((m) => m.Standards),
+    title: 'Standards · ZeroBias v2 (Angular)',
+  },
+  {
+    path: 'standards/:standardId',
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./pages/standards/standard').then((m) => m.Standard),
+        title: 'Standard · ZeroBias v2 (Angular)',
+      },
+      {
+        path: 'elements/:elementId',
+        loadComponent: () => import('./pages/standards/element').then((m) => m.StandardElement),
+        title: 'Element · ZeroBias v2 (Angular)',
+      },
+    ],
+  },
   { path: '**', redirectTo: '' },
 ];

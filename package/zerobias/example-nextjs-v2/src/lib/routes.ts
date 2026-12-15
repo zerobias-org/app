@@ -14,7 +14,8 @@ export const ROUTES = [
   { path: "projects/detail" },
   { path: "boards" },
   { path: "boards/detail" },
-  { path: "tasks" },
-  { path: "tasks/detail" },
+  // The task drawer opens from ?selectedTask=<id>: gen:nav lists <app>/tasks?selectedTask={{taskId}} in the
+  // resource_map, so the portal can open a task here.
+  { path: "tasks", resourceQuery: { selectedTask: "task" } },
   { path: "module" },
 ] as const;

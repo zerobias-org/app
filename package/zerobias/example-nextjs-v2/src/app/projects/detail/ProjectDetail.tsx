@@ -39,7 +39,7 @@ const TASK_PREVIEW = 10;
 export function ProjectDetail() {
   const { api } = useSession();
   // Query-param route (`/projects/detail?id=…`) for the same reason as task detail: static export
-  // can't prerender a runtime id as a path. See tasks/detail/TaskDetail.tsx.
+  // can't prerender a runtime id as a path. See tasks/TaskDetail.tsx.
   const id = useSearchParams().get("id");
 
   // Data is tagged with the id it belongs to, so `loading` is DERIVED (stale when loadedId !== id)
@@ -244,7 +244,7 @@ export function ProjectDetail() {
           <ul className="project-detail-tasks">
             {tasks.map((t) => (
               <li key={t.id.toString()}>
-                <Link href={`/tasks/detail?id=${t.id}`}>
+                <Link href={`/tasks?selectedTask=${t.id}`}>
                   <span className="project-detail-code">{t.code}</span>
                   {t.name}
                 </Link>

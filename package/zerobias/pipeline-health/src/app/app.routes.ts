@@ -11,6 +11,9 @@ export const routes: Routes = [
   {
     path: 'pipelines',
     loadComponent: () => import('./pages/pipelines/pipelines').then((m) => m.PipelinesPage),
+    // The panel opens a pipeline from ?pipeline=<id>: zb-gen-nav lists <app>/pipelines?pipeline={{pipelineId}} in the
+    // resource_map, so the portal can open a pipeline here.
+    data: { resourceQuery: { pipeline: 'pipeline' } },
     title: 'Pipelines · Pipeline Health',
   },
   // zb:routes

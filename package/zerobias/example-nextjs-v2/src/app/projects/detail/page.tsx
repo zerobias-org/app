@@ -6,7 +6,7 @@ import { ProjectDetail } from "./ProjectDetail";
 
 /**
  * `/projects/detail?id=…` — query-param route for the same static-export reason as task detail
- * (see tasks/detail/page.tsx). `useSearchParams` must sit under a Suspense boundary.
+ * (see boards/detail/page.tsx). `useSearchParams` must sit under a Suspense boundary.
  */
 export default function ProjectDetailPage() {
   return (

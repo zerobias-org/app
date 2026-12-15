@@ -42,4 +42,9 @@ describe("nav", () => {
     const demos = DEMOS.map(({ href, label, icon }) => ({ label, path: href, icon }));
     expect(NAV_ITEMS).toEqual([{ label: "Home", path: "/home", icon: "home" }, ...demos]);
   });
+
+  it("declares the task drawer's query param, so the portal can open a task in it", () => {
+    // gen:nav writes it into the resource_map as <app>/tasks?selectedTask={{taskId}}.
+    expect(ROUTES.find((r) => r.path === "tasks")).toMatchObject({ resourceQuery: { selectedTask: "task" } });
+  });
 });

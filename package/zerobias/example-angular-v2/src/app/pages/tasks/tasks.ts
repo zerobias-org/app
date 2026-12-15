@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 import { MatTableModule } from '@angular/material/table';
 import {
   ZB_TABLE_MODE,
@@ -17,6 +19,7 @@ import { ZbSessionService } from '../../frame/zb-session.service';
 import { Drawer } from '../../shared/drawer/drawer';
 import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-options';
 import { CreateTaskForm } from './create-task-form';
+import { TaskDetail } from './task-detail';
 
 /**
  * Tasks — the fourth `zb-remote-table` read demo (twin of the React app's Tasks page). Same
@@ -42,6 +45,7 @@ import { CreateTaskForm } from './create-task-form';
     ZbSnakeToSpacesPipe,
     Drawer,
     CreateTaskForm,
+    TaskDetail,
   ],
   providers: [ZbRemoteTableService],
   template: `
@@ -60,6 +64,12 @@ import { CreateTaskForm } from './create-task-form';
     <app-drawer [open]="createOpen()" heading="Create task" (close)="createOpen.set(false)">
       @if (createOpen()) {
         <app-create-task-form />
+      }
+    </app-drawer>
+
+    <app-drawer [open]="!!selectedTask()" heading="Task" (close)="closeDetail()">
+      @if (selectedTask()) {
+        <app-task-detail />
       }
     </app-drawer>
 
@@ -152,9 +162,23 @@ export class Tasks extends ZbRemoteTableContainerComponent {
   /** Create-task drawer (code-reveal write demo). */
   protected readonly createOpen = signal(false);
 
-  /** Drill into a task's detail. `this.router` is the base class's protected Router. */
+  /**
+   * The task open in the drawer: `?selectedTask=<id>`. The URL is the state, so a deep link (the portal opening a task
+   * here), Back and a shared link all open the same task.
+   */
+  protected readonly selectedTask = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(map((q) => q.get('selectedTask'))),
+    { initialValue: null },
+  );
+
+  /** Open a task in the drawer. `this.router` is the base class's protected Router. */
   protected openDetail(task: TaskExtended): void {
-    this.router.navigate(['/tasks/detail'], { queryParams: { id: task.id.toString() } });
+    this.router.navigate([], { queryParams: { selectedTask: task.id.toString() }, queryParamsHandling: 'merge' });
+  }
+
+  /** However the drawer closes (its button or Escape), take the task out of the URL, so opening it again works. */
+  protected closeDetail(): void {
+    this.router.navigate([], { queryParams: { selectedTask: null }, queryParamsHandling: 'merge' });
   }
 
   // COMPONENT mode: the base drives list() on init + on every table interaction (no URL sync).

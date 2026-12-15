@@ -14,6 +14,7 @@ export const NAV_ITEMS: readonly ZbPortalNavItem[] = [
   { label: 'Projects', path: '/projects', icon: 'account_tree' },
   { label: 'Boards', path: '/boards', icon: 'space_dashboard' },
   { label: 'Tasks', path: '/tasks', icon: 'checklist' },
+  { label: 'Standards', path: '/standards', icon: 'menu_book' },
   { label: 'Module', path: '/module', icon: 'hub' },
   // New pages go above the marker; keep the marker.
   // zb:nav

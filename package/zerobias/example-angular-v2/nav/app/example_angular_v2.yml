@@ -32,6 +32,14 @@ direct_pages:
   - page/example_angular_v2_projects
   - page/example_angular_v2_boards
   - page/example_angular_v2_tasks
+  - page/example_angular_v2_standards
   - page/example_angular_v2_module
 show_main_app: true
 expand_resources: true
+resource_map:
+  element:
+    - "example-angular-v2/standards/{{standardId}}/elements/{{elementId}}"
+  standard:
+    - "example-angular-v2/standards/{{standardId}}"
+  task:
+    - "example-angular-v2/tasks?selectedTask={{taskId}}"

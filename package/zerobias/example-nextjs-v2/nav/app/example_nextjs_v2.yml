@@ -35,3 +35,6 @@ direct_pages:
   - page/example_nextjs_v2_module
 show_main_app: true
 expand_resources: true
+resource_map:
+  task:
+    - "example-nextjs-v2/tasks?selectedTask={{taskId}}"

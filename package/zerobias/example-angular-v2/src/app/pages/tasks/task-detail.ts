@@ -11,8 +11,10 @@ import { CommentComposer } from './comment-composer';
 import { EditTaskForm } from './edit-task-form';
 
 /**
- * TaskDetail — the read drill-down for a task (twin of example-nextjs-v2's TaskDetail). Reached from
- * the tasks list via `/tasks/detail?id=<uuid>`. Reads span BOTH clients:
+ * TaskDetail — a task, shown in the Tasks page's drawer from `/tasks?selectedTask=<uuid>` (the panel pattern: the
+ * resource's id is a query param of the list page, as the portal's own task drawer does). The tasks route declares it,
+ * `data: { resourceQuery: { selectedTask: 'task' } }`, so zb-gen-nav lists `<app>/tasks?selectedTask={{taskId}}` in
+ * the app's resource_map and the portal can open a task here. Reads span BOTH clients:
  *
  *   portalClient.getTaskApi().get(id)            -> the task itself
  *   platformClient.getTaskApi().listSubtasks(id) -> child tasks
@@ -36,8 +38,6 @@ import { EditTaskForm } from './edit-task-form';
     EditTaskForm,
   ],
   template: `
-    <a class="back" routerLink="/tasks"><mat-icon>arrow_back</mat-icon> Tasks</a>
-
     @if (loading()) {
       <p class="state">Loading task…</p>
     } @else if (error()) {
@@ -123,22 +123,17 @@ import { EditTaskForm } from './edit-task-form';
         <app-comment-composer [taskId]="t.id" />
       </section>
 
-      <app-drawer [open]="editOpen()" heading="Edit task" (close)="editOpen.set(false)">
-        @if (editOpen()) {
+      <!-- Rendered only while open: inside the Tasks page's drawer (a transformed panel), a closed drawer's off-screen
+           position would still show. -->
+      @if (editOpen()) {
+        <app-drawer [open]="true" heading="Edit task" (close)="editOpen.set(false)">
           <app-edit-task-form [task]="t" />
-        }
-      </app-drawer>
+        </app-drawer>
+      }
     }
   `,
   styles: `
-    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
-    .back {
-      display: inline-flex; align-items: center; gap: 4px;
-      color: var(--zb-secondary-text); text-decoration: none;
-      font-size: var(--zb-font-size-sm); margin-bottom: var(--zb-spacing-md);
-    }
-    .back:hover { color: var(--zb-text); }
-    .back mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    :host { display: block; }
     .head { display: flex; align-items: center; justify-content: space-between; gap: var(--zb-spacing-md); }
     .title { display: flex; align-items: center; gap: var(--zb-spacing-sm); flex-wrap: wrap; }
     .title h1 { margin: 0; font-size: 24px; }
@@ -193,6 +188,7 @@ export class TaskDetail {
       return { task, subtasks: subs.items, comments: cmts.items };
     },
     { missingId: 'No task id.', loadFailed: 'Could not load this task.' },
+    'selectedTask',
   );
 
   protected readonly loading = this.detail.loading;
