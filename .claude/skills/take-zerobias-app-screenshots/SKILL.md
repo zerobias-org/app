@@ -6,7 +6,7 @@ description: Take a ZeroBias app's listing screenshots (metadata/screenshots/) f
 # Take an app's screenshots
 
 `metadata/screenshots/` holds the images the app picker shows about the app (see the app's `metadata/README.md` for
-the conventions: 1600×1000, `01-…` order, no real people's data). `scripts/app-screenshots.mjs` takes them from the
+the conventions: the content area at 1600×1000, `01-…` order, no real people's data). `scripts/app-screenshots.mjs` takes them from the
 app's dev server in headless Chrome. It needs no extra packages.
 
 ## 1. Start the app
@@ -30,6 +30,11 @@ node scripts/app-screenshots.mjs <app> --origin http://localhost:4200 --json
 - With no `--plan`, it captures every page in the app's generated `nav/`, in nav order, as `01-<page>.png`, … in
   `metadata/screenshots/` (`--out` writes elsewhere, e.g. a temp folder to look at first).
 - It waits for each page's network to go quiet, so tables have their rows.
+- Each image is **the app's content only**: the Angular shell's `mat-sidenav-content.zb-shell-content` (a React
+  app's `main.content`), without the toolbar or side menu. The window is grown by the shell around it so the content
+  itself is 1600×1000 (`--size`). `--content <selector>` captures another element, and a plan shot's
+  `"content": false` captures the whole window. A shot whose content element isn't on the page captures the whole
+  window, with a warning.
 - It replaces the signed-in user's name, initials and emails (from `/api/dana/me`, signed with `API_KEY` when the dev
   server doesn't sign it) with "Demo User" / "DU" / demo@example.com. A warning says when it couldn't.
 - 3D views work (software WebGL).

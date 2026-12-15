@@ -9,7 +9,9 @@
  *   --origin <url>        the dev server (default http://localhost:4200; a Next.js app's is usually http://localhost:3000)
  *   --plan <file>         what to capture, as JSON (below); default: every page in the app's generated nav/, in nav order
  *   --out <dir>           where to write (default: the app's metadata/screenshots/)
- *   --size 1600x1000      the window (default 1600x1000, as metadata/README.md asks)
+ *   --size 1600x1000      the screenshot's size (default 1600x1000, as metadata/README.md asks)
+ *   --content <selector>  what to capture: the app's content, without the shell's toolbar and side menu (default
+ *                         .zb-shell-content, the Angular shell's mat-sidenav-content, or main.content in a React app)
  *   --timeout <seconds>   the longest to wait for a page to load its data (default 30)
  *   --dest <dir>          where package/ lives (tests)
  *   --json                print the result as JSON (for scripts and AI agents)
@@ -27,7 +29,12 @@
  *   steps     optional clicks and waits, run in order: { "js": "document.querySelector('a.tile').click()",
  *             "waitFor": "!!document.querySelector('canvas')", "waitMs": 2000 }
  *   waitFor   optional: a JS expression to wait for before the capture (after the network is quiet)
+ *   content   optional: this shot's --content selector, or false for the whole window
  * Files are named 01-<name>.png, 02-… in plan order.
+ *
+ * Each screenshot is the content element only. The window is made larger by the shell around it (toolbar, side
+ * menu), so the content itself comes out at --size. A shot whose content element isn't there captures the whole
+ * window, with a warning.
  *
  * WebGL works (software rendering), so 3D views are captured. Chrome comes from CHROME_PATH, else the usual install
  * locations.
@@ -81,6 +88,33 @@ export function shotName(i, name) {
 }
 
 /** The text replacements that take the signed-in user out of a page. */
+/** The default --content: the Angular shell's content (mat-sidenav-content.zb-shell-content), or a React app's. */
+export const DEFAULT_CONTENT = '.zb-shell-content, main.content';
+
+/**
+ * The window that makes the content element `target` in size, given the window it was measured in and its rect
+ * there: the shell around the content (toolbar, side menu) is added on top. Never smaller than the target.
+ */
+export function windowForContent(target, window, rect) {
+  return {
+    width: Math.max(target.width, Math.round(target.width + window.width - rect.width)),
+    height: Math.max(target.height, Math.round(target.height + window.height - rect.height)),
+  };
+}
+
+/** A DevTools screenshot clip for a rect, on whole pixels. */
+export function clipFor(rect) {
+  const x = Math.round(rect.x);
+  const y = Math.round(rect.y);
+  return { x, y, width: Math.round(rect.x + rect.width) - x, height: Math.round(rect.y + rect.height) - y, scale: 1 };
+}
+
+/** A page-side expression: the first element matching the selector's rect, or null. */
+export function rectScript(selector) {
+  return `(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; `
+    + 'const r = el.getBoundingClientRect(); return r.width && r.height ? { x: r.x, y: r.y, width: r.width, height: r.height } : null; })()';
+}
+
 export function userSwaps(user) {
   const swaps = [];
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -144,7 +178,7 @@ function findApp(root, app) {
 }
 
 function parseArgs(argv) {
-  const out = { origin: 'http://localhost:4200', size: '1600x1000', timeout: 30 };
+  const out = { origin: 'http://localhost:4200', size: '1600x1000', timeout: 30, content: DEFAULT_CONTENT };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -153,6 +187,7 @@ function parseArgs(argv) {
     else if (a === '--plan') out.plan = value();
     else if (a === '--out') out.out = value();
     else if (a === '--size') out.size = value();
+    else if (a === '--content') out.content = value();
     else if (a === '--timeout') out.timeout = Number(value());
     else if (a === '--dest') out.dest = value();
     else if (a === '--json') out.json = true;
@@ -238,7 +273,8 @@ async function openBrowser(width, height) {
     await Promise.race([exited, sleep(5000)]);
     try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a temp folder */ }
   };
-  return { send, evaluate, networkIdle, waitFor, problems, close };
+  const resize = (w, h) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+  return { send, evaluate, networkIdle, waitFor, problems, close, resize };
 }
 
 async function main() {
@@ -286,6 +322,8 @@ async function main() {
 
   fs.mkdirSync(outDir, { recursive: true });
   const browser = await openBrowser(width, height);
+  // The window, grown on the first shot by the shell around the content and kept for the rest.
+  let windowSize = { width, height };
   const files = [];
   try {
     for (const [i, shot] of plan.entries()) {
@@ -305,7 +343,23 @@ async function main() {
       }
       await sleep(shot.waitMs ?? 1000);
       await browser.evaluate(script);
-      const { data } = await browser.send('Page.captureScreenshot', { format: 'png' });
+
+      // Just the content: grow the window by the shell around it so the content is --size, then clip to it.
+      const selector = shot.content === false ? null : (shot.content ?? args.content);
+      let clip;
+      if (selector) {
+        let rect = await browser.evaluate(rectScript(selector));
+        if (rect && (Math.round(rect.width) !== width || Math.round(rect.height) !== height)) {
+          windowSize = windowForContent({ width, height }, windowSize, rect);
+          await browser.resize(windowSize.width, windowSize.height);
+          await sleep(750);
+          await browser.networkIdle(args.timeout * 1000);
+          rect = await browser.evaluate(rectScript(selector));
+        }
+        if (rect) clip = clipFor(rect);
+        else warnings.push(`${shot.name}: no ${selector} on the page, so this is the whole window`);
+      }
+      const { data } = await browser.send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) });
       const file = path.join(outDir, shotName(i, shot.name ?? `shot-${i + 1}`));
       fs.writeFileSync(file, Buffer.from(data, 'base64'));
       files.push(path.relative(process.cwd(), file));

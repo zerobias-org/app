@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { anonymizeScript, initials, navPages, shotName, userSwaps } from './app-screenshots.mjs';
+import { anonymizeScript, clipFor, DEFAULT_CONTENT, initials, navPages, rectScript, shotName, userSwaps, windowForContent } from './app-screenshots.mjs';
 
 const page = (name, url, order) => `# GENERATED\nid: x\npage_order: ${order}\nname: ${name}\nurl: ${url}\ntype: frame\n`;
 
@@ -43,4 +43,31 @@ test('anonymizeScript is a self-contained expression', () => {
   // Parsing only (new Function doesn't run it), so the page-side code needs no browser here.
   assert.doesNotThrow(() => new Function(`return ${script}`));
   assert.match(script, /nextjs-portal/);
+});
+
+test('windowForContent grows the window by the shell around the content, so the content is the target size', () => {
+  // A 1600x1000 window whose content is 1344x936 (a 256px side menu, a 64px toolbar).
+  assert.deepEqual(
+    windowForContent({ width: 1600, height: 1000 }, { width: 1600, height: 1000 }, { x: 256, y: 64, width: 1344, height: 936 }),
+    { width: 1856, height: 1064 },
+  );
+  // Already the right size: the window stays.
+  assert.deepEqual(
+    windowForContent({ width: 1600, height: 1000 }, { width: 1856, height: 1064 }, { x: 256, y: 64, width: 1600, height: 1000 }),
+    { width: 1856, height: 1064 },
+  );
+  // Never smaller than the target.
+  assert.deepEqual(
+    windowForContent({ width: 1600, height: 1000 }, { width: 1600, height: 1000 }, { x: 0, y: 0, width: 1700, height: 1100 }),
+    { width: 1600, height: 1000 },
+  );
+});
+
+test('clipFor rounds to whole pixels; rectScript and the default content selector', () => {
+  assert.deepEqual(clipFor({ x: 255.6, y: 64.2, width: 1600.1, height: 999.9 }), { x: 256, y: 64, width: 1600, height: 1000, scale: 1 });
+  assert.match(DEFAULT_CONTENT, /\.zb-shell-content/);
+  assert.match(DEFAULT_CONTENT, /main\.content/);
+  const script = rectScript(DEFAULT_CONTENT);
+  assert.doesNotThrow(() => new Function(`return ${script}`));
+  assert.ok(script.includes(JSON.stringify(DEFAULT_CONTENT)));
 });
