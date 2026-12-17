@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -9,6 +9,7 @@ import {
   ZB_TABLE_MODE,
   ZbRemoteTableComponent,
   ZbRemoteTableContainerComponent,
+  ZbResourcePageComponent,
   ZbRemoteTableService,
   type ZbRemoteTableConfig,
 } from '@zerobias-org/ngx-library';
@@ -26,24 +27,25 @@ import { ZbSessionService } from '../../frame/zb-session.service';
  */
 @Component({
   selector: 'app-standard',
-  imports: [MatTableModule, MatButtonModule, MatIconModule, RouterLink, ZbRemoteTableComponent],
+  imports: [MatTableModule, MatButtonModule, MatIconModule, RouterLink, ZbRemoteTableComponent, ZbResourcePageComponent],
   providers: [ZbRemoteTableService],
   template: `
-    <a mat-button routerLink="/standards" class="back"><mat-icon>arrow_back</mat-icon>Standards</a>
-    <section class="intro">
-      @if (standard(); as s) {
-        <h1>{{ s.name }}</h1>
-        <p class="meta"><code>{{ s.code }}</code> · {{ s.standardType }} · {{ s.elementCount }} elements</p>
-        @if (s.description) {
-          <p class="lead">{{ s.description }}</p>
+    <!-- ngx-library's resource page: the standard in the header card, its elements in the body. -->
+    <zb-resource-page [useOutlet]="false" [showImageContainer]="false" [type]="standardType()">
+      <a superTitle mat-button routerLink="/standards" class="back"><mat-icon>arrow_back</mat-icon>Standards</a>
+      <span title>
+        @if (standard(); as s) { {{ s.name }} } @else if (error()) { Standard not found } @else { Loading… }
+      </span>
+      <div description>
+        @if (standard(); as s) {
+          @if (s.description) { <p class="lead">{{ s.description }}</p> }
+        } @else if (error()) {
+          <p class="lead">{{ error() }}</p>
         }
-      } @else if (error()) {
-        <h1>Standard not found</h1>
-        <p class="lead">{{ error() }}</p>
-      } @else {
-        <h1>Loading…</h1>
-      }
-    </section>
+      </div>
+      <p resourceDetails class="meta">
+        @if (standard(); as s) { <code>{{ s.code }}</code> · {{ s.elementCount }} elements }
+      </p>
 
     <div class="table-container">
       <zb-remote-table
@@ -69,14 +71,16 @@ import { ZbSessionService } from '../../frame/zb-session.service';
         </ng-container>
       </zb-remote-table>
     </div>
+    </zb-resource-page>
   `,
   styles: `
-    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: var(--zb-spacing-md); }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; }
+    zb-resource-page { flex: 1 1 auto; min-height: 0; }
     .back { align-self: flex-start; }
-    .table-container { flex: 1 1 auto; min-height: 400px; }
-    .intro h1 { margin: var(--zb-spacing-sm) 0 var(--zb-spacing-xs); }
-    .meta { margin: 0 0 var(--zb-spacing-sm); color: var(--zb-secondary-text); }
-    .lead { color: var(--zb-secondary-text); margin: 0 0 var(--zb-spacing-md); }
+    /* zb-resource-page pads its header card; the body pads the table. */
+    .table-container { flex: 1 1 auto; min-height: 400px; padding: 0 var(--zb-spacing-md) var(--zb-spacing-md); }
+    .meta { margin: var(--zb-spacing-xs) 0 0; color: var(--zb-secondary-text); }
+    .lead { color: var(--zb-secondary-text); margin: 0; }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }
   `,
 })
@@ -90,6 +94,8 @@ export class Standard extends ZbRemoteTableContainerComponent {
   });
   readonly standard = signal<StandardExtendedGet | null>(null);
   readonly error = signal<string | null>(null);
+  /** The type chip: framework, benchmark or standard. */
+  readonly standardType = computed(() => this.standard()?.standardType?.toString() ?? '');
 
   override mode = ZB_TABLE_MODE.COMPONENT;
   override config: ZbRemoteTableConfig = { pageSize: 50, searchParams: ['search'] };

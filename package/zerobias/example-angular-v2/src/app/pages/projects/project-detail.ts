@@ -3,6 +3,7 @@ import { NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import {
+  ZbResourcePageComponent,
   ZbResourceStatusComponent,
   ZbSnakeToSpacesPipe,
 } from '@zerobias-org/ngx-library';
@@ -38,6 +39,7 @@ const TASK_PREVIEW = 10;
     RouterLink,
     MatIconModule,
     ZbResourceStatusComponent,
+    ZbResourcePageComponent,
     ZbSnakeToSpacesPipe,
     Drawer,
     MarkdownViewer,
@@ -47,33 +49,34 @@ const TASK_PREVIEW = 10;
     ProjectTypeLabelPipe,
   ],
   template: `
-    <a class="back" routerLink="/projects"><mat-icon>arrow_back</mat-icon> Projects</a>
-
     @if (loading()) {
-      <p class="state">Loading project…</p>
+      <div class="content">
+        <a class="back" routerLink="/projects"><mat-icon>arrow_back</mat-icon> Projects</a>
+        <p class="state">Loading project…</p>
+      </div>
     } @else if (error()) {
-      <p class="state error">{{ error() }}</p>
+      <div class="content">
+        <a class="back" routerLink="/projects"><mat-icon>arrow_back</mat-icon> Projects</a>
+        <p class="state error">{{ error() }}</p>
+      </div>
     } @else if (project(); as p) {
-      <header class="head">
-        <div class="title">
-          <code class="code">{{ p.code ?? '—' }}</code>
-          <h1>{{ p.name }}</h1>
-          <zb-resource-status [label]="p.status" [pill]="true"></zb-resource-status>
-        </div>
-        <button type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
-      </header>
+      <!-- ngx-library's resource page: the header card (title, type chip, status, Edit, details); the body below. -->
+      <zb-resource-page [useOutlet]="false" [showImageContainer]="false" [type]="p.projectType | projectTypeLabel">
+        <a superTitle class="back" routerLink="/projects"><mat-icon>arrow_back</mat-icon> Projects</a>
+        <span title><code class="code">{{ p.code ?? '—' }}</code> {{ p.name }}</span>
+        <div description><app-markdown-viewer [content]="p.description ?? ''" /></div>
+        <zb-resource-status typeChips [label]="p.status" [pill]="true"></zb-resource-status>
+        <button additionalSuffix type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
 
-      @if (p.description) {
-        <div class="desc"><app-markdown-viewer [content]="p.description" /></div>
-      }
-
-      <dl class="meta">
+      <dl resourceDetails class="meta">
         <div><dt>Type</dt><dd>{{ p.projectType | projectTypeLabel }}</dd></div>
         <div><dt>Visibility</dt><dd><span class="zb-chip square visibility" [ngClass]="p.visibility.toString().toLowerCase()">{{ p.visibility }}</span></dd></div>
         <div><dt>Owner</dt><dd>{{ p.owner.name }}</dd></div>
         <div><dt>Boards</dt><dd>{{ p.boardCount }}</dd></div>
         <div><dt>Members</dt><dd>{{ p.memberCount }}</dd></div>
       </dl>
+
+      <div class="content">
 
       <section class="panel">
         <h2>Structure</h2>
@@ -168,23 +171,24 @@ const TASK_PREVIEW = 10;
           <app-create-project-form [parentId]="parent.id" />
         }
       </app-drawer>
+      </div>
+      </zb-resource-page>
     }
   `,
   styles: `
-    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
+    :host { display: block; box-sizing: border-box; }
+    /* zb-resource-page pads its header card; the body pads its own content. */
+    .content { padding: 0 var(--zb-spacing-md) var(--zb-spacing-lg); }
     .back {
       display: inline-flex; align-items: center; gap: 4px;
       color: var(--zb-secondary-text); text-decoration: none;
-      font-size: var(--zb-font-size-sm); margin-bottom: var(--zb-spacing-md);
+      font-size: var(--zb-font-size-sm);
     }
+    .content > .back { margin: var(--zb-spacing-lg) 0 var(--zb-spacing-md); }
     .back:hover { color: var(--zb-text); }
     .back mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .head { display: flex; align-items: center; justify-content: space-between; gap: var(--zb-spacing-md); }
-    .title { display: flex; align-items: center; gap: var(--zb-spacing-sm); flex-wrap: wrap; }
-    .title h1 { margin: 0; font-size: 26px; }
     .code { color: var(--zb-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .desc { margin: var(--zb-spacing-sm) 0 var(--zb-spacing-md); }
-    .meta { display: flex; flex-wrap: wrap; gap: var(--zb-spacing-lg); margin: 0 0 var(--zb-spacing-lg); }
+    .meta { display: flex; flex-wrap: wrap; gap: var(--zb-spacing-lg); margin: var(--zb-spacing-md) 0 0; }
     .meta dt { color: var(--zb-secondary-text); font-size: var(--zb-font-size-xs, 12px); margin: 0; }
     .meta dd { margin: 2px 0 0; color: var(--zb-text); }
     .panel { border: 1px solid var(--zb-divider); border-radius: 8px; padding: var(--zb-spacing-md); margin-bottom: var(--zb-spacing-md); }
