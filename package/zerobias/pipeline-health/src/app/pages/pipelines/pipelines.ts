@@ -14,6 +14,9 @@ import {
   ZbRemoteTableContainerComponent,
   ZbRemoteTableService,
   ZbResourceStatusComponent,
+  ZbSideDrawerBodyDirective,
+  ZbSideDrawerComponent,
+  ZbSideDrawerQueryParamDirective,
   type ZbRemoteTableConfig,
 } from '@zerobias-org/ngx-library';
 import type { PipelineJobAttemptGroup, SsOptions } from '@zerobias-com/platform-sdk';
@@ -57,6 +60,7 @@ const STATUS_WORD: Record<string, string> = { ok: 'ok', warning: 'warning', erro
   imports: [
     DatePipe, MatButtonModule, MatIconModule, MatTableModule, MatTooltipModule,
     ZbEmptyStateContainerComponent, ZbRemoteTableComponent, ZbResourceStatusComponent, RelativeTimePipe,
+    ZbSideDrawerComponent, ZbSideDrawerQueryParamDirective, ZbSideDrawerBodyDirective,
   ],
   providers: [ZbRemoteTableService],
   template: `
@@ -72,10 +76,13 @@ const STATUS_WORD: Record<string, string> = { ok: 'ok', warning: 'warning', erro
       </div>
     </header>
 
-    <div class="body" [class.with-panel]="selected()">
+    <!-- The open pipeline is the URL's ?pipeline=<id>: the drawer opens on it (a link, Back, a shared URL) and a close
+         takes it out. -->
+    <zb-side-drawer class="body" zbSideDrawerQueryParam="pipeline" #drawer="zbSideDrawerQueryParam"
+                    [heading]="selected()?.name ?? ''">
       <div class="table-container">
         <zb-remote-table [columns]="displayColumns" [columnLabels]="displayColumnLabels" [loading]="loading"
-                         [selectableRows]="false" [rowClickEnabled]="true" (rowClick)="onPipelineClick($event)"
+                         [selectableRows]="false" [rowClickEnabled]="true" (rowClick)="onPipelineClick($event, drawer)"
                          searchPageKey="keywords">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['name'] }}</th>
@@ -121,15 +128,10 @@ const STATUS_WORD: Record<string, string> = { ok: 'ok', warning: 'warning', erro
         </zb-remote-table>
       </div>
 
-      @if (selected(); as p) {
-        <aside class="panel" data-testid="pipeline-panel">
-          <header class="panel-head">
-            <div class="name-text">
-              <span class="panel-title">{{ p.name }}</span>
-              <span class="name-sub">{{ p.boundaryName }}@if (p.productName) { · {{ p.productName }} }</span>
-            </div>
-            <button mat-icon-button (click)="onClose()" aria-label="Close" data-testid="panel-close"><mat-icon>close</mat-icon></button>
-          </header>
+      <ng-template zbSideDrawerBody>
+        @if (selected(); as p) {
+        <div class="panel" data-testid="pipeline-panel">
+          <span class="name-sub">{{ p.boundaryName }}@if (p.productName) { · {{ p.productName }} }</span>
 
           <dl class="facts">
             <dt>Health</dt><dd><zb-resource-status [label]="statusWord[p.health]" [pill]="true"></zb-resource-status></dd>
@@ -168,9 +170,12 @@ const STATUS_WORD: Record<string, string> = { ok: 'ok', warning: 'warning', erro
               }
             </ol>
           }
-        </aside>
-      }
-    </div>
+        </div>
+        } @else {
+          <zb-empty-state-container [loading]="true"></zb-empty-state-container>
+        }
+      </ng-template>
+    </zb-side-drawer>
   `,
   styles: `
     :host {
@@ -186,9 +191,8 @@ const STATUS_WORD: Record<string, string> = { ok: 'ok', warning: 'warning', erro
     }
     .filter.on { border-color: var(--zb-primary); color: var(--zb-primary); }
 
-    .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--zb-spacing-md); flex: 1 1 auto; min-height: 0; }
-    .body.with-panel { grid-template-columns: minmax(0, 1fr) 380px; }
-    .table-container { min-height: 400px; display: flex; flex-direction: column; }
+    .body { flex: 1 1 auto; min-height: 0; }
+    .table-container { min-height: 400px; height: 100%; display: flex; flex-direction: column; }
     td.selected { box-shadow: inset 3px 0 0 var(--zb-primary); }
 
     .name-cell { display: flex; align-items: center; gap: var(--zb-spacing-sm); min-width: 0; }
@@ -202,13 +206,7 @@ const STATUS_WORD: Record<string, string> = { ok: 'ok', warning: 'warning', erro
     .bar { width: 60px; height: 6px; border-radius: 3px; background: var(--zb-divider); overflow: hidden; }
     .bar-fill { display: block; height: 100%; background: var(--zb-color-success); }
 
-    .panel {
-      display: flex; flex-direction: column; gap: var(--zb-spacing-sm); min-height: 0; overflow-y: auto;
-      padding: var(--zb-spacing-md); border: 1px solid var(--zb-divider); border-radius: var(--zb-radius-md);
-      background: var(--zb-background-card);
-    }
-    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--zb-spacing-sm); }
-    .panel-title { font-size: 16px; font-weight: 600; }
+    .panel { display: flex; flex-direction: column; gap: var(--zb-spacing-sm); }
     .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px var(--zb-spacing-md); margin: 0; font-size: 13px; }
     .facts dt { color: var(--zb-secondary-text); }
     .facts dd { margin: 0; }
@@ -259,8 +257,9 @@ export class PipelinesPage extends ZbRemoteTableContainerComponent {
     const query = activatedRoute.snapshot.queryParamMap;
     const status = query.get('executionStatus') as HealthFilter | null;
     if (status && FILTERS.includes(status)) this.health.set(status);
-    // The open pipeline is the URL's `?pipeline=<id>`: a link (the Overview's, or the portal opening a pipeline here,
-    // see the route's resourceQuery), Back and a shared URL all open the same one, and a close takes it out.
+    // The open pipeline is the URL's `?pipeline=<id>` (the drawer's query param): a link (the Overview's, or the portal
+    // opening a pipeline here, see the route's resourceQuery), Back and a shared URL all load the same one, and the
+    // drawer's close takes it out.
     activatedRoute.queryParamMap
       .pipe(map((q) => q.get('pipeline')), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((pipelineId) => {
@@ -303,16 +302,12 @@ export class PipelinesPage extends ZbRemoteTableContainerComponent {
     this.list();
   }
 
-  onPipelineClick(row: PipelineRow): void {
+  /** Shows the clicked row at once (no fetch), then puts it in the URL, which opens the drawer. */
+  onPipelineClick(row: PipelineRow, drawer: ZbSideDrawerQueryParamDirective): void {
     if (this.selected()?.id === row.id) return;
     this.selected.set(row);
     void this.loadRuns(row.id);
-    void this.router.navigate([], { queryParams: { pipeline: row.id }, queryParamsHandling: 'merge' });
-  }
-
-  onClose(): void {
-    this.clearSelection();
-    void this.router.navigate([], { queryParams: { pipeline: null }, queryParamsHandling: 'merge' });
+    drawer.open(row.id);
   }
 
   private clearSelection(): void {

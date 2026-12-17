@@ -70,7 +70,8 @@ describe('PipelinesPage', () => {
   it('opens the pipeline from ?pipeline= with its recent runs, and runs it now', async () => {
     const { fixture, el } = await render({ pipeline: 'p9', executionStatus: 'warning' });
     expect(api['get']).toHaveBeenCalledWith('p9');
-    expect(q(el, 'pipeline-panel')?.textContent).toContain('Pipeline p9');
+    expect(el.querySelector('.zb-side-drawer-heading')?.textContent).toContain('Pipeline p9');
+    expect(q(el, 'pipeline-panel')?.textContent).toContain('Prod');
     expect(q(el, 'panel-last-error')?.textContent).toContain('Token expired');
     expect(q(el, 'runs')?.textContent).toContain('2 attempts');
     expect(q(el, 'filter-warning')?.getAttribute('aria-pressed')).toBe('true');
@@ -81,16 +82,19 @@ describe('PipelinesPage', () => {
     expect(q(el, 'run-message')?.textContent).toContain('Run started');
   });
 
-  it('keeps ?pipeline= in step with the panel: a close takes it out, a row puts it in', async () => {
+  it('keeps ?pipeline= in step with the drawer: its close takes it out, a row puts it in', async () => {
     const { fixture, el } = await render({ pipeline: 'p9' });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const pipelineParam = (value: string | null) =>
+      expect.objectContaining({ queryParams: { pipeline: value }, queryParamsHandling: 'merge' });
 
-    q(el, 'panel-close')!.click();
+    (el.querySelector('.zb-side-drawer-close') as HTMLElement).click();
     await settle(fixture);
-    expect(q(el, 'pipeline-panel')).toBeNull();
-    expect(navigate).toHaveBeenLastCalledWith([], { queryParams: { pipeline: null }, queryParamsHandling: 'merge' });
+    expect(navigate).toHaveBeenLastCalledWith([], pipelineParam(null));
 
-    fixture.componentInstance.onPipelineClick({ id: 'p1' } as never);
-    expect(navigate).toHaveBeenLastCalledWith([], { queryParams: { pipeline: 'p1' }, queryParamsHandling: 'merge' });
+    const drawer = { open: vi.fn() };
+    fixture.componentInstance.onPipelineClick({ id: 'p1' } as never, drawer as never);
+    expect(drawer.open).toHaveBeenCalledWith('p1');
+    expect(api['getAllPipelineJobGroupsByPipeline']).toHaveBeenLastCalledWith('p1', 1, 15);
   });
 });
