@@ -5,6 +5,8 @@ description: Create a new ZeroBias app in this repo (Angular, or React with Next
 
 # Create a ZeroBias app
 
+> ⛔ Change shared tooling in zerobias-org/app only. See [AGENTS.md](../../../AGENTS.md).
+
 `scripts/create-app.mjs` copies a boilerplate to `package/<org>/<app>/` and fills in the names:
 
 - `templates/angular-app/` (Angular 21, `@zerobias-com/zerobias-angular-client`, `@zerobias-org/ngx-library`), the default;

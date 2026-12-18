@@ -5,6 +5,8 @@ description: Take a ZeroBias app's listing screenshots (metadata/screenshots/) f
 
 # Take an app's screenshots
 
+> ⛔ Change shared tooling in zerobias-org/app only. See [AGENTS.md](../../../AGENTS.md).
+
 `metadata/screenshots/` holds the images the app picker shows about the app (see the app's `metadata/README.md` for
 the conventions: the content area at 1600×1000, `01-…` order, no real people's data). `scripts/app-screenshots.mjs` takes them from the
 app's dev server in headless Chrome. It needs no extra packages.

@@ -5,6 +5,8 @@ description: Add a page (route + component + nav item) to a ZeroBias app made wi
 
 # Add a page to a ZeroBias app
 
+> ⛔ Change shared tooling in zerobias-org/app only. See [AGENTS.md](../../../AGENTS.md).
+
 `scripts/add-page.mjs` adds the three pieces a page needs, so they stay in step. It tells the frameworks apart by
 `next.config.ts`:
 

@@ -5,6 +5,8 @@ description: Make a ZeroBias app's tile icons (the colour tile and the white nav
 
 # Make an app's icons
 
+> ⛔ Change shared tooling in zerobias-org/app only. See [AGENTS.md](../../../AGENTS.md).
+
 The portal shows two icons for an app, at the paths its `package.json` `zerobias.nav.icons` names:
 
 - **color**: the tile. A `#233747` square with rounded corners, a ring in the app's accent, and a line drawing (the

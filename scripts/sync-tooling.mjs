@@ -4,7 +4,8 @@
  *
  *   node scripts/sync-tooling.mjs [--ref upstream/dev] [--remote <url>] [--no-commit]
  *
- * Run it at the root of the receiving repo, on a clean tree. It copies every top-level entry of the upstream ref
+ * Run it at the root of the receiving repo, on a clean branch named chore/sync-tooling from dev (the Sync Guard
+ * workflow lets only that branch change shared files). It copies every top-level entry of the upstream ref
  * except package/, README.md and REPO.md, deletes every tracked file outside those that the upstream does not have
  * (files this repo added itself too), keeps this repo's own `name` line
  * in zbb.yaml, and commits "chore: sync tooling from zerobias-org/app <sha>". Change shared files upstream, never

@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+> ⛔ Change shared tooling in zerobias-org/app only. See [AGENTS.md](./AGENTS.md).
+
 Agent guidance for this repo lives in **[AGENTS.md](./AGENTS.md)** — read it
 first. It is the general guide for the repo (app layout, naming convention,
 creating a new app, deploy). For a specific app, read that app's own
