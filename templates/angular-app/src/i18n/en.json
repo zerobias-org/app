@@ -1,23 +1,23 @@
 {
   "ZbRemoteTable": {
     "All": "All",
+    "Apply": "Apply",
+    "Cancel": "Cancel",
+    "ColumnOptions": "{{label}} column options",
+    "Contains": "Contains",
+    "FilterBy": "Filter by",
     "Filters": "Filters",
     "Items": "items",
     "NoDataFound": "No Items Found",
     "None": "None",
     "Search": "Search",
+    "SearchByKey": "Search: {{label}}",
     "SearchEllipsis": "Search...",
     "SeeLess": "See less",
     "SeeMore": "See more",
     "SelectBy": "Select by",
     "SelectedOfLoaded": "{{selected}} of {{loaded}} loaded",
     "SelectedOfLoadedTooltip": "{{selected}} selected out of the {{loaded}} {{items}} loaded so far. This is not the total. Scroll down to load more.",
-    "Apply": "Apply",
-    "Cancel": "Cancel",
-    "ColumnOptions": "{{label}} column options",
-    "Contains": "Contains",
-    "FilterBy": "Filter by",
-    "SearchByKey": "Search: {{label}}",
     "SortBy": "Sort by"
   }
 }
