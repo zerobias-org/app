@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { NewTaskComment } from '@zerobias-com/platform-sdk';
 import type { UUID } from '@zerobias-org/types-core-js';
+import { ZbClientMarkdownTextareaComponent } from '@zerobias-com/zerobias-angular-client/markdown-textarea';
 
 import { CallReveal, objectLiteral } from '../../shared/call-reveal/call-reveal';
-import { MarkdownTextarea } from '../../shared/markdown-editor/markdown-textarea';
 import { exampleTaskComment } from './fixtures';
 
 /**
@@ -21,7 +21,7 @@ import { exampleTaskComment } from './fixtures';
 @Component({
   selector: 'app-comment-composer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MarkdownTextarea, CallReveal],
+  imports: [ZbClientMarkdownTextareaComponent, CallReveal],
   template: `
     <div class="comment-composer">
       <p class="hint">
@@ -29,7 +29,7 @@ import { exampleTaskComment } from './fixtures';
         it does not write to the platform.
       </p>
 
-      <app-markdown-textarea (change)="onChange($event.markdown)" />
+      <zb-client-markdown-textarea (change)="onChange($event.markdown)" />
 
       @if (request(); as req) {
         <app-call-reveal [call]="call()" [response]="exampleTaskComment" [responseType]="'TaskComment'" />

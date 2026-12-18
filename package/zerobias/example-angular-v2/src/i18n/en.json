@@ -1,0 +1,53 @@
+{
+  "ZbClient": {
+    "MarkdownTextarea": {
+      "AttachFile": "Attach file",
+      "Bold": "Bold",
+      "BulletList": "Bullet List",
+      "CodeBlock": "Code Block",
+      "EnterLinkText": "Enter link text:",
+      "EnterUrl": "Enter URL:",
+      "Heading": "Heading {{level}}",
+      "Headings": "Headings",
+      "HorizontalRule": "Horizontal Rule",
+      "InlineCode": "Inline Code",
+      "Italic": "Italic",
+      "Link": "Link",
+      "NumberedList": "Numbered List",
+      "Quote": "Quote",
+      "Strikethrough": "Strikethrough",
+      "Table": "Table",
+      "TaskList": "Task List",
+      "Text": "Text"
+    },
+    "Markdown": {
+      "LoadFailed": "The document could not be loaded."
+    }
+  },
+  "ZbRemoteTable": {
+    "All": "All",
+    "Filters": "Filters",
+    "Items": "items",
+    "NoDataFound": "No Items Found",
+    "None": "None",
+    "Search": "Search",
+    "SearchEllipsis": "Search...",
+    "SeeLess": "See less",
+    "SeeMore": "See more",
+    "SelectBy": "Select by",
+    "SelectedOfLoaded": "{{selected}} of {{loaded}} loaded",
+    "SelectedOfLoadedTooltip": "{{selected}} selected out of the {{loaded}} {{items}} loaded so far. This is not the total. Scroll down to load more.",
+    "Apply": "Apply",
+    "Cancel": "Cancel",
+    "ColumnOptions": "{{label}} column options",
+    "Contains": "Contains",
+    "FilterBy": "Filter by",
+    "SearchByKey": "Search: {{label}}",
+    "SortBy": "Sort by"
+  },
+  "Zb": {
+    "SideDrawer": {
+      "Close": "Close"
+    }
+  }
+}

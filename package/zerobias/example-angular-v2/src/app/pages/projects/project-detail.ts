@@ -6,12 +6,13 @@ import {
   ZbResourcePageComponent,
   ZbResourceStatusComponent,
   ZbSnakeToSpacesPipe,
+  ZbSideDrawerBodyDirective,
+  ZbSideDrawerComponent,
 } from '@zerobias-org/ngx-library';
 import { SearchTaskBody } from '@zerobias-com/portal-sdk';
+import { ZbClientMarkdownViewerComponent } from '@zerobias-com/zerobias-angular-client/markdown-viewer';
 
 import { detailResource } from '../../shared/detail-resource';
-import { Drawer } from '../../shared/drawer/drawer';
-import { MarkdownViewer } from '../../shared/markdown-viewer/markdown-viewer';
 import { CreateProjectForm } from './create-project-form';
 import { EditProjectForm } from './edit-project-form';
 import { ProjectTreeNodeComponent, type CreateParent } from './project-tree-node';
@@ -41,8 +42,9 @@ const TASK_PREVIEW = 10;
     ZbResourceStatusComponent,
     ZbResourcePageComponent,
     ZbSnakeToSpacesPipe,
-    Drawer,
-    MarkdownViewer,
+    ZbSideDrawerComponent,
+    ZbSideDrawerBodyDirective,
+    ZbClientMarkdownViewerComponent,
     CreateProjectForm,
     EditProjectForm,
     ProjectTreeNodeComponent,
@@ -51,132 +53,130 @@ const TASK_PREVIEW = 10;
   template: `
     @if (loading()) {
       <div class="content">
-        <a class="back" routerLink="/projects"><mat-icon>arrow_back</mat-icon> Projects</a>
+        <a class="back" routerLink="/projects"><mat-icon class="zb-icon-16">arrow_back</mat-icon> Projects</a>
         <p class="state">Loading project…</p>
       </div>
     } @else if (error()) {
       <div class="content">
-        <a class="back" routerLink="/projects"><mat-icon>arrow_back</mat-icon> Projects</a>
+        <a class="back" routerLink="/projects"><mat-icon class="zb-icon-16">arrow_back</mat-icon> Projects</a>
         <p class="state error">{{ error() }}</p>
       </div>
     } @else if (project(); as p) {
       <!-- ngx-library's resource page: the header card (title, type chip, status, Edit, details); the body below. -->
-      <zb-resource-page [useOutlet]="false" [showImageContainer]="false" [type]="p.projectType | projectTypeLabel">
-        <a superTitle class="back" routerLink="/projects"><mat-icon>arrow_back</mat-icon> Projects</a>
-        <span title><code class="code">{{ p.code ?? '—' }}</code> {{ p.name }}</span>
-        <div description><app-markdown-viewer [content]="p.description ?? ''" /></div>
-        <zb-resource-status typeChips [label]="p.status" [pill]="true"></zb-resource-status>
-        <button additionalSuffix type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
+      <zb-side-drawer mode="over" width="90%" [heading]="drawerHeading()" [opened]="drawerOpen()"
+        (closed)="closeDrawer()">
+        <zb-resource-page [useOutlet]="false" [showImageContainer]="false" [type]="p.projectType | projectTypeLabel">
+          <a superTitle class="back" routerLink="/projects"><mat-icon class="zb-icon-16">arrow_back</mat-icon> Projects</a>
+          <span title><code class="code">{{ p.code ?? '—' }}</code> {{ p.name }}</span>
+          <div description><zb-client-markdown-viewer [content]="p.description ?? ''" /></div>
+          <zb-resource-status typeChips [label]="p.status" [pill]="true"></zb-resource-status>
+          <button additionalSuffix type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
 
-      <dl resourceDetails class="meta">
-        <div><dt>Type</dt><dd>{{ p.projectType | projectTypeLabel }}</dd></div>
-        <div><dt>Visibility</dt><dd><span class="zb-chip square visibility" [ngClass]="p.visibility.toString().toLowerCase()">{{ p.visibility }}</span></dd></div>
-        <div><dt>Owner</dt><dd>{{ p.owner.name }}</dd></div>
-        <div><dt>Boards</dt><dd>{{ p.boardCount }}</dd></div>
-        <div><dt>Members</dt><dd>{{ p.memberCount }}</dd></div>
-      </dl>
+        <dl resourceDetails class="meta">
+          <div><dt>Type</dt><dd>{{ p.projectType | projectTypeLabel }}</dd></div>
+          <div><dt>Visibility</dt><dd><span class="zb-chip square visibility" [ngClass]="p.visibility.toString().toLowerCase()">{{ p.visibility }}</span></dd></div>
+          <div><dt>Owner</dt><dd>{{ p.owner.name }}</dd></div>
+          <div><dt>Boards</dt><dd>{{ p.boardCount }}</dd></div>
+          <div><dt>Members</dt><dd>{{ p.memberCount }}</dd></div>
+        </dl>
 
-      <div class="content">
+        <div class="content">
 
-      <section class="panel">
-        <h2>Structure</h2>
-        <p class="subtitle">
-          <code>getProjectApi().getTree(id, true)</code> — walks the project's full ancestry and
-          descendants in one call.
-        </p>
-
-        @if (standalone()) {
-          <p class="state">This project is standalone — no parent, no children.</p>
-          <p class="hint">
-            Projects nest into a hierarchy; <code>getTree</code> returns the whole tree from the
-            topmost ancestor down. For example:
+        <section class="panel">
+          <h2>Structure</h2>
+          <p class="subtitle">
+            <code>getProjectApi().getTree(id, true)</code> — walks the project's full ancestry and
+            descendants in one call.
           </p>
-          <ul class="tree example" aria-label="Example project hierarchy">
-            <li>
-              <div class="node"><span class="name">Enterprise Compliance</span><span class="zb-chip square generic">Portfolio</span></div>
-              <ul class="children">
-                <li>
-                  <div class="node"><span class="name">SOC 2 Program</span><span class="zb-chip square generic">Program</span></div>
-                  <ul class="children">
-                    <li>
-                      <div class="node current"><span class="name">Q1 Evidence Collection</span><span class="zb-chip square generic">Project</span></div>
-                    </li>
-                  </ul>
-                </li>
-              </ul>
-            </li>
-          </ul>
-        } @else if (treeRoot(); as root) {
-          <ul class="tree">
-            <app-project-tree-node
-              [node]="root"
-              [currentId]="currentId()"
-              (addChild)="createParent.set($event)"
-            />
-          </ul>
-          @if (skippedSubtrees() > 0) {
-            <p class="hint">{{ skippedSubtrees() }} sub-tree(s) not shown — the server pruned them.</p>
+
+          @if (standalone()) {
+            <p class="state">This project is standalone — no parent, no children.</p>
+            <p class="hint">
+              Projects nest into a hierarchy; <code>getTree</code> returns the whole tree from the
+              topmost ancestor down. For example:
+            </p>
+            <ul class="tree example" aria-label="Example project hierarchy">
+              <li>
+                <div class="node"><span class="name">Enterprise Compliance</span><span class="zb-chip square generic">Portfolio</span></div>
+                <ul class="children">
+                  <li>
+                    <div class="node"><span class="name">SOC 2 Program</span><span class="zb-chip square generic">Program</span></div>
+                    <ul class="children">
+                      <li>
+                        <div class="node current"><span class="name">Q1 Evidence Collection</span><span class="zb-chip square generic">Project</span></div>
+                      </li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          } @else if (treeRoot(); as root) {
+            <ul class="tree">
+              <app-project-tree-node
+                [node]="root"
+                [currentId]="currentId()"
+                (addChild)="createParent.set($event)"
+              />
+            </ul>
+            @if (skippedSubtrees() > 0) {
+              <p class="hint">{{ skippedSubtrees() }} sub-tree(s) not shown — the server pruned them.</p>
+            }
           }
-        }
-      </section>
+        </section>
 
-      <section class="panel">
-        <h2>Tasks <span class="count">({{ tasks().length }}{{ tasks().length === TASK_PREVIEW ? '+' : '' }})</span></h2>
-        @if (tasks().length === 0) {
-          <p class="state">No tasks.</p>
-        } @else {
-          <ul class="tasks">
-            @for (t of tasks(); track t.id) {
-              <li>
-                <code>{{ t.code }}</code>
-                <span class="task-name">{{ t.name }}</span>
-                <span class="zb-chip square task-status" [ngClass]="t.status">{{ t.status | snakeToSpaces: 'everyFirst' }}</span>
-              </li>
-            }
-          </ul>
-        }
-      </section>
+        <section class="panel">
+          <h2>Tasks <span class="count">({{ tasks().length }}{{ tasks().length === TASK_PREVIEW ? '+' : '' }})</span></h2>
+          @if (tasks().length === 0) {
+            <p class="state">No tasks.</p>
+          } @else {
+            <ul class="tasks">
+              @for (t of tasks(); track t.id) {
+                <li>
+                  <code>{{ t.code }}</code>
+                  <span class="task-name">{{ t.name }}</span>
+                  <span class="zb-chip square task-status" [ngClass]="t.status">{{ t.status | snakeToSpaces: 'everyFirst' }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
 
-      <section class="panel">
-        <h2>Members <span class="count">({{ members().length }})</span></h2>
-        @if (memberRoles().length === 0) {
-          <p class="state">No members.</p>
-        } @else {
-          <ul class="members">
-            @for (roles of memberRoles(); track $index) {
-              <li>
-                <mat-icon>person</mat-icon>
-                <span class="roles">{{ roles }}</span>
-              </li>
-            }
-          </ul>
-        }
-      </section>
+        <section class="panel">
+          <h2>Members <span class="count">({{ members().length }})</span></h2>
+          @if (memberRoles().length === 0) {
+            <p class="state">No members.</p>
+          } @else {
+            <ul class="members">
+              @for (roles of memberRoles(); track $index) {
+                <li>
+                  <mat-icon class="zb-icon-20">person</mat-icon>
+                  <span class="roles">{{ roles }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
 
-      <app-drawer [open]="editOpen()" heading="Edit project" (close)="editOpen.set(false)">
-        @if (editOpen()) {
-          <app-edit-project-form [project]="p" />
-        }
-      </app-drawer>
 
-      <!-- Sub-project create, opened from any node's "+" — a code-reveal demo like every other
-           write in this app: it builds the real NewProject (with parentId) and never posts. -->
-      <app-drawer
-        [open]="!!createParent()"
-        title="Create sub-project"
-        (close)="createParent.set(null)"
-      >
-        @if (createParent(); as parent) {
-          <p class="hint">Creating under <strong>{{ parent.name }}</strong></p>
-          <app-create-project-form [parentId]="parent.id" />
-        }
-      </app-drawer>
-      </div>
-      </zb-resource-page>
+        </div>
+        </zb-resource-page>
+        <ng-template zbSideDrawerBody>
+          @if (editOpen()) {
+            <app-edit-project-form [project]="p" />
+          } @else if (createParent(); as parent) {
+            <!-- Sub-project create, opened from any node's "+": a code-reveal demo like every other write in this
+                 app. It builds the real NewProject (with parentId) and never posts. -->
+            <p class="hint">Creating under <strong>{{ parent.name }}</strong></p>
+            <app-create-project-form [parentId]="parent.id" />
+          }
+        </ng-template>
+      </zb-side-drawer>
     }
   `,
   styles: `
-    :host { display: block; box-sizing: border-box; }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; }
+    /* The drawer fills the page and its content scrolls, so an opened drawer is always in view. */
+    zb-side-drawer { flex: 1 1 auto; min-height: 0; }
     /* zb-resource-page pads its header card; the body pads its own content. */
     .content { padding: 0 var(--zb-spacing-md) var(--zb-spacing-lg); }
     .back {
@@ -186,7 +186,6 @@ const TASK_PREVIEW = 10;
     }
     .content > .back { margin: var(--zb-spacing-lg) 0 var(--zb-spacing-md); }
     .back:hover { color: var(--zb-text); }
-    .back mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .code { color: var(--zb-primary); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
     .meta { display: flex; flex-wrap: wrap; gap: var(--zb-spacing-lg); margin: var(--zb-spacing-md) 0 0; }
     .meta dt { color: var(--zb-secondary-text); font-size: var(--zb-font-size-xs, 12px); margin: 0; }
@@ -211,7 +210,7 @@ const TASK_PREVIEW = 10;
     }
     .example { opacity: 0.75; }
     .task-name { flex: 1; }
-    .members mat-icon { color: var(--zb-secondary-text); font-size: 18px; width: 18px; height: 18px; }
+    .members mat-icon { color: var(--zb-secondary-text); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }
     .state { color: var(--zb-secondary-text); }
     .state.error { color: var(--zb-color-error); }
@@ -229,6 +228,14 @@ export class ProjectDetail {
   protected readonly editOpen = signal(false);
   /** Non-null while the sub-project drawer is open; carries the node the "+" was clicked on. */
   protected readonly createParent = signal<CreateParent | null>(null);
+  /** One drawer for both: Edit, or Create sub-project. */
+  protected readonly drawerOpen = computed(() => this.editOpen() || !!this.createParent());
+  protected readonly drawerHeading = computed(() => (this.editOpen() ? 'Edit project' : 'Create sub-project'));
+
+  protected closeDrawer(): void {
+    this.editOpen.set(false);
+    this.createParent.set(null);
+  }
 
   /** The four drill-down reads as one auto-cancelling resource (see {@link detailResource}). */
   private readonly detail = detailResource(

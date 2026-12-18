@@ -22,7 +22,7 @@ Rules:
 
 | Piece | What it does |
 | --- | --- |
-| `zb-client.ts` → `provideZbApp(config)` | The whole bootstrap in one call: the Angular client (services plus the vanilla-class and `'environment'` tokens, including `portalOrigin`), ngx-library's providers (animations, HttpClient, `provideZbDefaults()`, TranslateService with its components' English strings), the Material Symbols icon font, and the session initializer. An app's `app.config.ts` is `provideRouter(routes)` plus this. |
+| `zb-client.ts` → `provideZbApp(config)` | The whole bootstrap in one call: the Angular client (services plus the vanilla-class and `'environment'` tokens, including `portalOrigin`), ngx-library's providers (animations, HttpClient, `provideZbDefaults()`, TranslateService with the app's `src/i18n/en.json`), the Material Symbols icon font, and the session initializer. An app's `app.config.ts` is `provideRouter(routes)` plus this. |
 | `zb-client.service.ts` (`ZbClientService`), `zb-session.service.ts` (`ZbSessionService`) | The client `init()` (SSO when deployed, the dev proxy's API key locally; the client starts in the user's saved default org), and `user` / `org` / `api` signals for the frame. Switching org restarts the app at its entry URL, so nothing loaded for the old org survives. |
 | `zb-portal-app-shell/` (`<zb-portal-app-shell>`) | **Standalone:** the portal-styled toolbar (icon, "ZeroBias", the app's title, the account menu, a `[zbShellActions]` slot for extra buttons), the 4px accent bar, and a side rail of `navItems`. **In the portal's iframe:** no toolbar and no rail, because the portal supplies its own; the content fills the frame. It starts the client's `NavigationService`, which keeps the route and the portal URL in step over the `app_ready` / `app_nav` messages, so deep links live in the portal URL and the CDN only ever serves the app's entry URL. |
 | `zb-user-menu/`, `zb-org-switcher/` | The account menu: org switcher, theme toggle, Create API key (an app dialog), Sign out, and the app version (from `ZbAppConfig.version`). Built into the shell. |
@@ -32,8 +32,12 @@ Usage:
 
 ```ts
 // app.config.ts
-providers: [provideRouter(routes), ...provideZbApp(environment)]
+providers: [provideRouter(routes), ...provideZbApp(environment, en)] // import en from '../i18n/en.json'
 ```
+
+The library components show translation keys only; the app owns every value in `src/i18n/en.json`. When a page
+starts using a library component, add its keys with `npx zb-i18n add <selector or class>` (they come with the
+library's suggested English) and run `npm run i18n:check`, which fails when a component the app uses is missing one.
 
 ```html
 <!-- app.html -->

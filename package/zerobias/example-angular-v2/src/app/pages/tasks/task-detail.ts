@@ -2,11 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/c
 import { DatePipe, NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
-import { ZbSnakeToSpacesPipe } from '@zerobias-org/ngx-library';
+import { ZbSideDrawerBodyDirective, ZbSideDrawerComponent, ZbSnakeToSpacesPipe } from '@zerobias-org/ngx-library';
+import { ZbClientMarkdownViewerComponent } from '@zerobias-com/zerobias-angular-client/markdown-viewer';
 
 import { detailResource } from '../../shared/detail-resource';
-import { Drawer } from '../../shared/drawer/drawer';
-import { MarkdownViewer } from '../../shared/markdown-viewer/markdown-viewer';
 import { CommentComposer } from './comment-composer';
 import { EditTaskForm } from './edit-task-form';
 
@@ -32,8 +31,9 @@ import { EditTaskForm } from './edit-task-form';
     RouterLink,
     MatIconModule,
     ZbSnakeToSpacesPipe,
-    Drawer,
-    MarkdownViewer,
+    ZbSideDrawerComponent,
+    ZbSideDrawerBodyDirective,
+    ZbClientMarkdownViewerComponent,
     CommentComposer,
     EditTaskForm,
   ],
@@ -43,97 +43,95 @@ import { EditTaskForm } from './edit-task-form';
     } @else if (error()) {
       <p class="state error">{{ error() }}</p>
     } @else if (task(); as t) {
-      <header class="head">
-        <div class="title">
-          <code class="code">{{ t.code }}</code>
-          <h1>{{ t.name }}</h1>
-          <span class="zb-chip square task-status" [ngClass]="t.status">{{ t.status | snakeToSpaces: 'everyFirst' }}</span>
-          @if (t.priority.label) {
-            <span class="zb-chip priority" [ngClass]="t.priority.label">{{ t.priority.label }}</span>
-          }
-        </div>
-        <button type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
-      </header>
-
-      @if (t.description) {
-        <div class="desc"><app-markdown-viewer [content]="t.description" /></div>
-      }
-
-      <dl class="meta">
-        <div><dt>Activity</dt><dd>{{ t.activity.name }}</dd></div>
-        <div>
-          <dt>Board</dt>
-          <dd>
-            @if (t.board.id) {
-              <a class="link" [routerLink]="['/boards/detail']" [queryParams]="{ id: t.board.id.toString() }">{{ t.board.name }}</a>
-            } @else { — }
-          </dd>
-        </div>
-        <div><dt>Workflow</dt><dd>{{ t.workflow.name }}</dd></div>
-      </dl>
-
-      <section class="panel">
-        <h2>Available transitions</h2>
-        @if (transitions().length === 0) {
-          <p class="state">No transitions from "{{ t.status }}".</p>
-        } @else {
-          <div class="transitions">
-            @for (tr of transitions(); track tr.id) {
-              <span class="transition">{{ tr.name }} <span class="arrow">-></span> {{ tr.status }}</span>
+      <zb-side-drawer mode="over" width="90%" heading="Edit task" [opened]="editOpen()"
+        (closed)="editOpen.set(false)">
+        <header class="head">
+          <div class="title">
+            <code class="code">{{ t.code }}</code>
+            <h1>{{ t.name }}</h1>
+            <span class="zb-chip square task-status" [ngClass]="t.status">{{ t.status | snakeToSpaces: 'everyFirst' }}</span>
+            @if (t.priority.label) {
+              <span class="zb-chip priority" [ngClass]="t.priority.label">{{ t.priority.label }}</span>
             }
           </div>
-          <p class="hint"><code>update(id, {{ '{ transitionId }' }})</code> moves the task — status is a workflow transition, not a free-text field.</p>
-        }
-      </section>
+          <button type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
+        </header>
 
-      <section class="panel">
-        <h2>Subtasks <span class="count">({{ subtasks().length }})</span></h2>
-        @if (subtasks().length === 0) {
-          <p class="state">No subtasks.</p>
-        } @else {
-          <ul class="tasks">
-            @for (s of subtasks(); track s.id) {
-              <li>
-                <code>{{ s.code }}</code>
-                <span class="task-name">{{ s.name }}</span>
-                <span class="zb-chip square task-status" [ngClass]="s.status">{{ s.status | snakeToSpaces: 'everyFirst' }}</span>
-              </li>
-            }
-          </ul>
+        @if (t.description) {
+          <div class="desc"><zb-client-markdown-viewer [content]="t.description" /></div>
         }
-      </section>
 
-      <section class="panel">
-        <h2>Comments <span class="count">({{ comments().length }})</span></h2>
-        @if (comments().length === 0) {
-          <p class="state">No comments.</p>
-        } @else {
-          <ul class="comments">
-            @for (c of comments(); track c.id) {
-              <li>
-                <div class="comment-head">
-                  <strong>{{ c.person?.name ?? c.party?.name ?? 'Unknown' }}</strong>
-                  <time>{{ c.created.toString() | date: 'short' }}</time>
-                </div>
-                <app-markdown-viewer [content]="c.commentMarkdown ?? c.commentTxt" />
-              </li>
-            }
-          </ul>
-        }
-        <app-comment-composer [taskId]="t.id" />
-      </section>
+        <dl class="meta">
+          <div><dt>Activity</dt><dd>{{ t.activity.name }}</dd></div>
+          <div>
+            <dt>Board</dt>
+            <dd>
+              @if (t.board.id) {
+                <a class="link" [routerLink]="['/boards/detail']" [queryParams]="{ id: t.board.id.toString() }">{{ t.board.name }}</a>
+              } @else { — }
+            </dd>
+          </div>
+          <div><dt>Workflow</dt><dd>{{ t.workflow.name }}</dd></div>
+        </dl>
 
-      <!-- Rendered only while open: inside the Tasks page's drawer (a transformed panel), a closed drawer's off-screen
-           position would still show. -->
-      @if (editOpen()) {
-        <app-drawer [open]="true" heading="Edit task" (close)="editOpen.set(false)">
-          <app-edit-task-form [task]="t" />
-        </app-drawer>
-      }
+        <section class="panel">
+          <h2>Available transitions</h2>
+          @if (transitions().length === 0) {
+            <p class="state">No transitions from "{{ t.status }}".</p>
+          } @else {
+            <div class="transitions">
+              @for (tr of transitions(); track tr.id) {
+                <span class="transition">{{ tr.name }} <span class="arrow">-></span> {{ tr.status }}</span>
+              }
+            </div>
+            <p class="hint"><code>update(id, {{ '{ transitionId }' }})</code> moves the task — status is a workflow transition, not a free-text field.</p>
+          }
+        </section>
+
+        <section class="panel">
+          <h2>Subtasks <span class="count">({{ subtasks().length }})</span></h2>
+          @if (subtasks().length === 0) {
+            <p class="state">No subtasks.</p>
+          } @else {
+            <ul class="tasks">
+              @for (s of subtasks(); track s.id) {
+                <li>
+                  <code>{{ s.code }}</code>
+                  <span class="task-name">{{ s.name }}</span>
+                  <span class="zb-chip square task-status" [ngClass]="s.status">{{ s.status | snakeToSpaces: 'everyFirst' }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="panel">
+          <h2>Comments <span class="count">({{ comments().length }})</span></h2>
+          @if (comments().length === 0) {
+            <p class="state">No comments.</p>
+          } @else {
+            <ul class="comments">
+              @for (c of comments(); track c.id) {
+                <li>
+                  <div class="comment-head">
+                    <strong>{{ c.person?.name ?? c.party?.name ?? 'Unknown' }}</strong>
+                    <time>{{ c.created.toString() | date: 'short' }}</time>
+                  </div>
+                  <zb-client-markdown-viewer [content]="c.commentMarkdown ?? c.commentTxt ?? ''" />
+                </li>
+              }
+            </ul>
+          }
+          <app-comment-composer [taskId]="t.id" />
+        </section>
+        <ng-template zbSideDrawerBody><app-edit-task-form [task]="t" /></ng-template>
+      </zb-side-drawer>
     }
   `,
   styles: `
-    :host { display: block; }
+    /* Fills the Tasks page's drawer body, so the Edit drawer covers the panel and the detail scrolls inside it. */
+    :host { display: flex; flex-direction: column; height: 100%; }
+    zb-side-drawer { flex: 1 1 auto; min-height: 0; }
     .head { display: flex; align-items: center; justify-content: space-between; gap: var(--zb-spacing-md); }
     .title { display: flex; align-items: center; gap: var(--zb-spacing-sm); flex-wrap: wrap; }
     .title h1 { margin: 0; font-size: 24px; }

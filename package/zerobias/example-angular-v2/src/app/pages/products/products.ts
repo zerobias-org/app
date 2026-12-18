@@ -9,6 +9,7 @@ import {
   ZbRemoteTableService,
   ZbResourceStatusComponent,
   type ZbRemoteTableConfig,
+  ZbResourcePageComponent,
 } from '@zerobias-org/ngx-library';
 import { SearchProductBody } from '@zerobias-com/portal-sdk';
 
@@ -39,6 +40,7 @@ import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-
 @Component({
   selector: 'app-products',
   imports: [
+    ZbResourcePageComponent,
     MatTableModule,
     ZbRemoteTableComponent,
     ZbRemoteTableHeaderComponent,
@@ -46,63 +48,63 @@ import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-
   ],
   providers: [ZbRemoteTableService],
   template: `
-    <section class="intro">
-      <h1>Products Catalog</h1>
-      <p class="lead">
-        <code>getProductApi().searchProductsOptions()</code> drives the columns;
-        <code>.search(body, page, size, sort)</code> fills them.
+    <zb-resource-page [useOutlet]="false" [showImageContainer]="false">
+      <span title>Products Catalog</span>
+      <p description class="lead">
+        <code>getProductApi().searchProductsOptions()</code> drives the columns; <code>.search(body,
+        page, size, sort)</code> fills them.
       </p>
-    </section>
 
-    <div class="table-container">
-    <zb-remote-table
-      [columns]="displayColumns"
-      [columnLabels]="displayColumnLabels"
-      [loading]="loading"
-      [selectableRows]="false"
-      [rowClickEnabled]="false"
-      searchPageKey="search"
-    >
-      <ng-container matColumnDef="imageUrl">
-        <th mat-header-cell *matHeaderCellDef class="logo-col">{{ displayColumnLabels['imageUrl'] }}</th>
-        <td mat-cell *matCellDef="let p">
-          @if (p.imageUrl) {
-            <img class="zb-ui-resource-image s20" [src]="p.imageUrl.toString()" [alt]="p.name" />
-          }
-        </td>
-      </ng-container>
+      <div class="table-container">
+        <zb-remote-table
+          [columns]="displayColumns"
+          [columnLabels]="displayColumnLabels"
+          [loading]="loading"
+          [selectableRows]="false"
+          [rowClickEnabled]="false"
+          searchPageKey="search"
+        >
+          <ng-container matColumnDef="imageUrl">
+            <th mat-header-cell *matHeaderCellDef class="logo-col">{{ displayColumnLabels['imageUrl'] }}</th>
+            <td mat-cell *matCellDef="let p">
+              @if (p.imageUrl) {
+                <img class="zb-ui-resource-image s20" [src]="p.imageUrl.toString()" [alt]="p.name" />
+              }
+            </td>
+          </ng-container>
 
-      <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef>
-          <zb-remote-table-header columnKey="name">
-            <span>{{ displayColumnLabels['name'] }}</span>
-          </zb-remote-table-header>
-        </th>
-        <td mat-cell *matCellDef="let p">{{ p.name }}</td>
-      </ng-container>
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>
+              <zb-remote-table-header columnKey="name">
+                <span>{{ displayColumnLabels['name'] }}</span>
+              </zb-remote-table-header>
+            </th>
+            <td mat-cell *matCellDef="let p">{{ p.name }}</td>
+          </ng-container>
 
-      <ng-container matColumnDef="code">
-        <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['code'] }}</th>
-        <td mat-cell *matCellDef="let p"><code>{{ p.code }}</code></td>
-      </ng-container>
+          <ng-container matColumnDef="code">
+            <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['code'] }}</th>
+            <td mat-cell *matCellDef="let p"><code>{{ p.code }}</code></td>
+          </ng-container>
 
-      <ng-container matColumnDef="description">
-        <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['description'] }}</th>
-        <td mat-cell *matCellDef="let p">{{ p.description ?? '—' }}</td>
-      </ng-container>
+          <ng-container matColumnDef="description">
+            <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['description'] }}</th>
+            <td mat-cell *matCellDef="let p">{{ p.description ?? '—' }}</td>
+          </ng-container>
 
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>
-          <zb-remote-table-header columnKey="status">
-            <span>{{ displayColumnLabels['status'] }}</span>
-          </zb-remote-table-header>
-        </th>
-        <td mat-cell *matCellDef="let p">
-          <zb-resource-status [label]="p.status" [pill]="true"></zb-resource-status>
-        </td>
-      </ng-container>
-    </zb-remote-table>
-    </div>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>
+              <zb-remote-table-header columnKey="status">
+                <span>{{ displayColumnLabels['status'] }}</span>
+              </zb-remote-table-header>
+            </th>
+            <td mat-cell *matCellDef="let p">
+              <zb-resource-status [label]="p.status" [pill]="true"></zb-resource-status>
+            </td>
+          </ng-container>
+        </zb-remote-table>
+      </div>
+    </zb-resource-page>
   `,
   styles: `
     /* Fill the shell's content height and let the table flex into the remaining space.
@@ -111,15 +113,14 @@ import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-
        container only scrolls if it gets a BOUNDED height — i.e. this host must be bounded and
        the table must flex, not grow with content. Without this the whole page scrolls instead,
        the scroll event never reaches the table, and infinite scroll never loads page 2. */
-    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
     /* The table fills the page's remaining height (the shell's content area is a flex column), so only its
        inner scroll container overflows — no second page scrollbar. Don't set display/height on
        zb-remote-table: it already styles itself display:flex; height:100% (ViewEncapsulation.None),
        and its 100% resolves against this box. Overriding display:block collapses its internal
        flex column and kills the scroll. */
-    .table-container { flex: 1 1 auto; min-height: 400px; }
-    .intro h1 { margin: 0 0 var(--zb-spacing-xs); }
-    .lead { color: var(--zb-secondary-text); margin: 0 0 var(--zb-spacing-md); }
+    .table-container { flex: 1 1 auto; min-height: 0; padding: 0 var(--zb-spacing-md) var(--zb-spacing-md); }
+    .lead { margin: 0; color: var(--zb-secondary-text); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }
     .logo-col { width: 56px; }
   `,

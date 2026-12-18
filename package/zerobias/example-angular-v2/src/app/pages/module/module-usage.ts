@@ -196,9 +196,8 @@ function isUsable(status: unknown): boolean {
                 <td>
                   <!-- GitHub returns a visibility string (public/private/internal); _private is
                        the older boolean. Prefer the string, fall back to the boolean. -->
-                  <span [class]="'zb-chip square visibility ' + visibilityOf(r)">
-                    {{ visibilityOf(r) }}
-                  </span>
+                  @let visibility = r.visibility ?? (r._private ? 'private' : 'public');
+                  <span [class]="'zb-chip square visibility ' + visibility">{{ visibility }}</span>
                 </td>
                 <td>{{ r.defaultBranch ?? '—' }}</td>
                 <td>{{ r.updated ? (r.updated | date: 'short') : '—' }}</td>
@@ -577,11 +576,6 @@ export class ModuleUsage {
     } finally {
       if (this.isCurrent(runId)) this.busy.set(null);
     }
-  }
-
-  /** GitHub's `visibility` string when present, else the older `_private` boolean. */
-  protected visibilityOf(r: Repository): string {
-    return r.visibility ?? (r._private ? 'private' : 'public');
   }
 
   private message(err: unknown): string {

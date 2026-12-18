@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -49,7 +49,7 @@ function initials(name?: string): string {
           <span class="name">{{ user.name }}</span>
           <span class="org">{{ session.org()?.name }}</span>
         </span>
-        <span class="avatar">{{ initials(user.name) }}</span>
+        <span class="avatar">{{ userInitials() }}</span>
       }
     </button>
 
@@ -57,7 +57,7 @@ function initials(name?: string): string {
       <div class="panel" role="menu">
         @if (session.user(); as user) {
           <div class="head">
-            <span class="avatar avatar-lg">{{ initials(user.name) }}</span>
+            <span class="avatar avatar-lg">{{ userInitials() }}</span>
             <div class="info">
               <span class="name">{{ user.name }}</span>
               @if (user.emails.length) {
@@ -261,7 +261,7 @@ export class ZbUserMenuComponent {
   private readonly theme = inject(ZbThemeService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly initials = initials;
+  protected readonly userInitials = computed(() => initials(this.session.user()?.name));
   protected readonly version = inject(ZB_APP_CONFIG).version ?? '';
   protected readonly open = signal(false);
 

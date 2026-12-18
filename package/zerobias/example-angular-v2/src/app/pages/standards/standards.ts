@@ -7,6 +7,7 @@ import {
   ZbRemoteTableContainerComponent,
   ZbRemoteTableService,
   type ZbRemoteTableConfig,
+  ZbResourcePageComponent,
 } from '@zerobias-org/ngx-library';
 import type { StandardExtended } from '@zerobias-com/platform-sdk';
 
@@ -22,51 +23,50 @@ import { ZbSessionService } from '../../frame/zb-session.service';
  */
 @Component({
   selector: 'app-standards',
-  imports: [MatTableModule, ZbRemoteTableComponent],
+  imports: [MatTableModule, ZbRemoteTableComponent, ZbResourcePageComponent],
   providers: [ZbRemoteTableService],
   template: `
-    <section class="intro">
-      <h1>Standards</h1>
-      <p class="lead">
-        A resource route tree: <code>standards/:standardId/elements/:elementId</code>. Each param is named for its
-        resource type, so the portal can open a standard or an element on these pages.
+    <zb-resource-page [useOutlet]="false" [showImageContainer]="false">
+      <span title>Standards</span>
+      <p description class="lead">
+        A resource route tree: <code>standards/:standardId/elements/:elementId</code>. Each param is
+        named for its resource type, so the portal can open a standard or an element on these pages.
       </p>
-    </section>
 
-    <div class="table-container">
-      <zb-remote-table
-        [columns]="displayColumns"
-        [columnLabels]="displayColumnLabels"
-        [loading]="loading"
-        [selectableRows]="false"
-        [rowClickEnabled]="true"
-        (rowClick)="open($event)"
-        searchPageKey="search"
-      >
-        <ng-container matColumnDef="name">
-          <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['name'] }}</th>
-          <td mat-cell *matCellDef="let s">{{ s.name }}</td>
-        </ng-container>
-        <ng-container matColumnDef="code">
-          <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['code'] }}</th>
-          <td mat-cell *matCellDef="let s"><code>{{ s.code }}</code></td>
-        </ng-container>
-        <ng-container matColumnDef="standardType">
-          <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['standardType'] }}</th>
-          <td mat-cell *matCellDef="let s">{{ s.standardType }}</td>
-        </ng-container>
-        <ng-container matColumnDef="elementCount">
-          <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['elementCount'] }}</th>
-          <td mat-cell *matCellDef="let s">{{ s.elementCount }}</td>
-        </ng-container>
-      </zb-remote-table>
-    </div>
+      <div class="table-container">
+        <zb-remote-table
+          [columns]="displayColumns"
+          [columnLabels]="displayColumnLabels"
+          [loading]="loading"
+          [selectableRows]="false"
+          [rowClickEnabled]="true"
+          (rowClick)="open($event)"
+          searchPageKey="search"
+        >
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['name'] }}</th>
+            <td mat-cell *matCellDef="let s">{{ s.name }}</td>
+          </ng-container>
+          <ng-container matColumnDef="code">
+            <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['code'] }}</th>
+            <td mat-cell *matCellDef="let s"><code>{{ s.code }}</code></td>
+          </ng-container>
+          <ng-container matColumnDef="standardType">
+            <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['standardType'] }}</th>
+            <td mat-cell *matCellDef="let s">{{ s.standardType }}</td>
+          </ng-container>
+          <ng-container matColumnDef="elementCount">
+            <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['elementCount'] }}</th>
+            <td mat-cell *matCellDef="let s">{{ s.elementCount }}</td>
+          </ng-container>
+        </zb-remote-table>
+      </div>
+    </zb-resource-page>
   `,
   styles: `
-    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
-    .table-container { flex: 1 1 auto; min-height: 400px; }
-    .intro h1 { margin: 0 0 var(--zb-spacing-xs); }
-    .lead { color: var(--zb-secondary-text); margin: 0 0 var(--zb-spacing-md); }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    .table-container { flex: 1 1 auto; min-height: 0; padding: 0 var(--zb-spacing-md) var(--zb-spacing-md); }
+    .lead { margin: 0; color: var(--zb-secondary-text); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }
   `,
 })
