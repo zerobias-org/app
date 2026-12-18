@@ -77,8 +77,8 @@ asked; if they want to run it: `export API_KEY='<their CI API key>'`, then Angul
 - Text: the app's strings live in `src/i18n/en.json` (Angular), imported at build time. ngx-library and angular-client
   components show keys only, and the app owns the values. Each time you add a library component to the app, also run
   `npx zb-i18n add <component>` (or copy the keys from that component's table in the library's
-  `docs/TRANSLATIONS.md`) and set the values. Never add every library key. A key without a value shows on screen as
-  the raw key, and `npm run i18n:check` (also run by the gate) fails on it.
+  `docs/TRANSLATIONS.md`) and set the values. Never add every library key. A missing key shows on screen as the raw
+  key and fails `npm run i18n:check` (`zb-i18n check`, also run by the gate). An empty value only warns.
 
 ## Rules
 
