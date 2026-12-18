@@ -32,19 +32,31 @@ const fail = (message) => {
 const shared = (file) => !KEEP.has(file.split('/')[0]);
 
 if (git('status', '--porcelain')) fail('the working tree is not clean');
-if (!git('remote').split('\n').includes('upstream')) {
+const sameRepo = (a, b) => a.replace(/\.git$/, '').replace(/^git@github\.com:/, 'https://github.com/') ===
+  b.replace(/\.git$/, '').replace(/^git@github\.com:/, 'https://github.com/');
+const remotes = git('remote').split('\n');
+if (remotes.includes('origin') && sameRepo(git('remote', 'get-url', 'origin'), remoteUrl)) {
+  fail('this repo is the upstream itself; run it in the repo that receives the tooling');
+}
+if (!remotes.includes('upstream')) {
   git('remote', 'add', 'upstream', remoteUrl);
   git('remote', 'set-url', '--push', 'upstream', 'DISABLE');
+} else if (!sameRepo(git('remote', 'get-url', 'upstream'), remoteUrl)) {
+  fail(`the upstream remote is ${git('remote', 'get-url', 'upstream')}, not ${remoteUrl}`);
 }
 git('fetch', '-q', 'upstream');
 
 const ownName = fs.existsSync('zbb.yaml') ? fs.readFileSync('zbb.yaml', 'utf8').match(NAME_LINE)?.[0] : undefined;
 if (!ownName) fail('zbb.yaml has no name line in this repo');
+if (git('show', `${ref}:zbb.yaml`).match(NAME_LINE)?.[0] === ownName) {
+  fail(`zbb.yaml has the same name as ${ref}; this repo is the upstream itself`);
+}
 
 const upstreamFiles = new Set(git('ls-tree', '-r', '--name-only', ref).split('\n').filter((f) => f && shared(f)));
 const removed = git('ls-files').split('\n').filter((f) => f && shared(f) && !upstreamFiles.has(f));
 if (removed.length) git('rm', '-q', '--', ...removed);
 const entries = [...new Set([...upstreamFiles].map((f) => f.split('/')[0]))];
+if (!entries.length) fail(`${ref} has no shared files`);
 git('checkout', ref, '--', ...entries);
 
 const zbb = fs.readFileSync('zbb.yaml', 'utf8');

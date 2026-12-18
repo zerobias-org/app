@@ -42,8 +42,8 @@ this frame: the frame reads `src/i18n/en.json` itself.
 
 The library components show translation keys only; the app owns every value in `src/i18n/en.json`. When a page
 starts using a library component, add its keys with `npx zb-i18n add <selector or class>` (they come with the
-library's suggested English) and run `npm run i18n:check` (`zb-i18n check`, the check the gate runs), which fails when a component the app uses is
-missing one.
+library's suggested English) and run `npm run i18n:check` (`zb-i18n check`, the check the gate runs), which fails
+when a component the app uses is missing one.
 
 ```html
 <!-- app.html -->

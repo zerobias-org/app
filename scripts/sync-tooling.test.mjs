@@ -67,3 +67,14 @@ test('sync copies the shared files, deletes removed ones, keeps package/, README
   assert.equal(again.status, 0, again.stderr);
   assert.match(again.stdout, /already in step/);
 });
+
+test('sync refuses to run in the upstream repo itself', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zb-sync-tooling-'));
+  const up = path.join(root, 'up');
+  const clone = path.join(root, 'clone');
+  repo(up, { 'zbb.yaml': 'name: "@zerobias-org/app"\n', 'scripts/a.mjs': 'a\n' });
+  execFileSync('git', ['clone', '-q', up, clone]);
+  const r = spawnSync(process.execPath, [script, '--remote', up], { cwd: clone, encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /upstream itself/);
+});
