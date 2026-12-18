@@ -29,8 +29,10 @@ jobs:
           BASE: origin/${{ github.base_ref }}
         run: |
           set -euo pipefail
+          files="$(git diff --name-only --no-renames "$BASE...HEAD")"
           bad=()
           while IFS= read -r f; do
+            [ -n "$f" ] || continue
             case "$f" in
               package/*|README.md|REPO.md) ;;
               zbb.yaml)
@@ -41,7 +43,7 @@ jobs:
                 ;;
               *) bad+=("$f") ;;
             esac
-          done < <(git diff --name-only --no-renames "$BASE...HEAD")
+          done <<< "$files"
           if [ ${#bad[@]} -gt 0 ]; then
             echo "::error::This PR changes shared files. Change them in zerobias-org/app, then sync them here."
             printf '  %s\n' "${bad[@]}"
