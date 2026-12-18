@@ -3,6 +3,7 @@ import { NgClass } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import {
+  ZbResourcePageComponent,
   ZbResourceStatusComponent,
   ZbSnakeToSpacesPipe,
 } from '@zerobias-org/ngx-library';
@@ -33,33 +34,33 @@ const TASK_PREVIEW = 10;
     RouterLink,
     MatIconModule,
     ZbResourceStatusComponent,
+    ZbResourcePageComponent,
     ZbSnakeToSpacesPipe,
     Drawer,
     MarkdownViewer,
     EditBoardForm,
   ],
   template: `
-    <a class="back" routerLink="/boards"><mat-icon>arrow_back</mat-icon> Boards</a>
-
     @if (loading()) {
-      <p class="state">Loading board…</p>
+      <div class="content">
+        <a class="back" routerLink="/boards"><mat-icon>arrow_back</mat-icon> Boards</a>
+        <p class="state">Loading board…</p>
+      </div>
     } @else if (error()) {
-      <p class="state error">{{ error() }}</p>
+      <div class="content">
+        <a class="back" routerLink="/boards"><mat-icon>arrow_back</mat-icon> Boards</a>
+        <p class="state error">{{ error() }}</p>
+      </div>
     } @else if (board(); as b) {
-      <header class="head">
-        <div class="title">
-          <h1>{{ b.name }}</h1>
-          <zb-resource-status [label]="b.status" [pill]="true"></zb-resource-status>
-          <span class="zb-chip square generic">{{ b.boardType }}</span>
-        </div>
-        <button type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
-      </header>
+      <!-- ngx-library's resource page: the header card (title, type chip, status, Edit, details); the body below. -->
+      <zb-resource-page [useOutlet]="false" [showImageContainer]="false" [type]="boardType()">
+        <a superTitle class="back" routerLink="/boards"><mat-icon>arrow_back</mat-icon> Boards</a>
+        <span title>{{ b.name }}</span>
+        <div description><app-markdown-viewer [content]="b.description ?? ''" /></div>
+        <zb-resource-status typeChips [label]="b.status" [pill]="true"></zb-resource-status>
+        <button additionalSuffix type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
 
-      @if (b.description) {
-        <div class="desc"><app-markdown-viewer [content]="b.description" /></div>
-      }
-
-      <dl class="meta">
+      <dl resourceDetails class="meta">
         <div><dt>Type</dt><dd>{{ b.boardType }}</dd></div>
         <div>
           <dt>Project</dt>
@@ -71,6 +72,8 @@ const TASK_PREVIEW = 10;
         </div>
         <div><dt>Tasks</dt><dd>{{ b.taskCount }}</dd></div>
       </dl>
+
+      <div class="content">
 
       <section class="panel">
         <h2>Tasks <span class="count">({{ tasks().length }}{{ tasks().length === TASK_PREVIEW ? '+' : '' }})</span></h2>
@@ -94,22 +97,23 @@ const TASK_PREVIEW = 10;
           <app-edit-board-form [board]="b" />
         }
       </app-drawer>
+      </div>
+      </zb-resource-page>
     }
   `,
   styles: `
-    :host { display: block; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
+    :host { display: block; box-sizing: border-box; }
+    /* zb-resource-page pads its header card; the body pads its own content. */
+    .content { padding: 0 var(--zb-spacing-md) var(--zb-spacing-lg); }
     .back {
       display: inline-flex; align-items: center; gap: 4px;
       color: var(--zb-secondary-text); text-decoration: none;
-      font-size: var(--zb-font-size-sm); margin-bottom: var(--zb-spacing-md);
+      font-size: var(--zb-font-size-sm);
     }
+    .content > .back { margin: var(--zb-spacing-lg) 0 var(--zb-spacing-md); }
     .back:hover { color: var(--zb-text); }
     .back mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .head { display: flex; align-items: center; justify-content: space-between; gap: var(--zb-spacing-md); }
-    .title { display: flex; align-items: center; gap: var(--zb-spacing-sm); flex-wrap: wrap; }
-    .title h1 { margin: 0; font-size: 26px; }
-    .desc { margin: var(--zb-spacing-sm) 0 var(--zb-spacing-md); }
-    .meta { display: flex; flex-wrap: wrap; gap: var(--zb-spacing-lg); margin: 0 0 var(--zb-spacing-lg); }
+    .meta { display: flex; flex-wrap: wrap; gap: var(--zb-spacing-lg); margin: var(--zb-spacing-md) 0 0; }
     .meta dt { color: var(--zb-secondary-text); font-size: var(--zb-font-size-xs, 12px); margin: 0; }
     .meta dd { margin: 2px 0 0; color: var(--zb-text); }
     .link { color: var(--zb-primary); text-decoration: none; }
@@ -154,4 +158,6 @@ export class BoardDetail {
   protected readonly error = this.detail.error;
   protected readonly board = computed(() => this.detail.value()?.board ?? null);
   protected readonly tasks = computed(() => this.detail.value()?.tasks ?? []);
+  /** The type chip. */
+  protected readonly boardType = computed(() => this.board()?.boardType?.toString() ?? '');
 }

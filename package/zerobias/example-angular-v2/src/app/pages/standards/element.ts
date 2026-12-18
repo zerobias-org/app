@@ -1,4 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
+import { ZbResourcePageComponent } from '@zerobias-org/ngx-library';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -17,33 +18,41 @@ import { ZbSessionService } from '../../frame/zb-session.service';
  */
 @Component({
   selector: 'app-element',
-  imports: [MatButtonModule, MatIconModule, RouterLink],
+  imports: [MatButtonModule, MatIconModule, RouterLink, ZbResourcePageComponent],
   template: `
-    <a mat-button [routerLink]="['/standards', ids().standardId]" class="back">
-      <mat-icon>arrow_back</mat-icon>{{ element()?.standardName ?? 'Standard' }}
-    </a>
-    @if (element(); as e) {
-      <h1>{{ e.name }}</h1>
-      <p class="meta"><code>{{ e.code }}</code> · {{ e.elementType?.name }} · in {{ e.standardName }}</p>
-      @if (e.description) {
-        <p class="body">{{ e.description }}</p>
-      }
-      <dl>
-        <dt>Element id</dt><dd><code>{{ e.id.toString() }}</code></dd>
-        <dt>Standard id</dt><dd><code>{{ e.standardId.toString() }}</code></dd>
-      </dl>
-    } @else if (error()) {
-      <h1>Element not found</h1>
-      <p class="body">{{ error() }}</p>
-    } @else {
-      <h1>Loading…</h1>
-    }
+    <!-- ngx-library's resource page: the element in the header card, its ids in the body. -->
+    <zb-resource-page [useOutlet]="false" [showImageContainer]="false" [type]="element()?.elementType?.name ?? ''">
+      <a superTitle mat-button [routerLink]="['/standards', ids().standardId]" class="back">
+        <mat-icon>arrow_back</mat-icon>{{ element()?.standardName ?? 'Standard' }}
+      </a>
+      <span title>
+        @if (element(); as e) { {{ e.name }} } @else if (error()) { Element not found } @else { Loading… }
+      </span>
+      <p resourceDetails class="meta">
+        @if (element(); as e) { <code>{{ e.code }}</code> · in {{ e.standardName }} }
+      </p>
+
+      <div class="content">
+        @if (element(); as e) {
+          @if (e.description) {
+            <p class="body">{{ e.description }}</p>
+          }
+          <dl>
+            <dt>Element id</dt><dd><code>{{ e.id.toString() }}</code></dd>
+            <dt>Standard id</dt><dd><code>{{ e.standardId.toString() }}</code></dd>
+          </dl>
+        } @else if (error()) {
+          <p class="body">{{ error() }}</p>
+        }
+      </div>
+    </zb-resource-page>
   `,
   styles: `
-    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: auto; box-sizing: border-box; padding: var(--zb-spacing-md); }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: auto; box-sizing: border-box; }
     .back { align-self: flex-start; }
-    h1 { margin: var(--zb-spacing-sm) 0 var(--zb-spacing-xs); }
-    .meta { margin: 0 0 var(--zb-spacing-md); color: var(--zb-secondary-text); }
+    .meta { margin: var(--zb-spacing-xs) 0 0; color: var(--zb-secondary-text); }
+    /* zb-resource-page pads its header card; the body pads its own content. */
+    .content { padding: 0 var(--zb-spacing-md) var(--zb-spacing-md); }
     .body { max-width: 900px; white-space: pre-line; }
     dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--zb-spacing-xs) var(--zb-spacing-md); color: var(--zb-secondary-text); }
     dd { margin: 0; }
