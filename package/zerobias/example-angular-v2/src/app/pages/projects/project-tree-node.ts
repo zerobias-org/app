@@ -52,7 +52,7 @@ export interface CreateParent {
           [title]="addLabel()"
           (click)="addChild.emit({ id: node().id, name: name() })"
         >
-          <mat-icon>add</mat-icon>
+          <mat-icon class="zb-icon-16">add</mat-icon>
         </button>
       </div>
 
@@ -89,7 +89,6 @@ export interface CreateParent {
     }
     .node:hover .add, .add:focus-visible { opacity: 1; }
     .add:hover { color: var(--zb-primary); border-color: var(--zb-primary); }
-    .add mat-icon { font-size: 16px; width: 16px; height: 16px; }
     /* Indent each level and draw the containment line. */
     .children {
       list-style: none; margin: 0; padding: 0 0 0 var(--zb-spacing-md);

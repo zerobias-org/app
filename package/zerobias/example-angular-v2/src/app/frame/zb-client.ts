@@ -31,7 +31,7 @@ import { ZbSessionService } from './zb-session.service';
 /**
  * The app frame (see ./README.md).
  *
- * What an app tells the frame about itself — the only app-specific input to `provideZbApp()`.
+ * What an app tells the frame about itself: with its `en` translations, the app-specific input to `provideZbApp()`.
  */
 export interface ZbAppConfig {
   production: boolean;
@@ -55,17 +55,19 @@ export const ZB_APP_CONFIG = new InjectionToken<ZbAppConfig>('ZB_APP_CONFIG');
  * Everything a ZeroBias app needs before its first page, in one call — so an app's `app.config.ts` is just this plus
  * its routes:
  *
- *   providers: [provideRouter(routes), ...provideZbApp(environment)]
+ *   providers: [provideRouter(routes), ...provideZbApp(environment, en)]   // en = src/i18n/en.json
  *
  *  - `@zerobias-com/zerobias-angular-client`: its root services, plus the vanilla-class and `'environment'` tokens
  *    they inject (mapped `useExisting`, so injecting `ZerobiasClientApiService` or `ZerobiasClientApi` is one client)
- *  - ngx-library: animations, HttpClient, `provideZbDefaults()`, TranslateService (+ its components' English strings)
+ *  - ngx-library: animations, HttpClient, `provideZbDefaults()`, TranslateService with `en`, the app's
+ *    `src/i18n/en.json`: every value the library components show (`npx zb-i18n add <component>` adds their keys,
+ *    `npx zb-i18n check` finds a missing one)
  *  - Material Symbols Outlined as the `<mat-icon>` font set
  *  - the theme (ngx-library `ZbThemeService`): the saved preference standalone, the portal's in its iframe
  *  - an initializer that establishes the session (SSO redirect when deployed; the dev proxy's API key locally) and
  *    starts `ZbSessionService`; the client starts in the user's saved default org
  */
-export function provideZbApp(config: ZbAppConfig): (Provider | EnvironmentProviders)[] {
+export function provideZbApp(config: ZbAppConfig, en: object = {}): (Provider | EnvironmentProviders)[] {
   const environment: ZbEnvironment = {
     production: config.production,
     // The live session WebSocket. Local dev has no ws server, so the client would reconnect-spam the console
@@ -96,7 +98,7 @@ export function provideZbApp(config: ZbAppConfig): (Provider | EnvironmentProvid
       // listens for the portal's theme message, which the portal sends on `app_ready`.
       inject(ZbThemeService);
       const translate = inject(TranslateService);
-      translate.setTranslation('en', ZB_LIBRARY_STRINGS, true);
+      translate.setTranslation('en', en, true);
       translate.setDefaultLang('en');
       translate.use('en');
 
@@ -107,26 +109,3 @@ export function provideZbApp(config: ZbAppConfig): (Provider | EnvironmentProvid
     }),
   ];
 }
-
-/**
- * English for ngx-library's own components — the package ships no dictionary (the portal apps load zb-ui-lib's
- * en.json). Verbatim from zb-ui-lib/src/lib/assets/i18n/en.json → "ZbRemoteTable". In the library this belongs with
- * the components themselves.
- */
-const ZB_LIBRARY_STRINGS = {
-  ZbRemoteTable: {
-    All: 'All',
-    Apply: 'Apply',
-    Cancel: 'Cancel',
-    Contains: 'Contains',
-    FilterBy: 'Filter by',
-    Filters: 'Filters',
-    NoDataFound: 'No Items Found',
-    Search: 'Search',
-    SearchByKey: 'Search: {{label}}',
-    SearchEllipsis: 'Search...',
-    SeeMore: 'See more',
-    SeeLess: 'See less',
-    SortBy: 'Sort by',
-  },
-};

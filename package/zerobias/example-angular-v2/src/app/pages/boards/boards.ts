@@ -1,5 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import {
   ZB_TABLE_MODE,
@@ -9,11 +11,13 @@ import {
   ZbRemoteTableService,
   ZbResourceStatusComponent,
   type ZbRemoteTableConfig,
+  ZbSideDrawerBodyDirective,
+  ZbSideDrawerComponent,
+  ZbResourcePageComponent,
 } from '@zerobias-org/ngx-library';
 import { SearchBoardBody, type BoardExtended } from '@zerobias-com/portal-sdk';
 
 import { ZbSessionService } from '../../frame/zb-session.service';
-import { Drawer } from '../../shared/drawer/drawer';
 import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-options';
 import { CreateBoardForm } from './create-board-form';
 
@@ -33,101 +37,98 @@ import { CreateBoardForm } from './create-board-form';
 @Component({
   selector: 'app-boards',
   imports: [
+    ZbResourcePageComponent,
+    MatButtonModule,
+    MatIconModule,
     MatTableModule,
     ZbRemoteTableComponent,
     ZbRemoteTableHeaderComponent,
     ZbResourceStatusComponent,
-    Drawer,
+    ZbSideDrawerComponent,
+    ZbSideDrawerBodyDirective,
     CreateBoardForm,
   ],
   providers: [ZbRemoteTableService],
   template: `
-    <section class="intro">
-      <div class="intro-head">
-        <h1>Boards</h1>
-        <button type="button" class="btn-stroked" (click)="createOpen.set(true)">+ Create Board</button>
-      </div>
-      <p class="lead">
-        <code>getBoardApi().searchOptions()</code> drives the columns;
-        <code>.search(body, page, size, sort)</code> fills them. A board belongs to a project and
-        carries the activities tasks hang off. Click a row to drill into its detail.
-      </p>
-    </section>
+    <zb-side-drawer mode="over" width="90%" heading="Create board" [opened]="createOpen()"
+      (closed)="createOpen.set(false)">
+      <zb-resource-page [useOutlet]="false" [showImageContainer]="false">
+        <span title>Boards</span>
+        <p description class="lead">
+          <code>getBoardApi().searchOptions()</code> drives the columns; <code>.search(body, page,
+          size, sort)</code> fills them. A board belongs to a project and carries the activities
+          tasks hang off. Click a row to drill into its detail.
+        </p>
 
-    <app-drawer [open]="createOpen()" heading="Create board" (close)="createOpen.set(false)">
-      @if (createOpen()) {
+        <div class="table-container">
+          <zb-remote-table
+            [columns]="displayColumns"
+            [columnLabels]="displayColumnLabels"
+            [loading]="loading"
+            [selectableRows]="false"
+            [rowClickEnabled]="true"
+            (rowClick)="openDetail($event)"
+            searchPageKey="search"
+          >
+            <button rightActions mat-stroked-button color="primary" type="button" (click)="createOpen.set(true)">
+              <mat-icon>add</mat-icon>Create board
+            </button>
+
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>
+                <zb-remote-table-header columnKey="name">
+                  <span>{{ displayColumnLabels['name'] }}</span>
+                </zb-remote-table-header>
+              </th>
+              <td mat-cell *matCellDef="let b">{{ b.name }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="boardType">
+              <th mat-header-cell *matHeaderCellDef>
+                <zb-remote-table-header columnKey="boardType">
+                  <span>{{ displayColumnLabels['boardType'] }}</span>
+                </zb-remote-table-header>
+              </th>
+              <td mat-cell *matCellDef="let b">
+                <span class="zb-chip square generic">{{ b.boardType }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>
+                <zb-remote-table-header columnKey="status">
+                  <span>{{ displayColumnLabels['status'] }}</span>
+                </zb-remote-table-header>
+              </th>
+              <td mat-cell *matCellDef="let b">
+                <zb-resource-status [label]="b.status" [pill]="true"></zb-resource-status>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="project">
+              <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['project'] }}</th>
+              <td mat-cell *matCellDef="let b">{{ b.project?.name ?? '—' }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="taskCount">
+              <th mat-header-cell *matHeaderCellDef class="num">{{ displayColumnLabels['taskCount'] }}</th>
+              <td mat-cell *matCellDef="let b" class="num">{{ b.taskCount ?? 0 }}</td>
+            </ng-container>
+          </zb-remote-table>
+        </div>
+      </zb-resource-page>
+      <ng-template zbSideDrawerBody>
         <app-create-board-form />
-      }
-    </app-drawer>
-
-    <div class="table-container">
-    <zb-remote-table
-      [columns]="displayColumns"
-      [columnLabels]="displayColumnLabels"
-      [loading]="loading"
-      [selectableRows]="false"
-      [rowClickEnabled]="true"
-      (rowClick)="openDetail($event)"
-      searchPageKey="search"
-    >
-      <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef>
-          <zb-remote-table-header columnKey="name">
-            <span>{{ displayColumnLabels['name'] }}</span>
-          </zb-remote-table-header>
-        </th>
-        <td mat-cell *matCellDef="let b">{{ b.name }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="boardType">
-        <th mat-header-cell *matHeaderCellDef>
-          <zb-remote-table-header columnKey="boardType">
-            <span>{{ displayColumnLabels['boardType'] }}</span>
-          </zb-remote-table-header>
-        </th>
-        <td mat-cell *matCellDef="let b">
-          <span class="zb-chip square generic">{{ b.boardType }}</span>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>
-          <zb-remote-table-header columnKey="status">
-            <span>{{ displayColumnLabels['status'] }}</span>
-          </zb-remote-table-header>
-        </th>
-        <td mat-cell *matCellDef="let b">
-          <zb-resource-status [label]="b.status" [pill]="true"></zb-resource-status>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="project">
-        <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['project'] }}</th>
-        <td mat-cell *matCellDef="let b">{{ b.project?.name ?? '—' }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="taskCount">
-        <th mat-header-cell *matHeaderCellDef class="num">{{ displayColumnLabels['taskCount'] }}</th>
-        <td mat-cell *matCellDef="let b" class="num">{{ b.taskCount ?? 0 }}</td>
-      </ng-container>
-    </zb-remote-table>
-    </div>
+      </ng-template>
+    </zb-side-drawer>
   `,
   styles: `
-    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
-    .intro-head { display: flex; align-items: center; justify-content: space-between; gap: var(--zb-spacing-md); }
-    .intro h1 { margin: 0 0 var(--zb-spacing-xs); }
-    .btn-stroked {
-      height: 38px; padding: 0 var(--zb-spacing-md);
-      border: 1px solid var(--zb-primary); border-radius: 6px;
-      background: transparent; color: var(--zb-primary);
-      font-size: var(--zb-font-size-md); cursor: pointer; white-space: nowrap;
-    }
-    .btn-stroked:hover { background: var(--zb-table-row-hover); }
-    .lead { color: var(--zb-secondary-text); margin: 0 0 var(--zb-spacing-md); }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    zb-side-drawer { flex: 1 1 auto; min-height: 0; }
+    .lead { margin: 0; color: var(--zb-secondary-text); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }
     /* Fixed-height box so only the table's inner container scrolls (see products.ts for the why). */
-    .table-container { flex: 1 1 auto; min-height: 400px; }
+    .table-container { flex: 1 1 auto; min-height: 0; padding: 0 var(--zb-spacing-md) var(--zb-spacing-md); }
     .num { text-align: right; }
   `,
 })

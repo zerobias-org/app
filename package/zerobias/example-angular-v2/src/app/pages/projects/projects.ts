@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import {
   ZB_TABLE_MODE,
@@ -10,11 +12,13 @@ import {
   ZbRemoteTableService,
   ZbResourceStatusComponent,
   type ZbRemoteTableConfig,
+  ZbSideDrawerBodyDirective,
+  ZbSideDrawerComponent,
+  ZbResourcePageComponent,
 } from '@zerobias-org/ngx-library';
 import { SearchProjectBody, type ProjectExtended } from '@zerobias-com/portal-sdk';
 
 import { ZbSessionService } from '../../frame/zb-session.service';
-import { Drawer } from '../../shared/drawer/drawer';
 import type { RemoteTableColumnOptions } from '../../shared/remote-table-column-options';
 import { CreateProjectForm } from './create-project-form';
 import { ProjectTypeLabelPipe } from './project-type';
@@ -35,117 +39,109 @@ import { ProjectTypeLabelPipe } from './project-type';
 @Component({
   selector: 'app-projects',
   imports: [
+    ZbResourcePageComponent,
     NgClass,
+    MatButtonModule,
+    MatIconModule,
     MatTableModule,
     ZbRemoteTableComponent,
     ZbRemoteTableHeaderComponent,
     ZbResourceStatusComponent,
-    Drawer,
+    ZbSideDrawerComponent,
+    ZbSideDrawerBodyDirective,
     CreateProjectForm,
     ProjectTypeLabelPipe,
   ],
   providers: [ZbRemoteTableService],
   template: `
-    <section class="intro">
-      <div class="intro-head">
-        <h1>Projects</h1>
-        <button type="button" class="btn-stroked" (click)="createOpen.set(true)">+ Create Project</button>
-      </div>
-      <p class="lead">
-        <code>getProjectApi().searchOptions()</code> drives the columns;
-        <code>.search(body, page, size, sort)</code> fills them. A project contains boards, which
-        carry the activities tasks hang off. Click a row to drill into its detail.
-      </p>
-    </section>
+    <zb-side-drawer mode="over" width="90%" heading="Create project" [opened]="createOpen()"
+      (closed)="createOpen.set(false)">
+      <zb-resource-page [useOutlet]="false" [showImageContainer]="false">
+        <span title>Projects</span>
+        <p description class="lead">
+          <code>getProjectApi().searchOptions()</code> drives the columns; <code>.search(body, page,
+          size, sort)</code> fills them. A project contains boards, which carry the activities tasks
+          hang off. Click a row to drill into its detail.
+        </p>
 
-    <app-drawer [open]="createOpen()" heading="Create project" (close)="createOpen.set(false)">
-      @if (createOpen()) {
+        <div class="table-container">
+          <zb-remote-table
+            [columns]="displayColumns"
+            [columnLabels]="displayColumnLabels"
+            [loading]="loading"
+            [selectableRows]="false"
+            [rowClickEnabled]="true"
+            (rowClick)="openDetail($event)"
+            searchPageKey="search"
+          >
+            <button rightActions mat-stroked-button color="primary" type="button" (click)="createOpen.set(true)">
+              <mat-icon>add</mat-icon>Create project
+            </button>
+
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>
+                <zb-remote-table-header columnKey="name">
+                  <span>{{ displayColumnLabels['name'] }}</span>
+                </zb-remote-table-header>
+              </th>
+              <td mat-cell *matCellDef="let p">{{ p.name }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="type">
+              <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['type'] }}</th>
+              <td mat-cell *matCellDef="let p">
+                <span class="zb-chip square generic">{{ (p.projectType | projectTypeLabel) || p.type }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>
+                <zb-remote-table-header columnKey="status">
+                  <span>{{ displayColumnLabels['status'] }}</span>
+                </zb-remote-table-header>
+              </th>
+              <td mat-cell *matCellDef="let p">
+                <zb-resource-status [label]="p.status" [pill]="true"></zb-resource-status>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="visibility">
+              <th mat-header-cell *matHeaderCellDef>
+                <zb-remote-table-header columnKey="visibility">
+                  <span>{{ displayColumnLabels['visibility'] }}</span>
+                </zb-remote-table-header>
+              </th>
+              <td mat-cell *matCellDef="let p">
+                <span class="zb-chip square visibility" [ngClass]="p.visibility?.toString()?.toLowerCase()">
+                  {{ p.visibility }}
+                </span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="boardCount">
+              <th mat-header-cell *matHeaderCellDef class="num">{{ displayColumnLabels['boardCount'] }}</th>
+              <td mat-cell *matCellDef="let p" class="num">{{ p.boardCount ?? 0 }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="memberCount">
+              <th mat-header-cell *matHeaderCellDef class="num">{{ displayColumnLabels['memberCount'] }}</th>
+              <td mat-cell *matCellDef="let p" class="num">{{ p.memberCount ?? 0 }}</td>
+            </ng-container>
+          </zb-remote-table>
+        </div>
+      </zb-resource-page>
+      <ng-template zbSideDrawerBody>
         <app-create-project-form />
-      }
-    </app-drawer>
-
-    <div class="table-container">
-    <zb-remote-table
-      [columns]="displayColumns"
-      [columnLabels]="displayColumnLabels"
-      [loading]="loading"
-      [selectableRows]="false"
-      [rowClickEnabled]="true"
-      (rowClick)="openDetail($event)"
-      searchPageKey="search"
-    >
-      <ng-container matColumnDef="name">
-        <th mat-header-cell *matHeaderCellDef>
-          <zb-remote-table-header columnKey="name">
-            <span>{{ displayColumnLabels['name'] }}</span>
-          </zb-remote-table-header>
-        </th>
-        <td mat-cell *matCellDef="let p">{{ p.name }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="type">
-        <th mat-header-cell *matHeaderCellDef>{{ displayColumnLabels['type'] }}</th>
-        <td mat-cell *matCellDef="let p">
-          <span class="zb-chip square generic">{{ (p.projectType | projectTypeLabel) || p.type }}</span>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>
-          <zb-remote-table-header columnKey="status">
-            <span>{{ displayColumnLabels['status'] }}</span>
-          </zb-remote-table-header>
-        </th>
-        <td mat-cell *matCellDef="let p">
-          <zb-resource-status [label]="p.status" [pill]="true"></zb-resource-status>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="visibility">
-        <th mat-header-cell *matHeaderCellDef>
-          <zb-remote-table-header columnKey="visibility">
-            <span>{{ displayColumnLabels['visibility'] }}</span>
-          </zb-remote-table-header>
-        </th>
-        <td mat-cell *matCellDef="let p">
-          <span class="zb-chip square visibility" [ngClass]="p.visibility?.toString()?.toLowerCase()">
-            {{ p.visibility }}
-          </span>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="boardCount">
-        <th mat-header-cell *matHeaderCellDef class="num">{{ displayColumnLabels['boardCount'] }}</th>
-        <td mat-cell *matCellDef="let p" class="num">{{ p.boardCount ?? 0 }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="memberCount">
-        <th mat-header-cell *matHeaderCellDef class="num">{{ displayColumnLabels['memberCount'] }}</th>
-        <td mat-cell *matCellDef="let p" class="num">{{ p.memberCount ?? 0 }}</td>
-      </ng-container>
-    </zb-remote-table>
-    </div>
+      </ng-template>
+    </zb-side-drawer>
   `,
   styles: `
-    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: var(--zb-spacing-lg) var(--zb-spacing-md); }
-    .intro-head { display: flex; align-items: center; justify-content: space-between; gap: var(--zb-spacing-md); }
-    .intro h1 { margin: 0 0 var(--zb-spacing-xs); }
-    .lead { color: var(--zb-secondary-text); margin: 0 0 var(--zb-spacing-md); }
-    .btn-stroked {
-      height: 38px;
-      padding: 0 var(--zb-spacing-md);
-      border: 1px solid var(--zb-primary);
-      border-radius: 6px;
-      background: transparent;
-      color: var(--zb-primary);
-      font-size: var(--zb-font-size-md);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .btn-stroked:hover { background: var(--zb-table-row-hover); }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+    zb-side-drawer { flex: 1 1 auto; min-height: 0; }
+    .lead { margin: 0; color: var(--zb-secondary-text); }
     code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--zb-primary); }
     /* Fixed-height box so only the table's inner container scrolls (see products.ts for the why). */
-    .table-container { flex: 1 1 auto; min-height: 400px; }
+    .table-container { flex: 1 1 auto; min-height: 0; padding: 0 var(--zb-spacing-md) var(--zb-spacing-md); }
     .num { text-align: right; }
   `,
 })

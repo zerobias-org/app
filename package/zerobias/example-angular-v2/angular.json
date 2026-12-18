@@ -56,8 +56,7 @@
             ],
             "styles": [
               "src/styles.scss",
-              "node_modules/@milkdown/crepe/lib/theme/common/style.css",
-              "node_modules/@milkdown/crepe/lib/theme/nord/style.css"
+              "node_modules/@milkdown/crepe/lib/theme/common/style.css"
             ],
             "scripts": [
               "node_modules/clipboard/dist/clipboard.min.js"

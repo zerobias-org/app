@@ -111,7 +111,7 @@ const DEFAULT_VALUE = '{ "example": true }';
       border: none;
       border-radius: 6px;
       background: var(--zb-primary);
-      color: #fff;
+      color: var(--zb-primary-contrast-text-color);
       font-size: var(--zb-font-size-md);
       cursor: pointer;
     }

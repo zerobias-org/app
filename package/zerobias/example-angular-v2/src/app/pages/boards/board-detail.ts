@@ -6,12 +6,13 @@ import {
   ZbResourcePageComponent,
   ZbResourceStatusComponent,
   ZbSnakeToSpacesPipe,
+  ZbSideDrawerBodyDirective,
+  ZbSideDrawerComponent,
 } from '@zerobias-org/ngx-library';
 import { SearchTaskBody } from '@zerobias-com/portal-sdk';
+import { ZbClientMarkdownViewerComponent } from '@zerobias-com/zerobias-angular-client/markdown-viewer';
 
 import { detailResource } from '../../shared/detail-resource';
-import { Drawer } from '../../shared/drawer/drawer';
-import { MarkdownViewer } from '../../shared/markdown-viewer/markdown-viewer';
 import { EditBoardForm } from './edit-board-form';
 
 const TASK_PREVIEW = 10;
@@ -36,73 +37,75 @@ const TASK_PREVIEW = 10;
     ZbResourceStatusComponent,
     ZbResourcePageComponent,
     ZbSnakeToSpacesPipe,
-    Drawer,
-    MarkdownViewer,
+    ZbSideDrawerComponent,
+    ZbSideDrawerBodyDirective,
+    ZbClientMarkdownViewerComponent,
     EditBoardForm,
   ],
   template: `
     @if (loading()) {
       <div class="content">
-        <a class="back" routerLink="/boards"><mat-icon>arrow_back</mat-icon> Boards</a>
+        <a class="back" routerLink="/boards"><mat-icon class="zb-icon-16">arrow_back</mat-icon> Boards</a>
         <p class="state">Loading board…</p>
       </div>
     } @else if (error()) {
       <div class="content">
-        <a class="back" routerLink="/boards"><mat-icon>arrow_back</mat-icon> Boards</a>
+        <a class="back" routerLink="/boards"><mat-icon class="zb-icon-16">arrow_back</mat-icon> Boards</a>
         <p class="state error">{{ error() }}</p>
       </div>
     } @else if (board(); as b) {
       <!-- ngx-library's resource page: the header card (title, type chip, status, Edit, details); the body below. -->
-      <zb-resource-page [useOutlet]="false" [showImageContainer]="false" [type]="boardType()">
-        <a superTitle class="back" routerLink="/boards"><mat-icon>arrow_back</mat-icon> Boards</a>
-        <span title>{{ b.name }}</span>
-        <div description><app-markdown-viewer [content]="b.description ?? ''" /></div>
-        <zb-resource-status typeChips [label]="b.status" [pill]="true"></zb-resource-status>
-        <button additionalSuffix type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
+      <zb-side-drawer mode="over" width="90%" heading="Edit board" [opened]="editOpen()"
+        (closed)="editOpen.set(false)">
+        <zb-resource-page [useOutlet]="false" [showImageContainer]="false" [type]="boardType()">
+          <a superTitle class="back" routerLink="/boards"><mat-icon class="zb-icon-16">arrow_back</mat-icon> Boards</a>
+          <span title>{{ b.name }}</span>
+          <div description><zb-client-markdown-viewer [content]="b.description ?? ''" /></div>
+          <zb-resource-status typeChips [label]="b.status" [pill]="true"></zb-resource-status>
+          <button additionalSuffix type="button" class="btn-stroked" (click)="editOpen.set(true)">Edit</button>
 
-      <dl resourceDetails class="meta">
-        <div><dt>Type</dt><dd>{{ b.boardType }}</dd></div>
-        <div>
-          <dt>Project</dt>
-          <dd>
-            @if (b.project; as p) {
-              <a class="link" [routerLink]="['/projects/detail']" [queryParams]="{ id: p.id.toString() }">{{ p.name }}</a>
-            } @else { — }
-          </dd>
+        <dl resourceDetails class="meta">
+          <div><dt>Type</dt><dd>{{ b.boardType }}</dd></div>
+          <div>
+            <dt>Project</dt>
+            <dd>
+              @if (b.project; as p) {
+                <a class="link" [routerLink]="['/projects/detail']" [queryParams]="{ id: p.id.toString() }">{{ p.name }}</a>
+              } @else { — }
+            </dd>
+          </div>
+          <div><dt>Tasks</dt><dd>{{ b.taskCount }}</dd></div>
+        </dl>
+
+        <div class="content">
+
+        <section class="panel">
+          <h2>Tasks <span class="count">({{ tasks().length }}{{ tasks().length === TASK_PREVIEW ? '+' : '' }})</span></h2>
+          @if (tasks().length === 0) {
+            <p class="state">No tasks.</p>
+          } @else {
+            <ul class="tasks">
+              @for (t of tasks(); track t.id) {
+                <li>
+                  <code>{{ t.code }}</code>
+                  <span class="task-name">{{ t.name }}</span>
+                  <span class="zb-chip square task-status" [ngClass]="t.status">{{ t.status | snakeToSpaces: 'everyFirst' }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
         </div>
-        <div><dt>Tasks</dt><dd>{{ b.taskCount }}</dd></div>
-      </dl>
-
-      <div class="content">
-
-      <section class="panel">
-        <h2>Tasks <span class="count">({{ tasks().length }}{{ tasks().length === TASK_PREVIEW ? '+' : '' }})</span></h2>
-        @if (tasks().length === 0) {
-          <p class="state">No tasks.</p>
-        } @else {
-          <ul class="tasks">
-            @for (t of tasks(); track t.id) {
-              <li>
-                <code>{{ t.code }}</code>
-                <span class="task-name">{{ t.name }}</span>
-                <span class="zb-chip square task-status" [ngClass]="t.status">{{ t.status | snakeToSpaces: 'everyFirst' }}</span>
-              </li>
-            }
-          </ul>
-        }
-      </section>
-
-      <app-drawer [open]="editOpen()" heading="Edit board" (close)="editOpen.set(false)">
-        @if (editOpen()) {
-          <app-edit-board-form [board]="b" />
-        }
-      </app-drawer>
-      </div>
-      </zb-resource-page>
+        </zb-resource-page>
+        <ng-template zbSideDrawerBody><app-edit-board-form [board]="b" /></ng-template>
+      </zb-side-drawer>
     }
   `,
   styles: `
-    :host { display: block; box-sizing: border-box; }
+    :host { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; box-sizing: border-box; }
+    /* The drawer fills the page and its content scrolls, so an opened drawer is always in view. */
+    zb-side-drawer { flex: 1 1 auto; min-height: 0; }
     /* zb-resource-page pads its header card; the body pads its own content. */
     .content { padding: 0 var(--zb-spacing-md) var(--zb-spacing-lg); }
     .back {
@@ -112,7 +115,6 @@ const TASK_PREVIEW = 10;
     }
     .content > .back { margin: var(--zb-spacing-lg) 0 var(--zb-spacing-md); }
     .back:hover { color: var(--zb-text); }
-    .back mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .meta { display: flex; flex-wrap: wrap; gap: var(--zb-spacing-lg); margin: var(--zb-spacing-md) 0 0; }
     .meta dt { color: var(--zb-secondary-text); font-size: var(--zb-font-size-xs, 12px); margin: 0; }
     .meta dd { margin: 2px 0 0; color: var(--zb-text); }
