@@ -1,0 +1,40 @@
+# REPO.md — zerobias-org/app
+
+What is specific to this repo. AGENTS.md, the skills, the scripts, the templates and CI are shared with
+zerobias-com/app, which copies them from here. Keep repo-specific text in this file, in README.md and in `zbb.yaml`.
+
+- **What this repo holds:** example apps and custom apps of any org. It is public.
+- **Package scope:** `@zerobias-org`, from `name` in `zbb.yaml`. App packages are named
+  `@zerobias-org/app-<org-slug>-<name>`.
+- **GHCR namespace:** `zerobias-org`, the repo owner.
+
+## Notable apps
+
+- **`package/zerobias/example-nextjs-v2`** — the **v2 reference app**. Clone this
+  for new apps: latest Next.js, the **v2 client** (`@zerobias-com/zerobias-client`)
+  + per-service SDKs, platform-SSO auth, one-build-for-all-envs.
+- **`package/zerobias/data-explorer`** — production app using the DataProducer
+  interface.
+- **`package/zerobias/example-angular-v2`** — the **Angular reference app**: the
+  same feature surface as `example-nextjs-v2`, built on `@zerobias-org/ngx-library`.
+- **`package/zerobias/example-physical-viewer`** — a forkable example app: a
+  boundary's floor plans in 2D and 3D, read from its AuditGraph.
+
+(Which apps are present varies by branch/environment. The list above is the
+canonical set; the reference for new work is always `example-nextjs-v2`.)
+
+## Cross-fork publishing (e.g. W3Geekery / SME Mart)
+
+For apps developed on a separate org fork that publish to the canonical
+`zerobias-org/app`:
+
+- Work on a feature branch (e.g. `w3geekery/app:poc/sme-mart`). **That branch
+  publishes nowhere.**
+- To publish, open a **PR from the feature branch → the matching
+  `zerobias-org/app` environment branch**:
+  - `… → zerobias-org/app:uat` publishes to `https://uat.zerobias.com/<app-name>`
+  - `… → zerobias-org/app:main` publishes to `https://app.zerobias.com/<app-name>`
+- Merging the PR publishes the app's package and then deploys the app to that
+  environment. A PR from a fork is not gated by CI (it gets no secrets), so
+  commit a current `gate-stamp.json` yourself (`zbb gate`): without one the
+  publish fails after the merge, and the app is not deployed.

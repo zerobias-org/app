@@ -15,7 +15,7 @@ plugins {
 group = "com.zerobias.app"
 
 /** The npm scope of this repo's app packages: the scope of `name` in zbb.yaml, the one place each repo sets it. */
-val packageScope: String = Regex("""^name:\s*"(@[^/"]+)/""", RegexOption.MULTILINE)
+val packageScope: String = Regex("""^name:\s*["'](@[^/"']+)/""", RegexOption.MULTILINE)
     .find(rootDir.resolve("zbb.yaml").readText())?.groupValues?.get(1)
     ?: error("zbb.yaml: name must be \"@<scope>/app\"")
 

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { packageScope } from './package-scope.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const run = (script, args) => {
@@ -20,7 +21,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'zb-app-scripts-'));
 const create = (dest, ...extra) => run('create-app.mjs', ['--org', 'acme', '--app', 'floor-tracker', '--dest', dest,
   '--yes', '--no-install', '--json', '--accent', '#12b3a8', ...extra]);
 /** The npm scope of this repo's app packages, from `name` in zbb.yaml. */
-const SCOPE = fs.readFileSync(path.join(here, '..', 'zbb.yaml'), 'utf8').match(/^name:\s*"(@[^/"]+)\//m)[1];
+const SCOPE = packageScope(path.join(here, '..'));
 /** The new app's package in the platform, named as content artifacts are: @<scope>/<type>-<org>-<name>, <org>.<name>.<type>. */
 const PACKAGE_NAME = `${SCOPE}/app-acme-floor_tracker`;
 const PACKAGE_CODE = 'acme.floor_tracker.app';
@@ -414,4 +415,15 @@ test('add-page on a React app writes page.tsx, the route and the nav item', () =
   const again = run('add-page.mjs', ['acme-floor-tracker', 'other', '--path', 'reports/archived', '--dest', dest]);
   assert.equal(again.code, 1);
   assert.match(again.err, /already exists/);
+});
+
+test('the package scope comes from the name in zbb.yaml, in double or single quotes', () => {
+  const scopeOf = (line) => {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'zbb.yaml'), `${line}\nversion: "1.0.0"\n`);
+    return packageScope(dir);
+  };
+  assert.equal(scopeOf('name: "@zerobias-com/app"'), '@zerobias-com');
+  assert.equal(scopeOf("name: '@zerobias-org/app'"), '@zerobias-org');
+  assert.throws(() => scopeOf('name: app'), /zbb\.yaml: name must be "@<scope>\/app"/);
 });
