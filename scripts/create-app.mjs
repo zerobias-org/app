@@ -22,8 +22,8 @@
  * It copies the template to package/<org-slug>/<app-name>/ (metadata/ included: with --description,
  * ABOUTME.md gets what the app does), fills in the names, renames the app icons to
  * app_<app_key>.svg and runs `npm install`. Among the names is the app's package in the platform, named as content
- * artifacts are, from the org and the app's own name: package.json `name` is @zerobias-org/app-<org-slug>-<app_name>
- * and `zerobias.package` is <org-slug>.<app_name>.app (acme + floor-tracker → @zerobias-org/app-acme-floor_tracker
+ * artifacts are, from the org and the app's own name: package.json `name` is @<scope>/app-<org-slug>-<app_name>
+ * and `zerobias.package` is <org-slug>.<app_name>.app (acme + floor-tracker → @<scope>/app-acme-floor_tracker
  * and acme.floor_tracker.app). index.yml, the app as the platform's catalog lists it, gets an id of its own, the
  * display name and the description. The name must be unique: the script checks the URL paths of this repo's apps (every
  * org, and the main/qa/uat/dev branches it has fetched) and the platform's own names. That check is an early warning;
@@ -35,8 +35,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
+import { packageScope } from './package-scope.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** The npm scope of this repo's app packages, from `name` in zbb.yaml. */
+function scopeOrFail() {
+  try {
+    return packageScope(REPO);
+  } catch (e) {
+    fail(e.message);
+  }
+}
 /** The boilerplate for each framework. */
 const TEMPLATES = {
   angular: path.join(REPO, 'templates', 'angular-app'),
@@ -257,10 +267,11 @@ if (fs.existsSync(dest)) fail(`package/${org}/${app} already exists`);
 const key = name.replace(/-/g, '_');
 /**
  * The app's package in the platform, named as content artifacts are, from the org and the app's own name:
- * @zerobias-org/<type>-<org>-<name> and <org>.<name>.<type>. The org is not repeated, as it is in the app's key.
+ * @<scope>/<type>-<org>-<name> and <org>.<name>.<type>. The org is not repeated, as it is in the app's key. The scope is
+ * the scope of `name` in this repo's zbb.yaml.
  */
 const packageSegment = app.replace(/-/g, '_');
-const packageName = `@zerobias-org/app-${org}-${packageSegment}`;
+const packageName = `${scopeOrFail()}/app-${org}-${packageSegment}`;
 const packageCode = `${org}.${packageSegment}.app`;
 
 const title = args.title ?? await ask('Display name', titleCase(app));

@@ -1,6 +1,7 @@
-# AGENTS.md — zerobias-org/app
+# AGENTS.md — ZeroBias app repo
 
-This repo hosts example and custom **ZeroBias platform apps**. Each app is an
+This repo hosts **ZeroBias platform apps**. What this repo holds, its package scope and its notable apps are in
+[REPO.md](./REPO.md). Each app is an
 independent SPA, built to a static bundle and deployed to S3/CloudFront per
 environment. This file is the authoritative, general guide for the **repo as a
 whole** — how apps are laid out, created, and deployed. **AGENTS.md is the
@@ -10,8 +11,7 @@ Scope split:
 - **This file (repo root)** = overall, general instructions for using the repo.
 - **Each app folder** (`package/<org>/<app>/`) = that app's own `AGENTS.md` +
   `docs/`, holding **package-specific** instructions and reference. Start there
-  for anything about a specific app (e.g.
-  `package/zerobias/example-nextjs-v2/AGENTS.md`).
+  for anything about a specific app (`package/<org>/<app>/AGENTS.md`).
 
 ## Repository overview
 
@@ -51,18 +51,7 @@ package/<org-slug>/<app-name>/
 
 ### Notable apps
 
-- **`package/zerobias/example-nextjs-v2`** — the **v2 reference app**. Clone this
-  for new apps: latest Next.js, the **v2 client** (`@zerobias-com/zerobias-client`)
-  + per-service SDKs, platform-SSO auth, one-build-for-all-envs.
-- **`package/zerobias/data-explorer`** — production app using the DataProducer
-  interface.
-- **`package/zerobias/example-angular-v2`** — the **Angular reference app**: the
-  same feature surface as `example-nextjs-v2`, built on `@zerobias-org/ngx-library`.
-- **`package/zerobias/example-physical-viewer`** — a forkable example app: a
-  boundary's floor plans in 2D and 3D, read from its AuditGraph.
-
-(Which apps are present varies by branch/environment. The list above is the
-canonical set; the reference for new work is always `example-nextjs-v2`.)
+This repo's notable apps and the reference app for new work are in [REPO.md](./REPO.md).
 
 ### Why the depth and the org-slug matter
 
@@ -164,12 +153,12 @@ only for the orgs that added it. Two files describe the package, as in the platf
 ### `package.json`
 
 The name and the package code follow the pattern of the platform's other content artifacts
-(`@zerobias-org/<type>-<segments>` and `<segments>.<type>`), with the app's two folders as the segments: the org
-slug and `<name>`, the app's folder name with `_` for `-`:
+(`@<scope>/<type>-<segments>` and `<segments>.<type>`), with the app's two folders as the segments: the org
+slug and `<name>`, the app's folder name with `_` for `-`. `<scope>` is the scope of `name` in this repo's `zbb.yaml`:
 
 | Key | Value | What it is |
 |---|---|---|
-| `name` (top level) | `@zerobias-org/app-<org-slug>-<name>` | The package's name, e.g. `@zerobias-org/app-zerobias-physical_viewer`. It is not the app's URL path. |
+| `name` (top level) | `@<scope>/app-<org-slug>-<name>` | The package's name, e.g. `@zerobias-org/app-zerobias-physical_viewer` in zerobias-org/app. It is not the app's URL path. |
 | `import-artifact` | `app` | The kind of package. |
 | `dataloader-version` | `1.0.0` | The lowest dataloader version that may load the package. Required; always `1.0.0`, as the platform's own content declares. |
 | `package` | `<org-slug>.<name>.app` | The app's code in the platform, e.g. `zerobias.physical_viewer.app`. **Never change it once the app is loaded:** the orgs that added the app, and its reviews, are tied to it. |
@@ -218,7 +207,7 @@ covers every app package. zbb first checks the tools the repo needs: a global `d
 What the gate runs, in order:
 
 1. **Validate.** The app validator (root `build.gradle.kts`): the folder, the npm name and `zerobias.package` agree
-   (`package/<org>/<app>/` ↔ `@zerobias-org/app-<org>-<name>` ↔ `<org>.<name>.app`), `index.yml`, `nav/` and
+   (`package/<org>/<app>/` ↔ `@<scope>/app-<org>-<name>` ↔ `<org>.<name>.app`), `index.yml`, `nav/` and
    `metadata/` are there, `zerobias.orgId` and `zerobias.visibility` make sense, and no two apps share an id, a nav
    key or a URL path. Then `npm run gen:nav:check`: `nav/` is what the app's nav config generates.
 2. **Lint, build and unit tests:** the app's `lint`, `build` and `test` scripts, each skipped when the app has none.
@@ -454,21 +443,9 @@ links, pick one: a post-build step that copies `index.html` to each route's
 a branch and push to `qa` first to smoke-test the deployed artifact, then promote
 to `uat` / `main`.
 
-### Cross-fork publishing (e.g. W3Geekery / SME Mart)
+### Publishing from another repo
 
-For apps developed on a separate org fork that publish to the canonical
-`zerobias-org/app`:
-
-- Work on a feature branch (e.g. `w3geekery/app:poc/sme-mart`). **That branch
-  publishes nowhere.**
-- To publish, open a **PR from the feature branch → the matching
-  `zerobias-org/app` environment branch**:
-  - `… → zerobias-org/app:uat` publishes to `https://uat.zerobias.com/<app-name>`
-  - `… → zerobias-org/app:main` publishes to `https://app.zerobias.com/<app-name>`
-- Merging the PR publishes the app's package and then deploys the app to that
-  environment. A PR from a fork is not gated by CI (it gets no secrets), so
-  commit a current `gate-stamp.json` yourself (`zbb gate`): without one the
-  publish fails after the merge, and the app is not deployed.
+See [REPO.md](./REPO.md).
 
 ## Key integration patterns
 

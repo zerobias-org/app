@@ -43,7 +43,7 @@ node scripts/create-app.mjs --org <org> --app <app> --framework <angular|react> 
 
 - `--json` prints `{ name, org, app, framework, key, packageName, packageCode, dir, title, description, accent, order,
   installed, warnings }`. `name` is the app's name (its folder and URL path); `packageName` and `packageCode` are its
-  package in the platform (`package.json` `name` and `zerobias.package`, e.g. `@zerobias-org/app-acme-floor_tracker`
+  package in the platform (`package.json` `name` and `zerobias.package`, e.g. `@<scope>/app-acme-floor_tracker`, `<scope>` from `name` in `zbb.yaml`
   and `acme.floor_tracker.app`).
 - Exit code 1 with a `create-app: …` message means nothing was created: the name is taken (an app here, in any org,
   or on a fetched `main`/`qa`/`uat`/`dev` branch), reserved, or malformed. Tell the user why and ask for another name.
