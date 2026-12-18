@@ -14,11 +14,16 @@ plugins {
 
 group = "com.zerobias.app"
 
+/** The npm scope of this repo's app packages: the scope of `name` in zbb.yaml, the one place each repo sets it. */
+val packageScope: String = Regex("""^name:\s*"(@[^/"]+)/""", RegexOption.MULTILINE)
+    .find(rootDir.resolve("zbb.yaml").readText())?.groupValues?.get(1)
+    ?: error("zbb.yaml: name must be \"@<scope>/app\"")
+
 /** What a platform app package is named and coded, from its two folders: package/<org>/<app>/. */
 fun appIdentity(dir: File): Pair<String, String> {
     val org = dir.parentFile.name
     val segment = dir.name.replace('-', '_')
-    return "@zerobias-org/app-$org-$segment" to "$org.$segment.app"
+    return "$packageScope/app-$org-$segment" to "$org.$segment.app"
 }
 
 /**

@@ -19,8 +19,10 @@ const run = (script, args) => {
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'zb-app-scripts-'));
 const create = (dest, ...extra) => run('create-app.mjs', ['--org', 'acme', '--app', 'floor-tracker', '--dest', dest,
   '--yes', '--no-install', '--json', '--accent', '#12b3a8', ...extra]);
-/** The new app's package in the platform, named as content artifacts are: @zerobias-org/<type>-<org>-<name>, <org>.<name>.<type>. */
-const PACKAGE_NAME = '@zerobias-org/app-acme-floor_tracker';
+/** The npm scope of this repo's app packages, from `name` in zbb.yaml. */
+const SCOPE = fs.readFileSync(path.join(here, '..', 'zbb.yaml'), 'utf8').match(/^name:\s*"(@[^/"]+)\//m)[1];
+/** The new app's package in the platform, named as content artifacts are: @<scope>/<type>-<org>-<name>, <org>.<name>.<type>. */
+const PACKAGE_NAME = `${SCOPE}/app-acme-floor_tracker`;
 const PACKAGE_CODE = 'acme.floor_tracker.app';
 /** The tile icons a new app names in `zerobias.nav.icons`: the two it ships, at the paths its package has them. */
 const TILE_ICONS = {
@@ -107,7 +109,7 @@ test('the same app name in two orgs gives two apps, each unique by its org', () 
   const out = JSON.parse(r.out);
   assert.equal(out.dir, path.join(dest, 'package/globex/floor-tracker'));
   assert.deepEqual([out.name, out.key, out.packageName, out.packageCode],
-    ['globex-floor-tracker', 'globex_floor_tracker', '@zerobias-org/app-globex-floor_tracker', 'globex.floor_tracker.app']);
+    ['globex-floor-tracker', 'globex_floor_tracker', `${SCOPE}/app-globex-floor_tracker`, 'globex.floor_tracker.app']);
 
   // The folder name now names two apps; an app's name, or the path of its folder, names one.
   const both = run('add-page.mjs', ['floor-tracker', 'reports', '--dest', dest]);

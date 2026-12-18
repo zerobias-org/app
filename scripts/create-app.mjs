@@ -22,7 +22,7 @@
  * It copies the template to package/<org-slug>/<app-name>/ (metadata/ included: with --description,
  * ABOUTME.md gets what the app does), fills in the names, renames the app icons to
  * app_<app_key>.svg and runs `npm install`. Among the names is the app's package in the platform, named as content
- * artifacts are, from the org and the app's own name: package.json `name` is @zerobias-org/app-<org-slug>-<app_name>
+ * artifacts are, from the org and the app's own name: package.json `name` is @<scope>/app-<org-slug>-<app_name>
  * and `zerobias.package` is <org-slug>.<app_name>.app (acme + floor-tracker → @zerobias-org/app-acme-floor_tracker
  * and acme.floor_tracker.app). index.yml, the app as the platform's catalog lists it, gets an id of its own, the
  * display name and the description. The name must be unique: the script checks the URL paths of this repo's apps (every
@@ -37,6 +37,13 @@ import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+/** The npm scope of this repo's app packages: the scope of `name` in zbb.yaml, the one place each repo sets it. */
+function packageScope() {
+  const scope = fs.readFileSync(path.join(REPO, 'zbb.yaml'), 'utf8').match(/^name:\s*"(@[^/"]+)\//m)?.[1];
+  if (!scope) fail('zbb.yaml: name must be "@<scope>/app"');
+  return scope;
+}
 /** The boilerplate for each framework. */
 const TEMPLATES = {
   angular: path.join(REPO, 'templates', 'angular-app'),
@@ -257,10 +264,11 @@ if (fs.existsSync(dest)) fail(`package/${org}/${app} already exists`);
 const key = name.replace(/-/g, '_');
 /**
  * The app's package in the platform, named as content artifacts are, from the org and the app's own name:
- * @zerobias-org/<type>-<org>-<name> and <org>.<name>.<type>. The org is not repeated, as it is in the app's key.
+ * @<scope>/<type>-<org>-<name> and <org>.<name>.<type>. The org is not repeated, as it is in the app's key. The scope is
+ * the scope of `name` in this repo's zbb.yaml.
  */
 const packageSegment = app.replace(/-/g, '_');
-const packageName = `@zerobias-org/app-${org}-${packageSegment}`;
+const packageName = `${packageScope()}/app-${org}-${packageSegment}`;
 const packageCode = `${org}.${packageSegment}.app`;
 
 const title = args.title ?? await ask('Display name', titleCase(app));

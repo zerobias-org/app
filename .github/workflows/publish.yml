@@ -26,7 +26,7 @@ jobs:
   publish:
     uses: zerobias-org/devops/.github/workflows/zbb-publish-reusable.yml@main
     with:
-      ghcr-namespace: zerobias-org
+      ghcr-namespace: ${{ github.repository_owner }}
       dispatch-input-name: app
       dispatch-input-value: ${{ inputs.app }}
       # This repo's environment branches are promoted by hand (AGENTS.md, "Deploy"), so the publish must not
