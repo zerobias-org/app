@@ -3,7 +3,7 @@
  *
  * Each run builds a throwaway upstream repo and a receiving repo in a temp folder.
  */
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,6 +17,13 @@ const write = (dir, file, text) => {
   fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
   fs.writeFileSync(path.join(dir, file), text);
 };
+const temps = [];
+after(() => temps.forEach((dir) => fs.rmSync(dir, { recursive: true, force: true })));
+const tempRoot = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zb-sync-tooling-'));
+  temps.push(dir);
+  return dir;
+};
 const repo = (dir, files) => {
   fs.mkdirSync(dir, { recursive: true });
   git(dir, 'init', '-q', '-b', 'dev');
@@ -28,7 +35,7 @@ const repo = (dir, files) => {
 };
 
 test('sync copies the shared files, deletes removed ones, keeps package/, README, REPO and the zbb.yaml name', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zb-sync-tooling-'));
+  const root = tempRoot();
   const up = path.join(root, 'up');
   const down = path.join(root, 'down');
   repo(up, {
@@ -69,7 +76,7 @@ test('sync copies the shared files, deletes removed ones, keeps package/, README
 });
 
 test('sync refuses to run in the upstream repo itself', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zb-sync-tooling-'));
+  const root = tempRoot();
   const up = path.join(root, 'up');
   const clone = path.join(root, 'clone');
   repo(up, { 'zbb.yaml': 'name: "@zerobias-org/app"\n', 'scripts/a.mjs': 'a\n' });

@@ -5,7 +5,8 @@
  *   node scripts/sync-tooling.mjs [--ref upstream/dev] [--remote <url>] [--no-commit]
  *
  * Run it at the root of the receiving repo, on a clean tree. It copies every top-level entry of the upstream ref
- * except package/, README.md and REPO.md, deletes the files the upstream deleted, keeps this repo's own `name` line
+ * except package/, README.md and REPO.md, deletes every tracked file outside those that the upstream does not have
+ * (files this repo added itself too), keeps this repo's own `name` line
  * in zbb.yaml, and commits "chore: sync tooling from zerobias-org/app <sha>". Change shared files upstream, never
  * here: the next sync overwrites them. Adds the `upstream` remote (push disabled) when it is missing.
  */
@@ -48,7 +49,9 @@ git('fetch', '-q', 'upstream');
 
 const ownName = fs.existsSync('zbb.yaml') ? fs.readFileSync('zbb.yaml', 'utf8').match(NAME_LINE)?.[0] : undefined;
 if (!ownName) fail('zbb.yaml has no name line in this repo');
-if (git('show', `${ref}:zbb.yaml`).match(NAME_LINE)?.[0] === ownName) {
+const upstreamName = git('show', `${ref}:zbb.yaml`).match(NAME_LINE)?.[0];
+if (!upstreamName) fail(`zbb.yaml from ${ref} has no name line`);
+if (upstreamName === ownName) {
   fail(`zbb.yaml has the same name as ${ref}; this repo is the upstream itself`);
 }
 
@@ -60,7 +63,6 @@ if (!entries.length) fail(`${ref} has no shared files`);
 git('checkout', ref, '--', ...entries);
 
 const zbb = fs.readFileSync('zbb.yaml', 'utf8');
-if (!NAME_LINE.test(zbb)) fail(`zbb.yaml from ${ref} has no name line`);
 fs.writeFileSync('zbb.yaml', zbb.replace(NAME_LINE, ownName));
 git('add', '--', 'zbb.yaml');
 
