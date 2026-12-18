@@ -74,6 +74,13 @@ asked; if they want to run it: `export API_KEY='<their CI API key>'`, then Angul
   `take-zerobias-app-screenshots` skill once it has pages with data, and remove the starter pages when done with them
   (the app's Read me page and README say how).
 - If they described the app, pass it as `--description`: it becomes the "What it does" of `metadata/ABOUTME.md`.
+- Text: the app's strings live in `src/i18n/en.json` (Angular), imported at build time.
+  - ngx-library and angular-client components show keys only. The app owns the values.
+  - When you add a library component to the app, run `npx zb-i18n add <component>`. Then set the values.
+  - You can also copy the keys from the component's table in the library's `docs/TRANSLATIONS.md`.
+  - Never add every library key.
+  - A missing key shows on screen as the raw key. It fails `npm run i18n:check`, which the gate also runs.
+  - An empty value only warns.
 
 ## Rules
 

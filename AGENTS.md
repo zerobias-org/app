@@ -210,6 +210,10 @@ What the gate runs, in order:
    (`package/<org>/<app>/` ↔ `@<scope>/app-<org>-<name>` ↔ `<org>.<name>.app`), `index.yml`, `nav/` and
    `metadata/` are there, `zerobias.orgId` and `zerobias.visibility` make sense, and no two apps share an id, a nav
    key or a URL path. Then `npm run gen:nav:check`: `nav/` is what the app's nav config generates.
+   Then, for an app with `src/i18n/en.json`, `zb-i18n check` (the app's `npm run i18n:check`). It checks that the
+   file has the keys of every ZeroBias library component the app uses, with the same `{{parameters}}`. A missing
+   key fails the gate. An empty value only warns. `zb-i18n` ships with `@zerobias-org/ngx-library`.
+   `npx zb-i18n add <component>` adds the keys of one component.
 2. **Lint, build and unit tests:** the app's `lint`, `build` and `test` scripts, each skipped when the app has none.
    They run with `CI=true`, so `test` must run once and exit (no watch mode).
 3. **The dataloader check.** The platform's dataloader loads the app's platform package into a throwaway copy of

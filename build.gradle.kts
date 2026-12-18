@@ -241,8 +241,26 @@ fun configureApp(app: Project) {
         }
         val testApp = npmScript("testApp", "test", "Run the app's unit tests")
 
+        val i18nFile = app.file("src/i18n/en.json")
+        val i18nBin = app.file("node_modules/.bin/zb-i18n")
+        val checkI18n = tasks.register<Exec>("checkI18n") {
+            group = "app"
+            description = "Check that src/i18n/en.json has the keys of the ZeroBias library components the app uses (npx zb-i18n check)"
+            dependsOn("npmInstallContent")
+            onlyIf { i18nFile.exists() && gateRuns() }
+            workingDir = app.projectDir
+            commandLine("npx", "--no-install", "zb-i18n", "check")
+            environment("CI", "true")
+            doFirst {
+                if (!i18nBin.exists()) throw GradleException(
+                    "${app.path}: src/i18n/en.json is there but zb-i18n is not installed. Upgrade " +
+                        "@zerobias-org/ngx-library to a version that ships zb-i18n, then run `npx zb-i18n check`."
+                )
+            }
+        }
+
         tasks.named("validateContent") { dependsOn(rootProject.tasks.named("validateUniqueApps")) }
-        tasks.named("validate") { dependsOn(checkNav) }
+        tasks.named("validate") { dependsOn(checkNav, checkI18n) }
         tasks.named("lint") { dependsOn(lintApp) }
         tasks.named("compile") { dependsOn(buildApp) }
         tasks.named("testUnit") { dependsOn(testApp) }

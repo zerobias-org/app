@@ -15,7 +15,9 @@ How the pieces fit (see `playground/plans/building-apps-on-zerobias.html`):
 
 Rules:
 
-- **Self-contained.** Nothing in this folder imports from the rest of the app (`../core`, `../pages`, …).
+- **Self-contained.** Nothing in this folder imports from the rest of the app (`../core`, `../pages`, …), with one
+  exception: `src/i18n/en.json`, the app's fixed translations file, which `zb-client.ts` reads directly. That keeps
+  the frame the same in every app and in zerobias-com/app.
 - **The app uses it** through `provideZbApp()`, `<zb-portal-app-shell>` and the `ZbPortalNavItem` type.
 
 ## What's here
@@ -32,12 +34,16 @@ Usage:
 
 ```ts
 // app.config.ts
-providers: [provideRouter(routes), ...provideZbApp(environment, en)] // import en from '../i18n/en.json'
+providers: [provideRouter(routes), ...provideZbApp(environment)]
 ```
+
+An app on the older frame calls `provideZbApp(environment, en)`. Drop the `en` argument and its import when it takes
+this frame: the frame reads `src/i18n/en.json` itself.
 
 The library components show translation keys only; the app owns every value in `src/i18n/en.json`. When a page
 starts using a library component, add its keys with `npx zb-i18n add <selector or class>` (they come with the
-library's suggested English) and run `npm run i18n:check`, which fails when a component the app uses is missing one.
+library's suggested English) and run `npm run i18n:check` (`zb-i18n check`, the check the gate runs), which fails
+when a component the app uses is missing one.
 
 ```html
 <!-- app.html -->

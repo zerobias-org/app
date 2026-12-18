@@ -10,7 +10,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { MatIconRegistry } from '@angular/material/icon';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
-import { ZbThemeService, provideZbDefaults } from '@zerobias-org/ngx-library';
+import { ZbThemeService, provideZbDefaults, provideZbTranslationWarnings } from '@zerobias-org/ngx-library';
 import {
   ZerobiasClientApiService,
   ZerobiasClientAppService,
@@ -27,11 +27,12 @@ import {
 
 import { ZbClientService } from './zb-client.service';
 import { ZbSessionService } from './zb-session.service';
+import EN from '../../i18n/en.json';
 
 /**
  * The app frame (see ./README.md).
  *
- * What an app tells the frame about itself: with its `en` translations, the app-specific input to `provideZbApp()`.
+ * What an app tells the frame about itself — the only app-specific input to `provideZbApp()`.
  */
 export interface ZbAppConfig {
   production: boolean;
@@ -55,19 +56,17 @@ export const ZB_APP_CONFIG = new InjectionToken<ZbAppConfig>('ZB_APP_CONFIG');
  * Everything a ZeroBias app needs before its first page, in one call — so an app's `app.config.ts` is just this plus
  * its routes:
  *
- *   providers: [provideRouter(routes), ...provideZbApp(environment, en)]   // en = src/i18n/en.json
+ *   providers: [provideRouter(routes), ...provideZbApp(environment)]
  *
  *  - `@zerobias-com/zerobias-angular-client`: its root services, plus the vanilla-class and `'environment'` tokens
  *    they inject (mapped `useExisting`, so injecting `ZerobiasClientApiService` or `ZerobiasClientApi` is one client)
- *  - ngx-library: animations, HttpClient, `provideZbDefaults()`, TranslateService with `en`, the app's
- *    `src/i18n/en.json`: every value the library components show (`npx zb-i18n add <component>` adds their keys,
- *    `npx zb-i18n check` finds a missing one)
+ *  - ngx-library: animations, HttpClient, `provideZbDefaults()`, TranslateService with the app's `src/i18n/en.json`
  *  - Material Symbols Outlined as the `<mat-icon>` font set
  *  - the theme (ngx-library `ZbThemeService`): the saved preference standalone, the portal's in its iframe
  *  - an initializer that establishes the session (SSO redirect when deployed; the dev proxy's API key locally) and
  *    starts `ZbSessionService`; the client starts in the user's saved default org
  */
-export function provideZbApp(config: ZbAppConfig, en: object = {}): (Provider | EnvironmentProviders)[] {
+export function provideZbApp(config: ZbAppConfig): (Provider | EnvironmentProviders)[] {
   const environment: ZbEnvironment = {
     production: config.production,
     // The live session WebSocket. Local dev has no ws server, so the client would reconnect-spam the console
@@ -85,11 +84,13 @@ export function provideZbApp(config: ZbAppConfig, en: object = {}): (Provider | 
     { provide: ZerobiasClientApi, useExisting: ZerobiasClientApiService },
     { provide: ZerobiasClientApp, useExisting: ZerobiasClientAppService },
     // ngx-library components use the Angular animations API (NG05105 without it), HttpClient, Material defaults,
-    // and the `translate` pipe (TranslateService only comes from forRoot(); no loader — strings are set below).
+    // and the `translate` pipe (TranslateService only comes from forRoot(); no loader — the app's en.json is set below).
     provideAnimationsAsync(),
     provideHttpClient(),
     ...provideZbDefaults(),
     importProvidersFrom(TranslateModule.forRoot()),
+    // In development mode, a missing key warns in the console with the components that need it (after forRoot()).
+    provideZbTranslationWarnings(),
     provideAppInitializer(async () => {
       // Synchronous UI wiring first (before the async session bootstrap can suspend).
       inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
@@ -98,7 +99,7 @@ export function provideZbApp(config: ZbAppConfig, en: object = {}): (Provider | 
       // listens for the portal's theme message, which the portal sends on `app_ready`.
       inject(ZbThemeService);
       const translate = inject(TranslateService);
-      translate.setTranslation('en', en, true);
+      translate.setTranslation('en', EN, true);
       translate.setDefaultLang('en');
       translate.use('en');
 
