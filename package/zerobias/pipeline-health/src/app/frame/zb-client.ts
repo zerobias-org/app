@@ -129,4 +129,7 @@ const ZB_LIBRARY_STRINGS = {
     SeeLess: 'See less',
     SortBy: 'Sort by',
   },
+  Zb: {
+    SideDrawer: { Close: 'Close' },
+  },
 };
