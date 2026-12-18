@@ -1,0 +1,54 @@
+name: Sync Guard
+
+# zerobias-com/app only. Fails a PR that changes a shared file. Shared files (templates, skills, scripts, CI, Gradle,
+# AGENTS.md, CLAUDE.md) change in zerobias-org/app only and reach zerobias-com/app by the Sync Tooling workflow.
+# Allowed here: package/, README.md, REPO.md and the name line of zbb.yaml. Exempt: the sync branches
+# (chore/sync-tooling*) and promotions between environment branches. This file is shared too, so the job is skipped
+# in every other repo.
+on:
+  pull_request:
+    branches: [dev, qa, uat, main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    if: >-
+      github.repository == 'zerobias-com/app'
+      && !startsWith(github.head_ref, 'chore/sync-tooling')
+      && !contains(fromJSON('["dev", "qa", "uat", "main"]'), github.head_ref)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Shared files are not changed here
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          bad=()
+          while IFS= read -r f; do
+            case "$f" in
+              package/*|README.md|REPO.md) ;;
+              zbb.yaml)
+                if git diff "$BASE...HEAD" -- zbb.yaml | grep -E '^[-+]' | grep -vE '^(\+\+\+|---) ' \
+                    | grep -qvE '^[-+]name:'; then
+                  bad+=("$f")
+                fi
+                ;;
+              *) bad+=("$f") ;;
+            esac
+          done < <(git diff --name-only "$BASE...HEAD")
+          if [ ${#bad[@]} -gt 0 ]; then
+            echo "::error::This PR changes shared files. Change them in zerobias-org/app, then sync them here."
+            printf '  %s\n' "${bad[@]}"
+            echo
+            echo "Shared files (templates, skills, scripts, CI, Gradle, AGENTS.md, CLAUDE.md) change in zerobias-org/app"
+            echo "only. This repo gets them from scripts/sync-tooling.mjs (the Sync Tooling workflow). Here, change only"
+            echo "package/, README.md, REPO.md and the name line of zbb.yaml."
+            exit 1
+          fi
+          echo "No shared file changed."
