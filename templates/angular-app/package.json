@@ -8,6 +8,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
+    "i18n:check": "zb-i18n check",
     "gen:nav": "zb-gen-nav",
     "gen:nav:check": "zb-gen-nav --check"
   },

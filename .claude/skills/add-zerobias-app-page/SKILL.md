@@ -120,6 +120,9 @@ The script only makes a starter. Build what the user asked for in that page.
 
 - Use `@zerobias-org/ngx-library` components first (tables, panels, chips, empty states); check its exports before
   hand-rolling anything.
+- Library components (ngx-library, and zerobias-angular-client's entry points such as `/markdown-viewer`) show
+  translation keys only. Add the keys of each one the page uses with `npx zb-i18n add <selector or class>` (they land
+  in `src/i18n/en.json` with the library's English) and run `npm run i18n:check`.
 - Lists: copy `src/app/boilerplate/remote-table-example.ts` (`zb-remote-table`, `ZbRemoteTableContainerComponent`,
   `list()` → `setData()`).
 - Platform calls: `inject(ZbSessionService).api()`, then e.g. `api.platformClient.getBoundaryApi()...`; ids as
