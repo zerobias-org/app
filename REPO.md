@@ -9,7 +9,8 @@
 > - Never edit a shared file in zerobias-com/app. The next sync overwrites the edit or deletes the file.
 > - zerobias-com/app gets shared files only from `scripts/sync-tooling.mjs`. Run it there on a branch named
 >   `chore/sync-tooling`, from `dev`, and open the PR by hand.
-> - In zerobias-com/app, change only `package/`, `README.md`, `REPO.md` and the `name` line of `zbb.yaml`.
+> - In zerobias-com/app, change only `package/`, `README.md`, `REPO.md`, the root `.npmrc` and the `name` line of
+>   `zbb.yaml`.
 > - Do not copy a shared file between the two repos by hand.
 
 What is specific to this repo. AGENTS.md, the skills, the scripts, the templates and CI are shared with
@@ -19,9 +20,12 @@ zerobias-com/app, which copies them from here. Keep repo-specific text in this f
 - **Package scope:** `@zerobias-org`, from `name` in `zbb.yaml`. App packages are named
   `@zerobias-org/app-<org-slug>-<name>`.
 - **GHCR namespace:** `zerobias-org`, the repo owner.
-- **What zerobias-com/app keeps of its own:** only `package/`, `README.md`, `REPO.md` and the `name` line of
-  `zbb.yaml`. `scripts/sync-tooling.mjs` overwrites or deletes every other file there on each sync, so a file only
-  zerobias-com/app needs (a workflow, `CODEOWNERS`) must go in this repo, or in the keep-list of that script.
+- **npm registries (root `.npmrc`):** the same as org/util's. `@zerobias-org`, `@zerobias-com` and `@auditlogic`
+  resolve from pkg.zerobias.org with `ZB_TOKEN`, and the apps publish `@zerobias-org` there.
+- **What zerobias-com/app keeps of its own:** only `package/`, `README.md`, `REPO.md`, the root `.npmrc` and the
+  `name` line of `zbb.yaml`. `scripts/sync-tooling.mjs` overwrites or deletes every other file there on each sync, so
+  a file only zerobias-com/app needs (a workflow, `CODEOWNERS`) must go in this repo, or in the keep-list of that
+  script.
 
 ## Notable apps
 

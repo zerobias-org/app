@@ -34,20 +34,23 @@ const repo = (dir, files) => {
   git(dir, 'commit', '-q', '-m', 'start');
 };
 
-test('sync copies the shared files, deletes removed ones, keeps package/, README, REPO and the zbb.yaml name', () => {
+test('sync copies the shared files, deletes removed ones, keeps package/, README, REPO, the root .npmrc and the zbb.yaml name', () => {
   const root = tempRoot();
   const up = path.join(root, 'up');
   const down = path.join(root, 'down');
   repo(up, {
     'zbb.yaml': 'name: "@zerobias-org/app"\nversion: "2.0.0"\n',
+    '.npmrc': '@zerobias-com:registry=https://pkg.zerobias.org\n',
     'scripts/a.mjs': 'new a\n',
     'templates/t.txt': 'template\n',
+    'templates/app/.npmrc': 'template npmrc\n',
     'README.md': 'upstream readme\n',
     'REPO.md': 'upstream repo\n',
     'package/zerobias/example/x.txt': 'example\n',
   });
   repo(down, {
     'zbb.yaml': 'name: "@zerobias-com/app"\nversion: "1.0.0"\n',
+    '.npmrc': '@zerobias-com:registry=https://npm.pkg.github.com/\n',
     'scripts/a.mjs': 'old a\n',
     'scripts/gone.mjs': 'deleted upstream\n',
     'README.md': 'own readme\n',
@@ -62,9 +65,11 @@ test('sync copies the shared files, deletes removed ones, keeps package/, README
   assert.equal(read('zbb.yaml'), 'name: "@zerobias-com/app"\nversion: "2.0.0"\n');
   assert.equal(read('scripts/a.mjs'), 'new a\n');
   assert.equal(read('templates/t.txt'), 'template\n');
+  assert.equal(read('templates/app/.npmrc'), 'template npmrc\n', 'only the root .npmrc is kept');
   assert.equal(fs.existsSync(path.join(down, 'scripts/gone.mjs')), false);
   assert.equal(read('README.md'), 'own readme\n');
   assert.equal(read('REPO.md'), 'own repo\n');
+  assert.equal(read('.npmrc'), '@zerobias-com:registry=https://npm.pkg.github.com/\n');
   assert.equal(read('package/zerobias/projects/y.txt'), 'own app\n');
   assert.equal(fs.existsSync(path.join(down, 'package/zerobias/example')), false);
   assert.match(git(down, 'log', '-1', '--format=%s'), /^chore: sync tooling from zerobias-org\/app [0-9a-f]+$/);

@@ -6,15 +6,19 @@
  *
  * Run it at the root of the receiving repo, on a clean branch named chore/sync-tooling from dev (the Sync Guard
  * workflow lets only that branch change shared files). It copies every top-level entry of the upstream ref
- * except package/, README.md and REPO.md, deletes every tracked file outside those that the upstream does not have
- * (files this repo added itself too), keeps this repo's own `name` line
+ * except package/, README.md, REPO.md and the root .npmrc, deletes every tracked file outside those that the upstream
+ * does not have (files this repo added itself too), keeps this repo's own `name` line
  * in zbb.yaml, and commits "chore: sync tooling from zerobias-org/app <sha>". Change shared files upstream, never
  * here: the next sync overwrites them. Adds the `upstream` remote (push disabled) when it is missing.
+ *
+ * The root .npmrc is each repo's own because the two publish to different registries: zerobias-org/app publishes
+ * @zerobias-org to pkg.zerobias.org, and zerobias-com/app publishes @zerobias-com to GitHub Packages, as the other
+ * zerobias-com repos do (pkg.zerobias.org refuses every publish in that scope).
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 
-const KEEP = new Set(['package', 'README.md', 'REPO.md']);
+const KEEP = new Set(['package', 'README.md', 'REPO.md', '.npmrc']);
 const NAME_LINE = /^name:.*$/m;
 
 const args = process.argv.slice(2);
