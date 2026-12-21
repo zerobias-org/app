@@ -9,7 +9,8 @@
 > - Never edit a shared file in zerobias-com/app. The next sync overwrites the edit or deletes the file.
 > - zerobias-com/app gets shared files only from `scripts/sync-tooling.mjs`. Run it there on a branch named
 >   `chore/sync-tooling`, from `dev`, and open the PR by hand.
-> - In zerobias-com/app, change only `package/`, `README.md`, `REPO.md` and the `name` line of `zbb.yaml`.
+> - In zerobias-com/app, change only `package/`, `README.md`, `REPO.md`, the root `.npmrc` and the `name` line of
+>   `zbb.yaml`.
 > - Do not copy a shared file between the two repos by hand.
 
 This repo hosts **ZeroBias platform apps**. What this repo holds, its package scope and its notable apps are in
@@ -313,7 +314,7 @@ app's `package.json`:
 | File | What it is |
 |---|---|
 | `zbb.yaml` | The repo's zbb stack: its lifecycle commands and the environment they need. |
-| `.npmrc` (root) | The npm config the CI workflows install zbb and the dataloader with. Each app keeps its own. |
+| `.npmrc` (root) | The npm config the CI workflows install zbb and the dataloader with, and publish with. Not synced: each repo keeps its own, because zerobias-com/app publishes `@zerobias-com` to GitHub Packages (pkg.zerobias.org refuses publishes in that scope). Each app keeps its own `.npmrc` too. |
 | `scripts/ci-gate-scope.mjs` | For `gate.yml`: which changed apps are packages. Its tests: `node --test scripts/ci-gate-scope.test.mjs`. |
 | `scripts/ci-published-apps.mjs` | For `publish.yml`: the apps to deploy once their packages are published. Its tests: `node --test scripts/ci-published-apps.test.mjs`. |
 | `settings.gradle.kts` | Finds the app packages: every `package/<org>/<app>/build.gradle.kts`. |
