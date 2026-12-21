@@ -49,6 +49,23 @@ jobs:
           esac
           echo "ENV_NAME=$ENV_NAME" >> $GITHUB_ENV
 
+      - name: Resolve deploy identity from repository owner
+        shell: bash
+        run: |
+          # zerobias-org/app and zerobias-com/app share this workflow but each has its own
+          # Vault role, Vault secret path and AWS role, so their deploys stay separate.
+          OWNER="${{ github.repository_owner }}"
+          case "$OWNER" in
+            zerobias-org) DEPLOY_ID="zb-org-app" ; SECRETS_PATH="zb-org/app" ;;
+            zerobias-com) DEPLOY_ID="zb-com-app" ; SECRETS_PATH="zb-com/app" ;;
+            *)
+              echo "::error::Unsupported repository owner '$OWNER'. Supported owners: zerobias-org, zerobias-com"
+              exit 1
+              ;;
+          esac
+          echo "DEPLOY_ID=$DEPLOY_ID" >> $GITHUB_ENV
+          echo "SECRETS_PATH=$SECRETS_PATH" >> $GITHUB_ENV
+
       - name: Validate inputs
         shell: bash
         run: |
@@ -77,12 +94,12 @@ jobs:
         with:
           method: jwt
           url: ${{ secrets.VAULT_ADDR }}
-          role: zb-org-app-publish
+          role: ${{ env.DEPLOY_ID }}-publish
           path: gh-actions
           secrets: |
-            operations-kv/data/github/zb-org/app/${{ env.ENV_NAME }} bucketName | S3_BUCKET ;
-            operations-kv/data/github/zb-org/app/${{ env.ENV_NAME }} accountId | AWS_ACCOUNT_ID ;
-            operations-kv/data/github/zb-org/app/${{ env.ENV_NAME }} distributionId | CF_DISTRIBUTION_ID ;
+            operations-kv/data/github/${{ env.SECRETS_PATH }}/${{ env.ENV_NAME }} bucketName | S3_BUCKET ;
+            operations-kv/data/github/${{ env.SECRETS_PATH }}/${{ env.ENV_NAME }} accountId | AWS_ACCOUNT_ID ;
+            operations-kv/data/github/${{ env.SECRETS_PATH }}/${{ env.ENV_NAME }} distributionId | CF_DISTRIBUTION_ID ;
             operations-kv/data/ci/slack releasesWebhook | SLACK_RELEASES_WEBHOOK ;
 
       - name: Debug values
@@ -106,7 +123,7 @@ jobs:
           bucket-override-app-name: ${{ env.URL_NAME }}
           s3-bucket: ${{ env.S3_BUCKET }}
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/gh-zb-org-app-${{ env.ENV_NAME }}-custom-ui
+          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/gh-${{ env.DEPLOY_ID }}-${{ env.ENV_NAME }}-custom-ui
           cloudfront-distribution-id: ${{ env.CF_DISTRIBUTION_ID }}
 
       - name: Release Announcement
