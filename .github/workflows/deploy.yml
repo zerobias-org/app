@@ -31,6 +31,8 @@ jobs:
       APP_PATH: ${{ github.event.inputs.app-path }}
       URL_NAME: ${{ github.event.inputs.url-name || github.event.inputs.app-name }}
       ZB_TOKEN: ${{ secrets.ZB_TOKEN }}
+      # The Vault role, secret path and AWS role are named for the repo: zb-org for zerobias-org/app, zb-com for zerobias-com/app.
+      ZB_APP_REPO: ${{ github.repository_owner == 'zerobias-com' && 'zb-com' || 'zb-org' }}
 
     steps:
       - name: Resolve environment from branch
@@ -77,12 +79,12 @@ jobs:
         with:
           method: jwt
           url: ${{ secrets.VAULT_ADDR }}
-          role: zb-org-app-publish
+          role: ${{ env.ZB_APP_REPO }}-app-publish
           path: gh-actions
           secrets: |
-            operations-kv/data/github/zb-org/app/${{ env.ENV_NAME }} bucketName | S3_BUCKET ;
-            operations-kv/data/github/zb-org/app/${{ env.ENV_NAME }} accountId | AWS_ACCOUNT_ID ;
-            operations-kv/data/github/zb-org/app/${{ env.ENV_NAME }} distributionId | CF_DISTRIBUTION_ID ;
+            operations-kv/data/github/${{ env.ZB_APP_REPO }}/app/${{ env.ENV_NAME }} bucketName | S3_BUCKET ;
+            operations-kv/data/github/${{ env.ZB_APP_REPO }}/app/${{ env.ENV_NAME }} accountId | AWS_ACCOUNT_ID ;
+            operations-kv/data/github/${{ env.ZB_APP_REPO }}/app/${{ env.ENV_NAME }} distributionId | CF_DISTRIBUTION_ID ;
             operations-kv/data/ci/slack releasesWebhook | SLACK_RELEASES_WEBHOOK ;
 
       - name: Debug values
@@ -106,7 +108,7 @@ jobs:
           bucket-override-app-name: ${{ env.URL_NAME }}
           s3-bucket: ${{ env.S3_BUCKET }}
           aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/gh-zb-org-app-${{ env.ENV_NAME }}-custom-ui
+          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/gh-${{ env.ZB_APP_REPO }}-app-${{ env.ENV_NAME }}-custom-ui
           cloudfront-distribution-id: ${{ env.CF_DISTRIBUTION_ID }}
 
       - name: Release Announcement
