@@ -83,7 +83,7 @@ npm test</code></pre>
             <tr>
               <td><code>node scripts/add-page.mjs app-template &lt;page&gt;</code></td>
               <td>A page: its component, route and nav item, and the portal nav. Options: <code>--label</code>,
-                <code>--path</code> (e.g. <code>reports/archived</code>), <code>--icon</code> (a Material Symbols name),
+                <code>--path</code> (e.g. <code>reports/archived</code>), <code>--icon</code> (a Material Icons name),
                 <code>--no-nav</code> (a page with no rail link, e.g. a detail page), <code>--no-gen-nav</code>.</td>
             </tr>
             <tr>

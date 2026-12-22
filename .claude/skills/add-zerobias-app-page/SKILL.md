@@ -26,8 +26,8 @@ also a page in the portal nav).
 - **Page name**: lowercase with hyphens, e.g. `audit-log` → class `AuditLogPage`.
 - Optional (sensible defaults): the **label** (rail + heading; default: the name title-cased), the **path** (default:
   the page name; segments allowed, e.g. `reports/archived`, which nests under `/reports` in the portal nav), the rail
-  **icon** (a Material Symbols name; default `article`), and whether it belongs in the **nav** (a detail page reached
-  from another page usually doesn't: `--no-nav`).
+  **icon** (a Material Icons name for Angular, a Material Symbols name for React; default `article`), and whether it
+  belongs in the **nav** (a detail page reached from another page usually doesn't: `--no-nav`).
 
 Nav paths can't have route params. A page for one item is a **resource page** when the item is a platform resource
 (a standard, an element, a boundary, a task, a catalog app…): see *Resource pages* below. React (static export, no

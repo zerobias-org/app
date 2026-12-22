@@ -14,7 +14,7 @@ export interface ZbPortalNavItem {
   readonly label: string;
   /** Router path (absolute, e.g. `/` or `/reports`). */
   readonly path: string;
-  /** Material Symbols ligature name. */
+  /** Material Icons ligature name. */
   readonly icon: string;
 }
 

@@ -14,7 +14,8 @@
  *                             Angular only: a resource page's path ends in `:<resourceType>Id`, every param named so
  *                             (standards/:standardId/elements/:elementId), with --no-nav; zb-gen-nav then lists it in
  *                             the app's resource_map, so the portal can open that resource type on it
- *   --icon history            a Material Symbols name for the rail (default: article)
+ *   --icon history            the icon name for the rail (default: article): a Material Icons name for Angular,
+ *                             a Material Symbols name for React
  *   --no-nav                  add the page and its route only (e.g. a detail page reached from another page)
  *   --resource-query selectedTask=task
  *                             Repeatable: the page opens a resource of that type in a panel or a dialog from that query
@@ -177,7 +178,7 @@ const resourceType = routeParams.length
   : null;
 const label = args.label ?? titleCase(page);
 const icon = args.icon ?? 'article';
-if (!/^[a-z0-9_]+$/.test(icon)) fail(`icon "${icon}" must be a Material Symbols name, e.g. description or history`);
+if (!/^[a-z0-9_]+$/.test(icon)) fail(`icon "${icon}" must be an icon name (Angular: Material Icons, React: Material Symbols), e.g. description or history`);
 
 const root = args.dest ? path.resolve(args.dest) : REPO;
 const appDir = findApp(root, args.app);
