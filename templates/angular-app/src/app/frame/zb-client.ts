@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { MatIconRegistry } from '@angular/material/icon';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { ZbThemeService, provideZbDefaults, provideZbTranslationWarnings } from '@zerobias-org/ngx-library';
 import {
@@ -61,7 +60,6 @@ export const ZB_APP_CONFIG = new InjectionToken<ZbAppConfig>('ZB_APP_CONFIG');
  *  - `@zerobias-com/zerobias-angular-client`: its root services, plus the vanilla-class and `'environment'` tokens
  *    they inject (mapped `useExisting`, so injecting `ZerobiasClientApiService` or `ZerobiasClientApi` is one client)
  *  - ngx-library: animations, HttpClient, `provideZbDefaults()`, TranslateService with the app's `src/i18n/en.json`
- *  - Material Symbols Outlined as the `<mat-icon>` font set
  *  - the theme (ngx-library `ZbThemeService`): the saved preference standalone, the portal's in its iframe
  *  - an initializer that establishes the session (SSO redirect when deployed; the dev proxy's API key locally) and
  *    starts `ZbSessionService`; the client starts in the user's saved default org
@@ -93,7 +91,6 @@ export function provideZbApp(config: ZbAppConfig): (Provider | EnvironmentProvid
     provideZbTranslationWarnings(),
     provideAppInitializer(async () => {
       // Synchronous UI wiring first (before the async session bootstrap can suspend).
-      inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-outlined');
       // The theme, created up front rather than by whatever component first injects it (the account menu, which the
       // shell hides in the portal's iframe): standalone it applies the saved light / dark preference; in the iframe it
       // listens for the portal's theme message, which the portal sends on `app_ready`.
