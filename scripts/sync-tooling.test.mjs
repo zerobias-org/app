@@ -90,3 +90,47 @@ test('sync refuses to run in the upstream repo itself', () => {
   assert.equal(r.status, 1);
   assert.match(r.stderr, /upstream itself/);
 });
+
+test('sync keeps the folders and files listed in .sync-keep, and package/, in a repo with the upstream zbb.yaml name', () => {
+  const root = tempRoot();
+  const up = path.join(root, 'up');
+  const down = path.join(root, 'down');
+  repo(up, {
+    'zbb.yaml': 'name: "@zerobias-org/app"\nversion: "2.0.0"\n',
+    'scripts/a.mjs': 'new a\n',
+    'docs/up.txt': 'upstream docs\n',
+    'package/zerobias/example/x.txt': 'example\n',
+  });
+  repo(down, {
+    'zbb.yaml': 'name: "@zerobias-org/app"\nversion: "1.0.0"\n',
+    '.sync-keep': '# This repo\'s own\nmarketing/\n\nNOTES.md\ndocs\n',
+    'scripts/a.mjs': 'old a\n',
+    'scripts/gone.mjs': 'deleted upstream\n',
+    'marketing/film/script.txt': 'own film\n',
+    'NOTES.md': 'own notes\n',
+    'docs/own.txt': 'own docs\n',
+    'package/acme/tracker/y.txt': 'own app\n',
+  });
+  const own = ['package', 'marketing', 'docs', 'NOTES.md', '.sync-keep'];
+  const ids = () => own.map((p) => git(down, 'rev-parse', `HEAD:${p}`));
+  const before = ids();
+
+  const r = spawnSync(process.execPath, [script, '--remote', up], { cwd: down, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+
+  assert.deepEqual(ids(), before);
+  assert.equal(fs.readFileSync(path.join(down, 'scripts/a.mjs'), 'utf8'), 'new a\n');
+  assert.equal(fs.existsSync(path.join(down, 'scripts/gone.mjs')), false);
+});
+
+test('sync refuses a .sync-keep line that is not a top-level name, and changes nothing', () => {
+  const root = tempRoot();
+  const up = path.join(root, 'up');
+  const down = path.join(root, 'down');
+  repo(up, { 'zbb.yaml': 'name: "@zerobias-org/app"\n', 'scripts/a.mjs': 'new a\n' });
+  repo(down, { 'zbb.yaml': 'name: "@acme/app"\n', '.sync-keep': 'scripts/own.mjs\n', 'scripts/a.mjs': 'old a\n' });
+  const r = spawnSync(process.execPath, [script, '--remote', up], { cwd: down, encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /\.sync-keep.*scripts\/own\.mjs/);
+  assert.equal(git(down, 'status', '--porcelain'), '');
+});

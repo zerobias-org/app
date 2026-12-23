@@ -12,6 +12,8 @@
 > - In zerobias-com/app, change only `package/`, `README.md`, `REPO.md`, the root `.npmrc` and the `name` line of
 >   `zbb.yaml`.
 > - Do not copy a shared file between the two repos by hand.
+> - A customer's app repo gets shared files the same way. It lists its own other top-level files and folders in
+>   `.sync-keep`, and the sync leaves those alone.
 
 What is specific to this repo. AGENTS.md, the skills, the scripts, the templates and CI are shared with
 zerobias-com/app, which copies them from here. Keep repo-specific text in this file, in README.md and in `zbb.yaml`.
